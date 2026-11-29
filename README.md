@@ -28,7 +28,7 @@
 
 ### Download
 
-Version **2.0.0** — [latest release](https://github.com/ronhayes/lingoplay-ai/releases/latest):
+Version **2.0.1** — [latest release](https://github.com/ronhayes/lingoplay-ai/releases/latest):
 
 | System | File |
 |---|---|
@@ -93,7 +93,7 @@ GNU Affero General Public License v3.0 ([LICENSE](LICENSE)). See [NOTICE.md](NOT
 
 ### دانلود
 
-نسخهٔ **2.0.0** — [آخرین انتشار](https://github.com/ronhayes/lingoplay-ai/releases/latest):
+نسخهٔ **2.0.1** — [آخرین انتشار](https://github.com/ronhayes/lingoplay-ai/releases/latest):
 
 | سیستم | فایل |
 |---|---|
@@ -124,7 +124,7 @@ cargo test --workspace          # ۱۹۱ تست موفق، ۵ نادیدهگرف
 cargo build --release
 ```
 
-releaseها توسط [`.github/workflows/release.yml`](.github/workflows/release.yml) ساخته میشوند: tagای مانند `v2.0.0` فشار دهید یا workflow را اجرا و گزینهٔ *publish* را تیک بزنید. سایت چندزبانه در [`docs/`](docs/) توسط [`.github/workflows/pages.yml`](.github/workflows/pages.yml) منتشر میشود.
+releaseها توسط [`.github/workflows/release.yml`](.github/workflows/release.yml) ساخته میشوند: tagای مانند `v2.0.1` فشار دهید یا workflow را اجرا و گزینهٔ *publish* را تیک بزنید. سایت چندزبانه در [`docs/`](docs/) توسط [`.github/workflows/pages.yml`](.github/workflows/pages.yml) منتشر میشود.
 
 ### مجوز و اعتبارات
 
