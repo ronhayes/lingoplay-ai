@@ -106,9 +106,9 @@ fn format_score(w: u32, h: u32, fps: f64, compressed: bool, big: bool) -> i64 {
 }
 
 /// Open the device: YUY2 frames as the card sends them, or else RGB32. Prefers 1920×1080 (plenty for
-/// reading text, and what most cards stream), or with `big` (the 4K picture) its largest size up to
-/// 3840×2160; then the highest frame rate, then uncompressed formats. `pick = false` keeps the card's
-/// current format (needed while another app is streaming it).
+/// reading text, and what most cards stream), or with `big` (a preview wider than 1080p) its largest
+/// size up to 3840×2160; then the highest frame rate, then uncompressed formats. `pick = false` keeps
+/// the card's current format (needed while another app is streaming it).
 fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32, Out)> {
     let act = devices()?
         .into_iter()

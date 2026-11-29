@@ -451,12 +451,17 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
     #[cfg(target_os = "macos")]
     let (mut awake, mut pictured) = (None, (0u64, None::<Instant>));
     loop {
-        let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, picture_4k) = {
+        let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, want_big) = {
             let c = cfg.lock().unwrap();
             shared.capture_ms.store(1000 / c.capture_fps.clamp(1, 144) as u64, Ordering::Relaxed);
             shared.preview_ms.store(1000 / c.preview_fps.clamp(1, 144) as u64, Ordering::Relaxed);
-            PREVIEW_MAX.store(preview_width_of(c.preview_width, c.picture_4k), Ordering::Relaxed);
-            (c.window_title.clone(), c.obs_port, c.obs_password.clone(), c.source_crop, c.overlay_window.clone(), c.overlay_crop, c.picture_4k)
+            let preview_width = preview_width_of(c.preview_width, c.picture_4k);
+            PREVIEW_MAX.store(preview_width, Ordering::Relaxed);
+            // Ask the card only for the size we actually show. A 4K card output cut down to 1080p
+            // in the app wastes a 16 MB copy and a 4K→1080p filter on every frame; the card can
+            // usually send 1080p120 instead, which is both sharper (no resample) and far smoother.
+            let want_big = preview_width > PREVIEW_W;
+            (c.window_title.clone(), c.obs_port, c.obs_password.clone(), c.source_crop, c.overlay_window.clone(), c.overlay_crop, want_big)
         };
         #[cfg(target_os = "macos")]
         {
@@ -543,8 +548,8 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
             if let Some((_, c)) = active.take() {
                 let _ = c.stop();
             }
-            // (the 4K picture switched on or off: the card is opened again at its new size)
-            let key = format!("{name}|{picture_4k}");
+            // (the card's size follows the preview width: opened again when it crosses 1080p)
+            let key = format!("{name}|{want_big}");
             let restart = device.as_ref().is_none_or(|(k, d)| *k != key || d.is_finished());
             if restart {
                 if let Some((_, d)) = device.take() {
@@ -553,7 +558,7 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
                 shared.hwnd.store(0, Ordering::Relaxed); // no window: the Arabic goes to OBS / the preview
                 *shared.frame.lock().unwrap() = None;
                 shared.set_status(format!("Opening capture device \"{name}\" ..."));
-                device = Some((key, crate::device::start(name.to_string(), shared.clone(), picture_4k)));
+                device = Some((key, crate::device::start(name.to_string(), shared.clone(), want_big)));
             }
             std::thread::sleep(Duration::from_secs(1));
             continue;
@@ -711,6 +716,25 @@ mod preview_size_tests {
         let f = shrink(&px(1920, 1080), 1920, 1080, 1920 * 4, false);
         assert_eq!((f.w, f.h), (1920, 1080), "1080p as it is");
         PREVIEW_MAX.store(PREVIEW_W, Ordering::Relaxed);
+    }
+
+    #[test]
+    #[ignore = "manual: print the cost of one 4K frame on this machine"]
+    fn bench_4k_frame_stages() {
+        let (w, h) = (3840u32, 2160u32);
+        let yuy2 = vec![128u8; (w * h * 2) as usize];
+        let c = YuvColor { bt709: true, full_range: false };
+        for _ in 0..3 {
+            let t = std::time::Instant::now();
+            let (d, _, _) = shrink_yuy2(&yuy2, w, h, 2);
+            let shrink = t.elapsed();
+            let t = std::time::Instant::now();
+            let rgba = yuy2_to_rgba(&yuy2, w, h, c);
+            let full = t.elapsed();
+            let t = std::time::Instant::now();
+            let same = d == vec![128u8; d.len()] && rgba.len() == (w * h * 4) as usize;
+            eprintln!("4K: shrink {shrink:?}, full RGBA {full:?}, check {t:?} ({same})");
+        }
     }
 
     #[test]
