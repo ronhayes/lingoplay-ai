@@ -28,10 +28,17 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()>
     result
 }
 
-/// Text to show (a name from the server or a settings file): no control characters, at most `max`
-/// characters. (The window escapes it too; this keeps it short and printable.)
+/// Text to show (a name from the server, a settings file or the player): no control characters and
+/// no bidi embeddings, overrides or isolates (one left open in an Arabic name turns the text after
+/// it around wherever the name is shown), at most `max` characters. (The window escapes it too;
+/// this keeps it short and printable.)
 pub fn clean_text(s: &str, max: usize) -> String {
-    s.chars().filter(|c| !c.is_control()).take(max).collect::<String>().trim().to_string()
+    s.chars().filter(|c| !c.is_control() && !bidi_control(*c)).take(max).collect::<String>().trim().to_string()
+}
+
+/// U+202A–U+202E (embeddings, overrides) and U+2066–U+2069 (isolates).
+fn bidi_control(c: char) -> bool {
+    matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
 /// A colour as the style form and the overlays use it: "#rrggbb".
@@ -39,10 +46,13 @@ pub fn is_hex_color(s: &str) -> bool {
     s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// A font family name: letters, digits, spaces and - _ . only (anything else: none, the default).
+/// A font family name as installed fonts have them, in any script ("(A) Arslan Wessam A", an Arabic
+/// font known only by its Arabic name, with its marks): anything printable but what could end the
+/// quoted name in the windows' CSS (" \ ; { } < >). Anything else: none, the default.
 pub fn clean_font(s: &str) -> String {
     let s = s.trim();
-    if s.chars().count() <= 64 && s.chars().all(|c| c.is_alphanumeric() || " -_.".contains(c)) { s.to_string() } else { String::new() }
+    let ok = |c: char| !c.is_control() && !bidi_control(c) && !"\"\\;{}<>".contains(c);
+    if s.chars().count() <= 64 && s.chars().all(ok) { s.to_string() } else { String::new() }
 }
 
 /// A setting's keyword ("under_text", "bottom-center" …): a-z, 0-9, _ and - only, else none.
@@ -1007,7 +1017,7 @@ pub struct DefaultTiming {
     pub stable_ms: u64,
     pub clear_after_ms: u64,
 }
-pub const DEFAULT_TIMING: DefaultTiming = DefaultTiming { capture_fps: 60, preview_fps: 60, interval_ms: 16, stable_ms: 80, clear_after_ms: 100 };
+pub const DEFAULT_TIMING: DefaultTiming = DefaultTiming { capture_fps: 60, preview_fps: 60, interval_ms: 16, stable_ms: 80, clear_after_ms: 300 };
 
 /// The built-in GTA VI profile with its look "Over the game's text" (the black box over the English).
 fn cover_shown() -> std::collections::BTreeMap<String, Shown> {
@@ -1156,11 +1166,15 @@ impl Config {
         // the player's own timing, or the game profile's (each value it has; 0 = it has none)
         let own = self.timing_custom == Some(true);
         let pick = |mine: u64, game: u64| if own || game == 0 { mine } else { game };
+        // (not their own: the app's current defaults, not values saved by an older version — a
+        // default that changes reaches every player who never chose their own)
+        let d = &DEFAULT_TIMING;
+        let (interval, stable, clear) = if own { (self.interval_ms, self.stable_ms, self.clear_after_ms) } else { (d.interval_ms, d.stable_ms, d.clear_after_ms) };
         // (within the Timing sliders' ranges, whatever a settings file or a layout says)
         (
-            pick(self.interval_ms, t.interval_ms).clamp(16, 1000),
-            pick(self.stable_ms, t.stable_ms).min(1500),
-            pick(self.clear_after_ms, t.clear_after_ms).clamp(50, 3000),
+            pick(interval, t.interval_ms).clamp(16, 1000),
+            pick(stable, t.stable_ms).min(1500),
+            pick(clear, t.clear_after_ms).clamp(50, 3000),
         )
     }
 
@@ -1183,6 +1197,11 @@ impl Config {
     ///    that profile's: a built-in one exactly as it is (it can't be changed), one of the
     ///    player's as they last saved it.
     pub fn normalize(&mut self) {
+        // Timing the player never chose is the app's current default (shown so on the Timing page too)
+        if self.timing_custom != Some(true) {
+            let d = &DEFAULT_TIMING;
+            (self.interval_ms, self.stable_ms, self.clear_after_ms) = (d.interval_ms, d.stable_ms, d.clear_after_ms);
+        }
         // Image settings from a hand-edited file or an older version stay inside the sliders' ranges.
         self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 3840) };
         self.image_brightness = self.image_brightness.clamp(-100, 100);
@@ -1229,6 +1248,8 @@ impl Config {
         let builtin_ids: Vec<String> = self.builtins.iter().map(|p| p.id.clone()).collect();
         self.profiles.retain(|p| !builtin_ids.contains(&p.id) && !p.id.is_empty() && seen.insert(p.id.clone()));
         for p in self.profiles.iter_mut() {
+            // (the player's own: names, fonts and numbers within what the app uses, as built-in ones')
+            p.sanitize();
             if p.name.trim().is_empty() {
                 p.name = "My profile".into();
             }
@@ -1457,10 +1478,11 @@ mod profile_tests {
         c.normalize();
         assert_eq!(c.profile, "gta6");
         assert!(c.cover_look());
-        assert_eq!((c.interval_ms, c.stable_ms, c.clear_after_ms, c.capture_fps, c.preview_fps, c.picture_4k), (16, 80, 100, 60, 60, false));
-        assert_eq!(c.timing(), (16, 80, 100));
-        // once: what they choose afterwards stays
+        assert_eq!((c.interval_ms, c.stable_ms, c.clear_after_ms, c.capture_fps, c.preview_fps, c.picture_4k), (16, 80, 300, 60, 60, false));
+        assert_eq!(c.timing(), (16, 80, 300));
+        // once: what they choose afterwards stays (moving a Timing slider makes the timing their own)
         c.interval_ms = 200;
+        c.timing_custom = Some(true);
         c.shown.get_mut("gta6").unwrap().pages.insert("translation_cover".into(), false);
         assert!(!c.move_to_new_defaults());
         c.normalize();
@@ -1470,7 +1492,7 @@ mod profile_tests {
         d.profile = "gta6".into();
         d.normalize();
         assert!(d.cover_look());
-        assert_eq!(d.timing(), (16, 80, 100));
+        assert_eq!(d.timing(), (16, 80, 300));
     }
 
     #[test]
@@ -1602,6 +1624,18 @@ mod profile_tests {
     }
 
     #[test]
+    fn timing_the_player_never_chose_follows_the_new_default() {
+        // saved by an older version with the old default, not their own
+        let mut c: Config = serde_json::from_str(r#"{"profile":"gta6", "defaults_version": 6, "clear_after_ms": 100, "timing_custom": false}"#).unwrap();
+        c.normalize();
+        assert_eq!((c.clear_after_ms, c.timing().2), (DEFAULT_TIMING.clear_after_ms, DEFAULT_TIMING.clear_after_ms));
+        // their own stays theirs
+        let mut c: Config = serde_json::from_str(r#"{"profile":"gta6", "defaults_version": 6, "stable_ms": 0, "clear_after_ms": 100, "timing_custom": true}"#).unwrap();
+        c.normalize();
+        assert_eq!((c.stable_ms, c.clear_after_ms), (0, 100));
+    }
+
+    #[test]
     fn older_settings_keep_the_players_own_timing() {
         let dir = std::env::temp_dir().join(format!("vit-timing-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
@@ -1713,5 +1747,38 @@ mod profile_tests {
         c.profile = "gone".into();
         c.normalize();
         assert_eq!(c.profile, "gta6", "an unknown profile falls back to a built-in one");
+    }
+
+    #[test]
+    fn a_profile_with_an_arabic_name_keeps_its_name_and_fonts() {
+        let mut c = Config::default();
+        let mut mine = builtin_profile("gta6").unwrap();
+        mine.id = "custom-ar".into();
+        // (an override left open after the name, as pasted from a chat app)
+        mine.name = "جي تي ايه السادسة (نسخة)\u{202e}".into();
+        mine.areas[0].font_family = "(A) Arslan Wessam A".into();
+        mine.areas[1].font_family = "خط النسخ العربي".into();
+        mine.style.font_family = "Noto Naskh Arabic UI".into();
+        mine.pages.title_font = "Bahij Muna".into();
+        c.profiles.push(mine);
+        c.profile = "custom-ar".into();
+        c.normalize();
+        let p = c.profiles.iter().find(|p| p.id == "custom-ar").unwrap();
+        assert_eq!(p.name, "جي تي ايه السادسة (نسخة)");
+        assert_eq!((c.areas[0].font_family.as_str(), c.areas[1].font_family.as_str()), ("(A) Arslan Wessam A", "خط النسخ العربي"));
+        assert_eq!((c.style.font_family.as_str(), c.profile_opts.title_font.as_str()), ("Noto Naskh Arabic UI", "Bahij Muna"));
+        // saved and read back the same
+        let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back.profiles.iter().find(|p| p.id == "custom-ar").unwrap().name, p.name);
+    }
+
+    #[test]
+    fn a_font_name_cant_end_the_css_string_it_goes_in() {
+        for bad in ["Evil\"; color: red", "a\\b", "x{y}", "<b>", "Arial\u{202e}"] {
+            assert_eq!(clean_font(bad), "", "{bad:?}");
+        }
+        for good in ["Segoe UI", "Bahnschrift SemiLight", "(A) Arslan Wessam A", "Font & Co.", "Kufi+", "خط", "Sakkal Majalla"] {
+            assert_eq!(clean_font(good), good);
+        }
     }
 }

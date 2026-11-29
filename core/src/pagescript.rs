@@ -428,12 +428,10 @@ impl Pages {
                 let call: Function = ctx.globals().get("__call")?;
                 let out = call.call((id, func, arg.to_string())).map_err(|e| js_error(&ctx, e));
                 // promise jobs an async helper left behind (the answer itself can't be one): run them
-                // now, within the time limit, rather than let them pile up
-                for _ in 0..16 {
-                    if !ctx.execute_pending_job() {
-                        break;
-                    }
-                }
+                // now, within the time limit, rather than let them pile up. rquickjs 0.15 drains them
+                // in one call; 0.14's repeated execute_pending_job crashed QuickJS when the time limit
+                // interrupted Array.find/findIndex/findLast mid-iteration.
+                let _ = ctx.drain_jobs();
                 out
             })
         });
