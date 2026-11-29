@@ -6,6 +6,9 @@
   <meta name="description" content="LingoPlay AI — live game subtitle translation, Persian-first fork of VI Translator Desktop.">
   <meta name="theme-color" content="#05070f">
   <link rel="icon" href="icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <meta property="og:image" content="https://ronhayes.github.io/lingoplay-ai/icon.png">
   <meta property="og:title" content="LingoPlay AI">
   <meta property="og:description" content="Live subtitles in your language, read straight from the screen.">
@@ -25,6 +28,7 @@
       --lime: #b9ff66;
       --radius: 20px;
       --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+      --sans: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -33,7 +37,7 @@
       min-height: 100vh;
       color: var(--text);
       background: var(--bg);
-      font-family: system-ui, -apple-system, "Segoe UI", "Vazirmatn", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      font-family: var(--sans);
       line-height: 1.65;
       overflow-x: hidden;
     }
@@ -84,7 +88,7 @@
     /* ---- hero ---- */
     main { position: relative; z-index: 1; }
     .hero { display: grid; grid-template-columns: 1.08fr .92fr; gap: 46px; align-items: center; padding: 84px 0 64px; }
-    .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 999px; border: 1px solid rgba(34, 224, 255, .35); background: rgba(34, 224, 255, .08); color: #bdf3ff; font: 700 .82rem var(--mono); letter-spacing: .4px; margin-bottom: 22px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 999px; border: 1px solid rgba(34, 224, 255, .35); background: rgba(34, 224, 255, .08); color: #bdf3ff; font-family: var(--sans); font-weight: 700; font-size: .82rem; letter-spacing: 0; margin-bottom: 22px; }
     .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: pulse 1.9s infinite; }
     @keyframes pulse { 70% { box-shadow: 0 0 0 13px rgba(34, 224, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 224, 255, 0); } }
     h1 { font-size: clamp(2.7rem, 6.4vw, 5.2rem); line-height: 1.04; letter-spacing: -2.5px; font-weight: 950; margin-bottom: 22px; }
@@ -106,7 +110,7 @@
     .note { color: var(--muted); font-size: .88rem; margin: 18px 0 0; }
     .note b { color: var(--lime); }
     .trust { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-    .trust span { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); color: var(--muted); font: 600 .75rem var(--mono); }
+    .trust span { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); color: var(--muted); font-family: var(--sans); font-weight: 600; font-size: .75rem; }
     .trust span::before { content: "◆"; color: var(--cyan); margin-inline-end: 7px; font-size: .65rem; }
 
     /* ---- HUD panel ---- */
@@ -130,9 +134,11 @@
     .live { margin-inline-start: auto; color: var(--lime); font-size: .7rem; letter-spacing: 1px; }
     .live::before { content: "●"; margin-inline-end: 6px; animation: blink 1.4s steps(2) infinite; }
     @keyframes blink { 50% { opacity: .2; } }
+    [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] .kicker { letter-spacing: 0; }
     .hud-row { display: flex; align-items: flex-start; gap: 12px; padding: 18px 0 6px; }
     .tag { flex: 0 0 auto; padding: 3px 8px; border-radius: 6px; font: 800 .68rem var(--mono); color: var(--muted); background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
     .mono { font-family: var(--mono); font-size: .95rem; }
+    .mono:lang(fa), .mono:lang(ar) { font-family: var(--sans); }
     .hud-row.ok .tag { color: var(--lime); border-color: rgba(185, 255, 102, .35); background: rgba(185, 255, 102, .08); }
     .hud-row.ok .mono { color: #eaffd2; text-shadow: 0 0 18px rgba(185, 255, 102, .3); }
     .caret { display: inline-block; width: 8px; height: 1.05em; margin-inline-start: 4px; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(2) infinite; }
@@ -153,17 +159,18 @@
 
     /* ---- ticker ---- */
     .ticker { overflow: hidden; border-block: 1px solid var(--line); background: rgba(9, 14, 28, .72); position: relative; z-index: 2; }
-    .ticker-track { display: flex; gap: 38px; width: max-content; padding: 11px 0; animation: marquee 34s linear infinite; }
+    .ticker-track { display: flex; gap: 0; width: max-content; padding: 11px 0; animation: marquee 34s linear infinite; }
     [dir="rtl"] .ticker-track { animation-direction: reverse; }
     .ticker:hover .ticker-track { animation-play-state: paused; }
-    .ticker span { white-space: nowrap; font: 800 .76rem var(--mono); letter-spacing: 1.6px; color: var(--muted); }
+    .ticker span { white-space: nowrap; padding-inline-end: 38px; font: 800 .76rem var(--mono); letter-spacing: 1.6px; color: var(--muted); }
     .ticker b { color: var(--cyan); }
     @keyframes marquee { to { transform: translateX(-50%); } }
 
     /* ---- sections ---- */
+    [id] { scroll-margin-top: 88px; }
     .section { padding: 78px 0 12px; }
     .section-head { max-width: 760px; margin-bottom: 34px; }
-    .kicker { color: var(--cyan); font: 800 .78rem var(--mono); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+    .kicker { color: var(--cyan); font-family: var(--sans); font-weight: 800; font-size: .78rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
     .kicker::before { content: "// "; color: var(--violet); }
     h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.15; letter-spacing: -1px; font-weight: 900; margin-bottom: 12px; }
     .section-head p:last-child { color: var(--muted); margin-bottom: 0; }
@@ -258,14 +265,14 @@
     <section class="hero wrap" id="top">
       <div class="hero-copy reveal">
         <p class="eyebrow"><span class="pulse"></span><span data-i18n="eyebrow">موتور ترجمه زنده · فورک فارسی VI Translator</span></p>
-        <h1><span class="grad" data-i18n="title">همهٔ متنهای بازی، به زبان شما</span></h1>
-        <p class="lead" data-i18n="lead">زیرنویسها، منوها و دستورالعملها را از صفحه میخواند و در روبینه، OBS یا تلفن شما نمایش میدهد. بدون دستکاری بازی.</p>
+        <h1><span class="grad" data-i18n="title">همهٔ متن‌های بازی، به زبان شما</span></h1>
+        <p class="lead" data-i18n="lead">زیرنویس‌ها، منوها و دستورالعمل‌ها را از صفحه می‌خواند و در روبینه، OBS یا تلفن شما نمایش می‌دهد. بدون دستکاری بازی.</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64-setup.exe" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11l4-4 1.4 1.4L11 17.8 4.6 11.4 6 10l4 4V3h2zM4 19h16v2H4z"/></svg><span data-i18n="downloadWin">دانلود ویندوز</span></a>
           <a class="btn" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-arm64.dmg" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11l4-4 1.4 1.4L11 17.8 4.6 11.4 6 10l4 4V3h2zM4 19h16v2H4z"/></svg><span data-i18n="downloadMacArm">مک Apple Silicon</span></a>
           <a class="btn magic" href="https://github.com/ronhayes/lingoplay-ai" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 8.4 23c.6.1.8-.2.8-.5v-1.9c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5A11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="sourceBtn">سورس کد</span></a>
         </div>
-        <p class="note" data-i18n="note">نسخه 2.0.0 · <b>آپدیت داخلبرنامه خاموش است</b>؛ نسخهٔ جدید را از همین صفحه بگیرید.</p>
+        <p class="note" data-i18n="note">نسخه 2.0.0 · <b>آپدیت داخل‌برنامه خاموش است</b>؛ نسخهٔ جدید را از همین صفحه بگیرید.</p>
         <div class="trust"><span data-i18n="chip1">بدون دستکاری بازی</span><span data-i18n="chip2">بدون آنالیتیکس</span><span data-i18n="chip3">AGPL-3.0</span></div>
       </div>
 
@@ -285,17 +292,17 @@
 
     <section class="section wrap" id="features">
       <div class="section-head reveal">
-        <p class="kicker" data-i18n="featuresKicker">قابلیتها</p>
+        <p class="kicker" data-i18n="featuresKicker">قابلیت‌ها</p>
         <h2 data-i18n="featuresTitle">چه چیزی درون جعبه است؟</h2>
-        <p data-i18n="featuresLead">از ضبط HDR تا ترجمهٔ آفلاین فارسی؛ هر بخش برای سهولت استفاده و حریم خصوصی طراحی شدهاست.</p>
+        <p data-i18n="featuresLead">از ضبط HDR تا ترجمهٔ آفلاین فارسی؛ هر بخش برای سهولت استفاده و حریم خصوصی طراحی شده‌است.</p>
       </div>
       <div class="grid">
-        <article class="card reveal"><span class="num">01</span><div class="icon" aria-hidden="true">◎</div><h3 data-i18n="f1t">هر منبعی</h3><p data-i18n="f1d">پنجرهٔ بازی، کارت تصویر، OBS یا تمام صفحه. OCR همیشه فریم اصلی را میخواند؛ تنظیمات تصویر فقط پیشنمایشاند.</p></article>
+        <article class="card reveal"><span class="num">01</span><div class="icon" aria-hidden="true">◎</div><h3 data-i18n="f1t">هر منبعی</h3><p data-i18n="f1d">پنجرهٔ بازی، کارت تصویر، OBS یا تمام صفحه. OCR همیشه فریم اصلی را می‌خواند؛ تنظیمات تصویر فقط پیش‌نمایش‌اند.</p></article>
         <article class="card reveal"><span class="num">02</span><div class="icon" aria-hidden="true">أ</div><h3 data-i18n="f2t">مترجم دلخواه</h3><p data-i18n="f2d">مدل آفلاین فارسی، DeepL، Azure، Google، LibreTranslate، Claude یا ChatGPT.</p></article>
-        <article class="card reveal"><span class="num">03</span><div class="icon" aria-hidden="true">▣</div><h3 data-i18n="f3t">همانجایی که میخواهید</h3><p data-i18n="f3d">روبینهٔ شفاف، منبع مرورگر OBS یا صفحهای روی تلفن شبکهٔ خانه.</p></article>
-        <article class="card reveal"><span class="num">04</span><div class="icon" aria-hidden="true">✦</div><h3 data-i18n="f4t">رنگ و آیکونها</h3><p data-i18n="f4d">کلمات برجسته رنگ خود را حفظ میکنند و آیکونهای دکمهها سر جای خود میمانند.</p></article>
-        <article class="card reveal"><span class="num">05</span><div class="icon" aria-hidden="true">◈</div><h3 data-i18n="f5t">PS5 و HDR</h3><p data-i18n="f5d">اجرای ازراهدور PS5 با chiaki-ng، ضبط HDR ویندوز با حفظ رنگها و روبینهٔ Retina در مک.</p></article>
-        <article class="card reveal"><span class="num">06</span><div class="icon" aria-hidden="true">♢</div><h3 data-i18n="f6t">حریم خصوصی</h3><p data-i18n="f6d">نه آنالیتیکس، نه telemetr. متن روی دستگاه شما میماند مگر سرویسی که خودتان انتخاب کنید.</p></article>
+        <article class="card reveal"><span class="num">03</span><div class="icon" aria-hidden="true">▣</div><h3 data-i18n="f3t">همان‌جایی که می‌خواهید</h3><p data-i18n="f3d">روبینهٔ شفاف، منبع مرورگر OBS یا صفحه‌ای روی تلفن شبکهٔ خانه.</p></article>
+        <article class="card reveal"><span class="num">04</span><div class="icon" aria-hidden="true">✦</div><h3 data-i18n="f4t">رنگ و آیکون‌ها</h3><p data-i18n="f4d">کلمات برجسته رنگ خود را حفظ می‌کنند و آیکون‌های دکمه‌ها سر جای خود میمانند.</p></article>
+        <article class="card reveal"><span class="num">05</span><div class="icon" aria-hidden="true">◈</div><h3 data-i18n="f5t">PS5 و HDR</h3><p data-i18n="f5d">اجرای از راه دور PS5 با chiaki-ng، ضبط HDR ویندوز با حفظ رنگ‌ها و روبینهٔ Retina در مک.</p></article>
+        <article class="card reveal"><span class="num">06</span><div class="icon" aria-hidden="true">♢</div><h3 data-i18n="f6t">حریم خصوصی</h3><p data-i18n="f6d">نه آنالیتیکس، نه تله‌متری. متن روی دستگاه شما می‌ماند مگر سرویسی که خودتان انتخاب کنید.</p></article>
       </div>
     </section>
 
@@ -306,8 +313,8 @@
       </div>
       <div class="steps-grid">
         <article class="step reveal"><span class="num">01</span><div class="icon" aria-hidden="true">⌖</div><h3 data-i18n="s1t">منبع را انتخاب کنید</h3><p data-i18n="s1d">پنجرهٔ بازی، کارت تصویر، OBS یا PS5.</p></article>
-        <article class="step reveal"><span class="num">02</span><div class="icon" aria-hidden="true">⚙</div><h3 data-i18n="s2t">زبان و موتور را تنظیم کنید</h3><p data-i18n="s2d">فارسی و مدل آفلاین، یا یکی از سرویسهای آنلاین.</p></article>
-        <article class="step reveal"><span class="num">03</span><div class="icon" aria-hidden="true">▶</div><h3 data-i18n="s3t">پروفایل GTA VI</h3><p data-i18n="s3d">پروفایل بازی را برگزینید و ترجمهها را ببینید.</p></article>
+        <article class="step reveal"><span class="num">02</span><div class="icon" aria-hidden="true">⚙</div><h3 data-i18n="s2t">زبان و موتور را تنظیم کنید</h3><p data-i18n="s2d">فارسی و مدل آفلاین، یا یکی از سرویس‌های آنلاین.</p></article>
+        <article class="step reveal"><span class="num">03</span><div class="icon" aria-hidden="true">▶</div><h3 data-i18n="s3t">پروفایل GTA VI</h3><p data-i18n="s3d">پروفایل بازی را برگزینید و ترجمه‌ها را ببینید.</p></article>
       </div>
       <div class="stats" id="stats">
         <div class="stat reveal"><strong data-count="191">0</strong><span data-i18n="stat1">تست موفق</span></div>
@@ -321,25 +328,25 @@
       <div class="section-head reveal">
         <p class="kicker" data-i18n="downloadKicker">دانلود</p>
         <h2 data-i18n="downloadTitle">نسخهٔ 2.0.0 را بگیرید</h2>
-        <p data-i18n="downloadLead">نصبکننده و فایل قابلحمل ویندوز، بههمراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.</p>
+        <p data-i18n="downloadLead">نصب‌کننده و فایل قابل‌حمل ویندوز، به همراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.</p>
       </div>
       <div class="platforms">
         <article class="platform reveal">
           <div class="os" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 4.6 10.4 3.4v8.1H2V4.6zm9.6-1.3L22 2v9.5h-10.4V3.3zM2 13h8.4v8.1L2 19.9V13zm9.6 0H22v9.5l-10.4-1.4V13z"/></svg></div>
-          <h3 data-i18n="winTitle">ویندوز 10/11</h3><p data-i18n="winDesc">نصبکننده NSIS یا فایل قابلحمل؛ نیازی به نصب Rust نیست.</p><span class="pill">x64 · NSIS</span>
+          <h3 data-i18n="winTitle">ویندوز 10/11</h3><p data-i18n="winDesc">نصب‌کننده NSIS یا فایل قابل‌حمل؛ نیازی به نصب Rust نیست.</p><span class="pill">x64 · NSIS</span>
           <div class="actions">
             <a class="btn primary" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64-setup.exe" target="_blank" rel="noopener noreferrer"><span data-i18n="getBtn">دانلود</span></a>
-            <a class="btn" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64.exe" target="_blank" rel="noopener noreferrer"><span data-i18n="portableBtn">قابلحمل</span></a>
+            <a class="btn" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64.exe" target="_blank" rel="noopener noreferrer"><span data-i18n="portableBtn">قابل‌حمل</span></a>
           </div>
         </article>
         <article class="platform reveal">
           <div class="os" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.5-.1-2.8.9-3.5.9s-1.8-.9-3-.9C6.8 7.4 5 8.6 4 10.5c-2 3.5-.5 8.7 1.4 11.5.9 1.4 2 2.9 3.5 2.8 1.4-.1 1.9-.9 3.6-.9s2.1.9 3.6.9c1.5 0 2.5-1.4 3.4-2.8.7-1 1-2 1.3-2.5-2.9-1.1-3.4-5-3.4-6.8zM14 5.6c.8-1 1.3-2.4 1.1-3.8-1.2.1-2.7.8-3.5 1.8-.8.9-1.4 2.3-1.2 3.6 1.3.1 2.7-.7 3.6-1.6z"/></svg></div>
-          <h3 data-i18n="armTitle">مک Apple Silicon</h3><p data-i18n="armDesc">اپ DMG برای M1/M2/M3؛ بار اول آنرا در تنظیمات سیستم Allow کنید.</p><span class="pill">Apple Silicon · DMG</span>
+          <h3 data-i18n="armTitle">مک Apple Silicon</h3><p data-i18n="armDesc">اپ DMG برای M1/M2/M3؛ بار اول آن را در تنظیمات سیستم اجازه اجرا دهید.</p><span class="pill">Apple Silicon · DMG</span>
           <div class="actions"><a class="btn primary" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-arm64.dmg" target="_blank" rel="noopener noreferrer"><span data-i18n="getBtn">دانلود</span></a></div>
         </article>
         <article class="platform reveal">
           <div class="os" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.5-.1-2.8.9-3.5.9s-1.8-.9-3-.9C6.8 7.4 5 8.6 4 10.5c-2 3.5-.5 8.7 1.4 11.5.9 1.4 2 2.9 3.5 2.8 1.4-.1 1.9-.9 3.6-.9s2.1.9 3.6.9c1.5 0 2.5-1.4 3.4-2.8.7-1 1-2 1.3-2.5-2.9-1.1-3.4-5-3.4-6.8zM14 5.6c.8-1 1.3-2.4 1.1-3.8-1.2.1-2.7.8-3.5 1.8-.8.9-1.4 2.3-1.2 3.6 1.3.1 2.7-.7 3.6-1.6z"/></svg></div>
-          <h3 data-i18n="uniTitle">مک یونیورسال</h3><p data-i18n="uniDesc">یک اپ برای Apple Silicon و Intel؛ در صورت موفقیت بیلد منتشر شدهاست.</p><span class="pill">Universal · DMG</span>
+          <h3 data-i18n="uniTitle">مک یونیورسال</h3><p data-i18n="uniDesc">یک اپ برای Apple Silicon و Intel؛ در صورت موفقیت بیلد منتشر شده‌است.</p><span class="pill">Universal · DMG</span>
           <div class="actions"><a class="btn primary" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-universal.dmg" target="_blank" rel="noopener noreferrer"><span data-i18n="getBtn">دانلود</span></a></div>
         </article>
       </div>
@@ -348,7 +355,7 @@
     <section class="cta wrap reveal">
       <p class="kicker" data-i18n="repoKicker">منبع باز</p>
       <h2 data-i18n="ctaTitle">کد، شفاف و قابل بررسی</h2>
-      <p data-i18n="ctaText">پروانهٔ AGPL-3.0، مدل فارسی NLLB-200 تحت CC BY-NC 4.0 (غیرتجاری). جزئیات و اعتبارات در NOTICE.md.</p>
+      <p data-i18n="ctaText">پروانهٔ AGPL-3.0، مدل فارسی NLLB-200 تحت CC BY-NC 4.0 (غیر‌تجاری). جزئیات و اعتبارات در NOTICE.md.</p>
       <div class="actions">
         <a class="btn primary" href="https://github.com/ronhayes/lingoplay-ai" target="_blank" rel="noopener noreferrer"><span data-i18n="repoBtn">مخزن GitHub</span></a>
         <a class="btn" href="https://github.com/ronhayes/lingoplay-ai#readme" target="_blank" rel="noopener noreferrer"><span data-i18n="readmeBtn">خواندن README</span></a>
@@ -357,8 +364,8 @@
   </main>
 
   <footer class="wrap">
-    <p data-i18n="footer">فورکی فارسی از VI Translator Desktop · نه وابسته به راکستار یا Take-Two.</p>
-    <p data-i18n="trademark">GTA و Grand Theft Auto علائم تجاری Take-Twoاند. PS5 علامت تجاری سونی است.</p>
+    <p data-i18n="footer">فورک‌ی فارسی از VI Translator Desktop · نه وابسته به راکستار یا Take-Two.</p>
+    <p data-i18n="trademark">GTA و Grand Theft Auto علائم تجاری Take-Two‌اند. PS5 علامت تجاری سونی است.</p>
   </footer>
 
   <script>
@@ -366,39 +373,39 @@
       fa: {
         skip: "پرش به محتوا", langLabel: "زبان سایت", hudLabel: "پیشنمایش ترجمهٔ زنده",
         eyebrow: "موتور ترجمه زنده · فورک فارسی VI Translator",
-        title: "همهٔ متنهای بازی، به زبان شما",
-        lead: "زیرنویسها، منوها و دستورالعملها را از صفحه میخواند و در روبینه، OBS یا تلفن شما نمایش میدهد. بدون دستکاری بازی.",
+        title: "همهٔ متن‌های بازی، به زبان شما",
+        lead: "زیرنویس‌ها، منوها و دستورالعمل‌ها را از صفحه می‌خواند و در روبینه، OBS یا تلفن شما نمایش می‌دهد. بدون دستکاری بازی.",
         downloadWin: "دانلود ویندوز", downloadMacArm: "مک Apple Silicon", sourceBtn: "سورس کد",
-        note: "نسخه 2.0.0 · <b>آپدیت داخلبرنامه خاموش است</b>؛ نسخهٔ جدید را از همین صفحه بگیرید.",
+        note: "نسخه 2.0.0 · <b>آپدیت داخل‌برنامه خاموش است</b>؛ نسخهٔ جدید را از همین صفحه بگیرید.",
         chip1: "بدون دستکاری بازی", chip2: "بدون آنالیتیکس", chip3: "AGPL-3.0",
         hudTitle: "lingoplay://capture/live", hudLive: "LIVE", hudSource: "SCREEN OCR",
         hudSrcText: "«مسیرت رو پیدا کن»", hudOutput: "FA OUTPUT", hudOutText: "مسیرت رو پیدا کن",
         hudEngine: "NLLB-600M · 1.5s · GPU OFF",
         ticker: "SUBTITLE ENGINE ◆ HDR CAPTURE ◆ PS5 REMOTE PLAY ◆ OFFLINE MODEL ◆ OBS BROWSER ◆ HOME NETWORK ◆ ",
-        featuresKicker: "قابلیتها", featuresTitle: "چه چیزی درون جعبه است؟",
-        featuresLead: "از ضبط HDR تا ترجمهٔ آفلاین فارسی؛ هر بخش برای سهولت استفاده و حریم خصوصی طراحی شدهاست.",
-        f1t: "هر منبعی", f1d: "پنجرهٔ بازی، کارت تصویر، OBS یا تمام صفحه. OCR همیشه فریم اصلی را میخواند؛ تنظیمات تصویر فقط پیشنمایشاند.",
+        featuresKicker: "قابلیت‌ها", featuresTitle: "چه چیزی درون جعبه است؟",
+        featuresLead: "از ضبط HDR تا ترجمهٔ آفلاین فارسی؛ هر بخش برای سهولت استفاده و حریم خصوصی طراحی شده‌است.",
+        f1t: "هر منبعی", f1d: "پنجرهٔ بازی، کارت تصویر، OBS یا تمام صفحه. OCR همیشه فریم اصلی را می‌خواند؛ تنظیمات تصویر فقط پیش‌نمایش‌اند.",
         f2t: "مترجم دلخواه", f2d: "مدل آفلاین فارسی، DeepL، Azure، Google، LibreTranslate، Claude یا ChatGPT.",
-        f3t: "همانجایی که میخواهید", f3d: "روبینهٔ شفاف، منبع مرورگر OBS یا صفحهای روی تلفن شبکهٔ خانه.",
-        f4t: "رنگ و آیکونها", f4d: "کلمات برجسته رنگ خود را حفظ میکنند و آیکونهای دکمهها سر جای خود میمانند.",
-        f5t: "PS5 و HDR", f5d: "اجرای ازراهدور PS5 با chiaki-ng، ضبط HDR ویندوز با حفظ رنگها و روبینهٔ Retina در مک.",
-        f6t: "حریم خصوصی", f6d: "نه آنالیتیکس، نه telemetr. متن روی دستگاه شما میماند مگر سرویسی که خودتان انتخاب کنید.",
+        f3t: "همان‌جایی که می‌خواهید", f3d: "روبینهٔ شفاف، منبع مرورگر OBS یا صفحه‌ای روی تلفن شبکهٔ خانه.",
+        f4t: "رنگ و آیکون‌ها", f4d: "کلمات برجسته رنگ خود را حفظ می‌کنند و آیکون‌های دکمه‌ها سر جای خود میمانند.",
+        f5t: "PS5 و HDR", f5d: "اجرای از راه دور PS5 با chiaki-ng، ضبط HDR ویندوز با حفظ رنگ‌ها و روبینهٔ Retina در مک.",
+        f6t: "حریم خصوصی", f6d: "نه آنالیتیکس، نه تله‌متری. متن روی دستگاه شما می‌ماند مگر سرویسی که خودتان انتخاب کنید.",
         stepsKicker: "شروع سریع", stepsTitle: "سه قدم تا روبینه",
         s1t: "منبع را انتخاب کنید", s1d: "پنجرهٔ بازی، کارت تصویر، OBS یا PS5.",
-        s2t: "زبان و موتور را تنظیم کنید", s2d: "فارسی و مدل آفلاین، یا یکی از سرویسهای آنلاین.",
-        s3t: "پروفایل GTA VI", s3d: "پروفایل بازی را برگزینید و ترجمهها را ببینید.",
+        s2t: "زبان و موتور را تنظیم کنید", s2d: "فارسی و مدل آفلاین، یا یکی از سرویس‌های آنلاین.",
+        s3t: "پروفایل GTA VI", s3d: "پروفایل بازی را برگزینید و ترجمه‌ها را ببینید.",
         stat1: "تست موفق", stat2: "پلتفرم", stat3: "آنالیتیکس", stat4: "زبان سایت",
         downloadKicker: "دانلود", downloadTitle: "نسخهٔ 2.0.0 را بگیرید",
-        downloadLead: "نصبکننده و فایل قابلحمل ویندوز، بههمراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.",
-        winTitle: "ویندوز 10/11", winDesc: "نصبکننده NSIS یا فایل قابلحمل؛ نیازی به نصب Rust نیست.",
-        armTitle: "مک Apple Silicon", armDesc: "اپ DMG برای M1/M2/M3؛ بار اول آنرا در تنظیمات سیستم Allow کنید.",
-        uniTitle: "مک یونیورسال", uniDesc: "یک اپ برای Apple Silicon و Intel؛ در صورت موفقیت بیلد منتشر شدهاست.",
-        getBtn: "دانلود", portableBtn: "قابلحمل",
+        downloadLead: "نصب‌کننده و فایل قابل‌حمل ویندوز، به همراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.",
+        winTitle: "ویندوز 10/11", winDesc: "نصب‌کننده NSIS یا فایل قابل‌حمل؛ نیازی به نصب Rust نیست.",
+        armTitle: "مک Apple Silicon", armDesc: "اپ DMG برای M1/M2/M3؛ بار اول آن را در تنظیمات سیستم اجازه اجرا دهید.",
+        uniTitle: "مک یونیورسال", uniDesc: "یک اپ برای Apple Silicon و Intel؛ در صورت موفقیت بیلد منتشر شده‌است.",
+        getBtn: "دانلود", portableBtn: "قابل‌حمل",
         repoKicker: "منبع باز", ctaTitle: "کد، شفاف و قابل بررسی",
-        ctaText: "پروانهٔ AGPL-3.0، مدل فارسی NLLB-200 تحت CC BY-NC 4.0 (غیرتجاری). جزئیات و اعتبارات در NOTICE.md.",
+        ctaText: "پروانهٔ AGPL-3.0، مدل فارسی NLLB-200 تحت CC BY-NC 4.0 (غیر‌تجاری). جزئیات و اعتبارات در NOTICE.md.",
         repoBtn: "مخزن GitHub", readmeBtn: "خواندن README",
-        footer: "فورکی فارسی از VI Translator Desktop · نه وابسته به راکستار یا Take-Two.",
-        trademark: "GTA و Grand Theft Auto علائم تجاری Take-Twoاند. PS5 علامت تجاری سونی است."
+        footer: "فورک‌ی فارسی از VI Translator Desktop · نه وابسته به راکستار یا Take-Two.",
+        trademark: "GTA و Grand Theft Auto علائم تجاری Take-Two‌اند. PS5 علامت تجاری سونی است."
       },
       en: {
         skip: "Skip to content", langLabel: "Site language", hudLabel: "Live translation preview",
@@ -478,8 +485,10 @@
     const dirs = { fa: "rtl", en: "ltr", ar: "rtl" };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function apply(lang) {
-      const l = dict[lang] ? lang : "fa";
+    const isLang = code => Object.prototype.hasOwnProperty.call(dict, code);
+
+    function apply(lang, updateHash = true) {
+      const l = isLang(lang) ? lang : "fa";
       const t = dict[l];
       const commit = () => {
         document.documentElement.lang = l;
@@ -496,7 +505,7 @@
         });
         document.title = "LingoPlay AI — " + t.title;
         try { localStorage.setItem("lingoplay-lang", l); } catch (_) {}
-        if (location.hash.slice(1) !== l) history.replaceState(null, "", "#" + l);
+        if (updateHash && location.hash.slice(1) !== l) history.replaceState(null, "", "#" + l);
         document.body.classList.remove("switching");
       };
       if (reduce || !document.body.classList.contains("ready")) commit();
@@ -509,10 +518,14 @@
     document.querySelectorAll("[data-lang]").forEach(btn => {
       btn.addEventListener("click", () => apply(btn.dataset.lang));
     });
-    window.addEventListener("hashchange", () => apply(location.hash.slice(1)));
+    window.addEventListener("hashchange", () => {
+      const h = location.hash.slice(1);
+      if (isLang(h)) apply(h, false);
+    });
 
     const saved = (() => { try { return localStorage.getItem("lingoplay-lang"); } catch (_) { return null; } })();
-    apply(location.hash.slice(1) || saved || "fa");
+    const initialHash = location.hash.slice(1);
+    apply(isLang(initialHash) ? initialHash : (saved || "fa"), false);
     document.body.classList.add("ready");
 
     // Pointer-follow glow on interactive cards.
