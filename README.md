@@ -38,7 +38,7 @@ Version **2.0.0** — [latest release](https://github.com/ronhayes/lingoplay-ai/
 | macOS 11+ (Apple silicon + Intel) | `lingoplay-ai-macos-universal.dmg` (built when the universal job succeeds) |
 
 - **macOS**: the app is ad-hoc signed, so allow it in *System Settings → Privacy & Security* on first launch. Screen/window capture needs *Screen Recording* permission. The macOS build is produced on a GitHub macOS runner and has not been verified on a physical Mac by the maintainer.
-- **In-app updates are disabled on purpose.** Do not expect the app to replace itself; download new versions from the release page above. This prevents upstream VI Translator releases from overwriting this Persian fork.
+- **In-app updates are enabled.** The app checks only `ronhayes/lingoplay-ai` releases, and installs a signed update (Ed25519, public key built into the app). Upstream VI Translator releases can never overwrite this Persian fork. On Windows the app replaces itself and restarts; on macOS (a `.dmg` app) the update button opens the new DMG's release page because a running `.app` cannot replace its own signature.
 
 ### Getting started
 
@@ -102,8 +102,8 @@ GNU Affero General Public License v3.0 ([LICENSE](LICENSE)). See [NOTICE.md](NOT
 | مک ۱۱+ (Apple Silicon) | `lingoplay-ai-macos-arm64.dmg` |
 | مک ۱۱+ (Apple + Intel) | `lingoplay-ai-macos-universal.dmg` (در صورت موفقیت بیلد universal) |
 
-- **مک**: اپ بهصورت ad-hoc امضا شدهاست؛ بار اول آنرا از *تنظیمات سیستم ← حریم خصوصی و امنیت* اجازه دهید. ضبط صفحه نیاز به مجوز *Screen Recording* دارد. بیلد مک روی GitHub runner ساخته میشود و روی مک فیزیکی توسط نگهدارنده تست نشدهاست.
-- **آپدیت داخلبرنامه عمداً خاموش است.** نرمافزار خودش را جایگزین نمیکند؛ نسخهٔ جدید را از صفحهٔ انتشار بالا دانلود کنید. این کار جلوگیری میکند release های upstream VI Translator این فورک فارسی را پاک کنند.
+- **مک**: اپ به­صورت ad-hoc امضا شده است؛ بار اول آن را از *تنظیمات سیستم ← حریم خصوصی و امنیت* اجازه دهید. ضبط صفحه نیاز به مجوز *Screen Recording* دارد. بیلد مک روی GitHub runner ساخته می­شود و روی مک فیزیکی توسط نگهدارنده تست نشده است.
+- **آپدیت داخل­برنامه فعال است.** برنامه فقط انتشارهای مخزن `ronhayes/lingoplay-ai` را بررسی می­کند و آپدیت امضا­شده (Ed25519، کلید عمومی داخل برنامه) را نصب می­کند. انتشارهای upstream VI Translator هرگز نمیتوانند این فورک فارسی را پاک کنند. در ویندوز برنامه خودش را جایگزین و راه­اندازی مجدد می­کند؛ در مک (اپ DMG) دکمهٔ آپدیت صفحهٔ DMG جدید را باز می­کند، چون اپ در حال اجرا نمیتواند امضای خودش را جایگزین کند.
 
 ### شروع سریع
 

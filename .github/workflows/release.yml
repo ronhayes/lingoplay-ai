@@ -1,6 +1,6 @@
 # LingoPlay AI releases: a Windows installer (NSIS) and a macOS .dmg (Apple silicon, Intel, or
 # universal). Run this by hand from the Actions tab (set the version), or push a vX.Y.Z tag.
-# No signing secret is needed: this build's in-app updater is intentionally disabled.
+# Release assets are signed with the UPDATE_SIGNING_KEY secret so the in-app updater can verify them.
 name: Release (Windows + macOS)
 
 on:
@@ -137,6 +137,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ inputs.version || github.ref_name }}
       REPLACE: ${{ inputs.replace_assets }}
+      SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
     steps:
       # gh release create needs a git repository, even when every file comes from artifacts.
       - uses: actions/checkout@v5
@@ -151,9 +152,28 @@ jobs:
             case "$f" in *universal*) mv "$f" out/lingoplay-ai-macos-universal.dmg;; esac
           done
           V="${VERSION#v}"
+          # Sign every asset so the app can verify an in-app update. The private key never leaves
+          # the runner; only the public key is built into the app.
+          if [ -n "$SIGNING_KEY" ]; then
+            key="$(mktemp)"
+            printf '%s\n' "$SIGNING_KEY" > "$key"
+            chmod 600 "$key"
+            for f in out/*; do
+              [ -f "$f" ] || continue
+              case "$f" in *.sig) continue;; esac
+              asset="$(basename "$f")"
+              sha="$(sha256sum "$f" | cut -d' ' -f1)"
+              printf 'vi-translator-update-v1\n%s\n%s\n%s\n' "$asset" "$V" "$sha" \
+                | openssl pkeyutl -sign -rawin -inkey "$key" \
+                | base64 -w0 > "$f.sig"
+            done
+            rm -f "$key"
+          else
+            echo "::warning::UPDATE_SIGNING_KEY is missing: publishing unsigned assets"
+          fi
           TAG="v$V"
           TITLE="LingoPlay AI $V"
-          NOTES=$'LingoPlay AI v'"$V"$'\n\nWindows: lingoplay-ai-windows-x64-setup.exe (installer) and lingoplay-ai-windows-x64.exe (portable).\nmacOS: lingoplay-ai-macos-arm64.dmg and lingoplay-ai-macos-universal.dmg.\n\nRead README.md for setup, image settings and translation options. In-app updates are disabled on purpose; download new versions from this release page.\n\n---\nLingoPlay AI v'"$V"$' — نصبکننده ویندوز و اپ مک. تنظیمات تصویر و گزینههای ترجمه در README توضیح داده شدهاند. آپدیت داخلبرنامه عمداً غیرفعال است؛ نسخههای جدید را از همین صفحه دانلود کنید.'
+          NOTES=$'LingoPlay AI v'"$V"$'\n\nWindows: lingoplay-ai-windows-x64-setup.exe (installer) and lingoplay-ai-windows-x64.exe (portable).\nmacOS: lingoplay-ai-macos-arm64.dmg and lingoplay-ai-macos-universal.dmg.\n\nRead README.md for setup, image settings and translation options. In-app updates are enabled: the app checks this repository for signed releases. On macOS the new .dmg opens in Finder.\n\n---\nLingoPlay AI v'"$V"$' — نصبکننده ویندوز و اپ مک. تنظیمات تصویر و گزینههای ترجمه در README توضیح داده شدهاند. آپدیت داخلبرنامه فعال است؛ برنامه از همین مخزن نسخههای امضاشده را بررسی میکند. در مک، DMG جدید در Finder باز میشود.'
           CUR=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
           CUR="${CUR#v}"
           if [ -n "$CUR" ] && [ "$(printf '%s\n%s\n' "$CUR" "$V" | sort -V | tail -n1)" != "$V" ]; then

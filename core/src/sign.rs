@@ -3,8 +3,13 @@
 
 use anyhow::{Result, anyhow};
 
-/// Ed25519 public key that release files and page scripts are signed with (base64 of the 32 raw bytes).
+/// Ed25519 public key that upstream page scripts are signed with (base64 of the 32 raw bytes).
 pub const PUBLIC_KEY: &str = "kQ2qBATJSRXwW3PtomkxkIUplaHqPHwoq+z3zJjTpWk=";
+
+/// Ed25519 public key for LingoPlay AI release files. Only our own release workflow has the
+/// matching private key (GitHub secret UPDATE_SIGNING_KEY), so an upstream release cannot pass
+/// as an update to this fork. Page scripts keep the upstream key above.
+pub const UPDATER_PUBLIC_KEY: &str = "+SuUKENBdJyBugsyWTMSwlJjG/H9HZK0Kqa7KuuxA+I=";
 
 /// Does `sig_b64` (base64 Ed25519 signature) sign `data` with `pub_b64`?
 pub fn verify(data: &[u8], sig_b64: &str, pub_b64: &str) -> Result<()> {

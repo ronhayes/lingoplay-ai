@@ -1,11 +1,12 @@
 //! Auto-update: "Version X is available — Update now".
 //!
-//! On start (after a short wait) and every hour, the app asks GitHub for the latest release of
-//! the app. If it is newer than this build, the window shows a banner. "Update now" downloads this
-//! platform's executable and its signature, checks the signature against the public key built in
-//! below (the private key exists only as a secret of the release workflow), puts the new
-//! executable in place of the running one (the old one is moved aside as "<name>.old" and removed
-//! on the next start) and restarts. Anything that doesn't check out leaves the app as it is.
+//! On start (after a short wait) and every hour, the app asks this fork's GitHub repository for
+//! the latest release. If it is newer than this build, the window shows a banner. "Update now"
+//! downloads this platform's executable and its signature, checks the signature against the
+//! LingoPlay AI public key built in below (the private key exists only as this repository's
+//! UPDATE_SIGNING_KEY secret), puts the new executable in place of the running one (the old one is
+//! moved aside as "<name>.old" and removed on the next start) and restarts. Upstream releases can
+//! never overwrite this fork. Anything that doesn't check out leaves the app as it is.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -17,13 +18,11 @@ use tauri::{AppHandle, Emitter};
 
 use crate::config::Config;
 
-/// Where releases are published.
-/// Where releases are published (set to your own GitHub repo when ready, e.g. "https://api.github.com/repos/OWNER/REPO/releases/latest").
-/// Left empty so upstream VI Translator releases never overwrite this custom Persian build.
-const RELEASES: &str = "";
-/// Ed25519 public key that release files are signed with, and the check (in the core: page
-/// scripts are signed with the same key).
-pub(crate) use vi_translator_core::sign::{PUBLIC_KEY, verify};
+/// This fork's releases only — never the upstream repository's releases.
+const RELEASES: &str = "https://api.github.com/repos/ronhayes/lingoplay-ai/releases/latest";
+/// Ed25519 public key for release files. The private key is only this repo's release secret;
+/// page scripts keep the upstream core key and are checked separately.
+pub(crate) use vi_translator_core::sign::{UPDATER_PUBLIC_KEY as PUBLIC_KEY, verify};
 const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
 
 /// The release file for this platform: vi-translator-<windows|linux|macos>-<x64|arm64>[.exe]
@@ -44,9 +43,9 @@ pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
 pub struct Update {
     pub version: String,
     pub notes: String,
-    /// The release's page (where VI Translator.app's new .dmg is).
+    /// The release's page (where the new .dmg is).
     pub page: String,
-    /// Running as VI Translator.app: the update is the new .dmg, from `page` (`in_app_bundle`).
+    /// Running as LingoPlay AI.app from a .dmg: the update is the new .dmg, from `page` (`in_app_bundle`).
     pub app_bundle: bool,
     #[serde(skip)]
     pub url: String,
@@ -96,9 +95,6 @@ fn http() -> reqwest::blocking::Client {
 
 /// The latest release, if newer than this build.
 pub fn check() -> Result<Option<Update>> {
-    if RELEASES.is_empty() {
-        return Ok(None);
-    }
     let r = http().get(RELEASES).header("Accept", "application/vnd.github+json").timeout(Duration::from_secs(20)).send()?;
     if r.status().as_u16() == 404 {
         return Ok(None); // nothing released yet
@@ -107,10 +103,10 @@ pub fn check() -> Result<Option<Update>> {
     Ok(newer_release(&json, env!("CARGO_PKG_VERSION")))
 }
 
-/// The releases, for a release without its own page.
-const RELEASES_PAGE: &str = "https://github.com/vi-translator/vi-translator-desktop/releases/latest";
+/// The releases page, for a release without its own page.
+const RELEASES_PAGE: &str = "https://github.com/ronhayes/lingoplay-ai/releases/latest";
 
-/// Running as VI Translator.app (the macOS .dmg's), not as the bare program. The app's program
+/// Running as LingoPlay AI.app (the macOS .dmg's), not as the bare program. The app's program
 /// can't be swapped for a release file: the app is signed as a whole (a new program, or the old one
 /// left beside it, breaks its signature) and runs on both kinds of Mac (the release file is for
 /// one). Its update is the new .dmg.
@@ -125,13 +121,13 @@ fn is_app_bundle_exe(exe: &Path) -> bool {
 /// Download, verify, swap the executable. Returns the path of the new executable (to restart).
 pub fn install(u: &Update) -> Result<PathBuf> {
     if in_app_bundle() {
-        bail!("VI Translator.app is updated with its new .dmg, from the release's page");
+        bail!("LingoPlay AI.app is updated with its new .dmg, from the release's page");
     }
     let c = http();
     let data = c.get(&u.url).send()?.error_for_status()?.bytes().context("download")?;
     let sig = c.get(&u.sig_url).send()?.error_for_status()?.text().context("download signature")?;
     verify(signed_text(&asset_name(), &u.version, &data).as_bytes(), &sig, PUBLIC_KEY)
-        .context("the downloaded update is not signed by VI Translator for this version and system")?;
+        .context("the downloaded update is not signed by LingoPlay AI for this version and system")?;
     let exe = std::env::current_exe()?;
     replace_exe(&exe, &data)?;
     Ok(exe)
