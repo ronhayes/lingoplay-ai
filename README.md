@@ -48,29 +48,29 @@ macOS builds are ad-hoc signed: allow the app in *System Settings → Privacy & 
 
 ### خلاصهٔ پروژه
 
-LingoPlay AI زیرنویس­ها، منو­ها و دستورالعمل­های داخل بازی را از پنجرهٔ بازی، کارت تصویر، منبع OBS یا صفحه می­خواند و ترجمهٔ آن­ها را در روبینهٔ شفاف، در OBS یا روی گوشی/تبلت شبکهٔ خانه نمایش می­دهد. بازی دستکاری نمی­شود و OCR همیشه فریم اصلی و دستنخورده را می­خواند.
+LingoPlay AI زیرنویس‌ها، منو‌ها و دستورالعمل‌های داخل بازی را از پنجرهٔ بازی، کارت تصویر، منبع OBS یا صفحه می‌خواند و ترجمهٔ آن‌ها را در روبینهٔ شفاف، در OBS یا روی گوشی/تبلت شبکهٔ خانه نمایش می‌دهد. بازی دستکاری نمی‌شود و OCR همیشه فریم اصلی و دستنخورده را می‌خواند.
 
 ### کاربردها
 
-- ترجمهٔ زندهٔ زیرنویس­ها و منو­ها هنگام بازی.
-- ترجمهٔ کل صفحه با دکمهٔ **اسنپ­شات** یا یک کلید میانبر دلخواه (نتایج مأموریت، متن­های روی تصویر، رابط کاربری).
-- حفظ رنگ کلمات برجسته و آیکون­های دکمه­ها در روبینهٔ ترجمه.
-- استفاده از مدل آفلاین رایگان فارسی یا سرویس­های DeepL، Azure، Google، LibreTranslate، Claude و ChatGPT.
+- ترجمهٔ زندهٔ زیرنویس‌ها و منو‌ها هنگام بازی.
+- ترجمهٔ کل صفحه با دکمهٔ **اسنپ‌شات** یا یک کلید میانبر دلخواه (نتایج مأموریت، متن‌های روی تصویر، رابط کاربری).
+- حفظ رنگ کلمات برجسته و آیکون‌های دکمه‌ها در روبینهٔ ترجمه.
+- استفاده از مدل آفلاین رایگان فارسی یا سرویس‌های DeepL، Azure، Google، LibreTranslate، Claude و ChatGPT.
 - اجرای از راه دور PS5 در داخل برنامه روی ویندوز و مک و ترجمهٔ همان صفحه.
 
 ### دانلود
 
-جدیدترین انتشار: **2.0.1** — [همهٔ فایل­ها](https://github.com/ronhayes/lingoplay-ai/releases/latest)
+جدیدترین انتشار: **2.0.1** — [همهٔ فایل‌ها](https://github.com/ronhayes/lingoplay-ai/releases/latest)
 
 | سیستم | لینک مستقیم |
 |---|---|
-| ویندوز ۱۰/۱۱ (x64) — نصب­کننده | [lingoplay-ai-windows-x64-setup.exe](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64-setup.exe) |
-| ویندوز ۱۰/۱۱ (x64) — قابل­حمل | [lingoplay-ai-windows-x64.exe](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64.exe) |
+| ویندوز ۱۰/۱۱ (x64) — نصب‌کننده | [lingoplay-ai-windows-x64-setup.exe](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64-setup.exe) |
+| ویندوز ۱۰/۱۱ (x64) — قابل‌حمل | [lingoplay-ai-windows-x64.exe](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64.exe) |
 | مک ۱۱+ (Apple Silicon) | [lingoplay-ai-macos-arm64.dmg](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-arm64.dmg) |
 | مک ۱۱+ (Apple + Intel) | [lingoplay-ai-macos-universal.dmg](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-universal.dmg) |
 
-بیلدهای مک به­صورت ad-hoc امضا شده­اند؛ بار اول برنامه را از *تنظیمات سیستم ← حریم خصوصی و امنیت* اجازه دهید و مجوز *Screen Recording* را بدهید. به­روزرسانی داخل­برنامه فعال است و فقط انتشارهای امضاشدهٔ همین مخزن را می­پذیرد (Ed25519).
+بیلدهای مک به‌صورت ad-hoc امضا شده‌اند؛ بار اول برنامه را از *تنظیمات سیستم ← حریم خصوصی و امنیت* اجازه دهید و مجوز *Screen Recording* را بدهید. به‌روزرسانی داخل‌برنامه فعال است و فقط انتشارهای امضاشدهٔ همین مخزن را می‌پذیرد (Ed25519).
 
 ---
 
-<p align="center"><sub>پروانهٔ AGPL-3.0 (<a href="LICENSE">LICENSE</a>) · منابع و مجوز­ها در <a href="NOTICE.md">NOTICE.md</a> · مدل فارسی NLLB-200 تحت CC BY-NC 4.0، فقط استفادهٔ غیر­تجاری.<br>یک پروژهٔ غیر­رسمی است و وابسته نیستیم به Rockstar Games، Take-Two Interactive، Microsoft، Sony یا Meta. «Grand Theft Auto» و «GTA» علائم تجاری Take-Two Interactive Software, Inc. هستند.</sub></p>
+<p align="center"><sub>پروانهٔ AGPL-3.0 (<a href="LICENSE">LICENSE</a>) · منابع و مجوز‌ها در <a href="NOTICE.md">NOTICE.md</a> · مدل فارسی NLLB-200 تحت CC BY-NC 4.0، فقط استفادهٔ غیر‌تجاری.<br>یک پروژهٔ غیر‌رسمی است و وابسته نیستیم به Rockstar Games، Take-Two Interactive، Microsoft، Sony یا Meta. «Grand Theft Auto» و «GTA» علائم تجاری Take-Two Interactive Software, Inc. هستند.</sub></p>
