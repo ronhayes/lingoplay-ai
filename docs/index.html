@@ -15,7 +15,221 @@
   <meta property="og:type" content="website">
   <title>LingoPlay AI — live subtitle translation</title>
   <script>document.documentElement.classList.add('js');</script>
-  <link rel="stylesheet" href="theme.css" />
+  <style>
+    :root {
+      --bg: #05070f;
+      --panel: rgba(13, 19, 38, .78);
+      --line: rgba(125, 165, 255, .16);
+      --text: #eef3ff;
+      --muted: #9aa9cc;
+      --cyan: #22e0ff;
+      --violet: #8b5cf6;
+      --pink: #ff4f9a;
+      --lime: #b9ff66;
+      --radius: 20px;
+      --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+      --sans: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: var(--sans);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    a { color: inherit; }
+    h1, h2, h3, p { margin-top: 0; }
+    .wrap { width: min(1180px, calc(100% - 40px)); margin-inline: auto; position: relative; z-index: 2; }
+    .skip { position: absolute; inset-inline-start: 12px; top: -60px; z-index: 99; background: var(--cyan); color: #04101a; padding: 10px 16px; border-radius: 10px; font-weight: 800; text-decoration: none; }
+    .skip:focus { top: 12px; }
+
+    /* ---- ambient effects ---- */
+    .fx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .aurora { position: absolute; width: 62vw; height: 62vw; border-radius: 50%; filter: blur(100px); opacity: .32; animation: drift 20s ease-in-out infinite alternate; }
+    .a1 { background: #5b2bff; top: -28vw; inset-inline-start: -12vw; }
+    .a2 { background: #00c8ff; top: 4vh; inset-inline-end: -28vw; animation-delay: -7s; }
+    .a3 { background: #ff2e88; bottom: -34vw; inset-inline-start: 26vw; opacity: .16; animation-delay: -13s; }
+    .grid-floor {
+      position: absolute; inset-inline: -60%; bottom: -34vh; height: 76vh;
+      background-image: linear-gradient(rgba(60, 180, 255, .17) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 180, 255, .17) 1px, transparent 1px);
+      background-size: 68px 68px;
+      transform: perspective(430px) rotateX(67deg);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48%);
+      mask-image: linear-gradient(to bottom, transparent, #000 48%);
+      animation: floor 7s linear infinite;
+    }
+    .scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, .16) 3px 4px); opacity: .22; }
+    .spark { position: absolute; top: var(--y); inset-inline-start: var(--x); width: 3px; height: 3px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: spark var(--d) linear infinite; opacity: 0; }
+    @keyframes drift { to { transform: translate3d(7vw, 7vh, 0) scale(1.18); } }
+    @keyframes floor { to { background-position: 0 68px, 68px 0; } }
+    @keyframes spark { 0% { transform: translateY(0); opacity: 0; } 18% { opacity: .75; } 82% { opacity: .75; } 100% { transform: translateY(-150px); opacity: 0; } }
+
+    /* ---- header ---- */
+    .topbar { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line); background: rgba(5, 7, 15, .74); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 74px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 900; letter-spacing: -.3px; font-size: 1.05rem; white-space: nowrap; }
+    .brand img { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 0 24px rgba(34, 224, 255, .2); }
+    .brand b { color: var(--cyan); }
+    .brand small { display: inline-block; margin-inline-start: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(139, 92, 246, .18); border: 1px solid rgba(139, 92, 246, .45); color: #d9c9ff; font: 700 .7rem var(--mono); vertical-align: middle; }
+    .bar-right { display: flex; align-items: center; gap: 10px; }
+    .langs { display: flex; gap: 3px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .045); }
+    .langs button { border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; background: transparent; color: var(--muted); font: 800 .78rem var(--mono); letter-spacing: .5px; transition: .25s; }
+    .langs button:hover { color: #fff; }
+    .langs button[aria-pressed="true"] { color: #04121c; background: linear-gradient(120deg, var(--cyan), #8deaff); box-shadow: 0 4px 18px rgba(34, 224, 255, .4); }
+    .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .045); text-decoration: none; transition: .25s; }
+    .icon-btn:hover { border-color: var(--cyan); box-shadow: 0 0 20px rgba(34, 224, 255, .25); transform: translateY(-2px); }
+    .icon-btn svg { width: 19px; height: 19px; fill: currentColor; }
+    :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+
+    /* ---- hero ---- */
+    main { position: relative; z-index: 1; }
+    .hero { display: grid; grid-template-columns: 1.08fr .92fr; gap: 46px; align-items: center; padding: 84px 0 64px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 999px; border: 1px solid rgba(34, 224, 255, .35); background: rgba(34, 224, 255, .08); color: #bdf3ff; font-family: var(--sans); font-weight: 700; font-size: .82rem; letter-spacing: 0; margin-bottom: 22px; }
+    .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: pulse 1.9s infinite; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 13px rgba(34, 224, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 224, 255, 0); } }
+    h1 { font-size: clamp(2.7rem, 6.4vw, 5.2rem); line-height: 1.04; letter-spacing: -2.5px; font-weight: 950; margin-bottom: 22px; }
+    .grad { background: linear-gradient(100deg, #fff 8%, var(--cyan) 42%, var(--violet) 72%, #fff 95%); background-size: 220% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 8s linear infinite; }
+    @keyframes shine { to { background-position: 220% center; } }
+    .lead { color: var(--muted); font-size: clamp(1.05rem, 2.2vw, 1.3rem); max-width: 640px; margin-bottom: 32px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      padding: 14px 22px; border-radius: 14px; text-decoration: none; font-weight: 800; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .05); transition: transform .25s, box-shadow .25s, border-color .25s;
+    }
+    .btn:hover { transform: translateY(-3px); border-color: rgba(34, 224, 255, .5); box-shadow: 0 14px 34px rgba(0, 0, 0, .4); }
+    .btn svg { width: 18px; height: 18px; fill: currentColor; }
+    .btn.primary { color: #04121c; border-color: transparent; background: linear-gradient(120deg, var(--cyan), #74b6ff); box-shadow: 0 10px 34px rgba(34, 224, 255, .32); }
+    .btn.primary::after, .btn.magic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, .45) 50%, transparent 68%); transform: translateX(-130%); transition: transform .65s ease; }
+    .btn.primary:hover::after, .btn.magic:hover::after { transform: translateX(130%); }
+    .btn.magic { color: #fff; background: linear-gradient(120deg, #7c3aed, #c044ff); border-color: transparent; box-shadow: 0 10px 34px rgba(139, 92, 246, .3); }
+    .note { color: var(--muted); font-size: .88rem; margin: 18px 0 0; }
+    .note b { color: var(--lime); }
+    .trust { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .trust span { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); color: var(--muted); font-family: var(--sans); font-weight: 600; font-size: .75rem; }
+    .trust span::before { content: "◆"; color: var(--cyan); margin-inline-end: 7px; font-size: .65rem; }
+
+    /* ---- HUD panel ---- */
+    .hud {
+      position: relative; overflow: hidden; border-radius: 22px; padding: 22px;
+      border: 1px solid rgba(34, 224, 255, .28);
+      background: linear-gradient(160deg, rgba(14, 21, 42, .96), rgba(6, 9, 20, .96));
+      box-shadow: 0 34px 90px rgba(0, 0, 0, .6), 0 0 64px rgba(34, 224, 255, .09);
+      transform: perspective(1100px) rotateY(-4deg) rotateX(2deg);
+      transition: transform .5s ease;
+    }
+    [dir="rtl"] .hud { transform: perspective(1100px) rotateY(4deg) rotateX(2deg); }
+    .hud:hover { transform: perspective(1100px) rotateY(0) rotateX(0) translateY(-4px); }
+    .hud::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--cyan), var(--violet), transparent); animation: scan 4.5s linear infinite; }
+    @keyframes scan { 0% { transform: translateX(-105%); } 100% { transform: translateX(105%); } }
+    .hud-top { display: flex; align-items: center; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--line); font: 700 .78rem var(--mono); color: var(--muted); }
+    .dots { display: flex; gap: 5px; }
+    .dots i { width: 8px; height: 8px; border-radius: 50%; background: #ff4f6d; }
+    .dots i:nth-child(2) { background: #ffc44d; }
+    .dots i:nth-child(3) { background: var(--lime); }
+    .live { margin-inline-start: auto; color: var(--lime); font-size: .7rem; letter-spacing: 1px; }
+    .live::before { content: "●"; margin-inline-end: 6px; animation: blink 1.4s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: .2; } }
+    [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] .kicker { letter-spacing: 0; }
+    .hud-row { display: flex; align-items: flex-start; gap: 12px; padding: 18px 0 6px; }
+    .tag { flex: 0 0 auto; padding: 3px 8px; border-radius: 6px; font: 800 .68rem var(--mono); color: var(--muted); background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+    .mono { font-family: var(--mono); font-size: .95rem; }
+    .mono:lang(fa), .mono:lang(ar) { font-family: var(--sans); }
+    .hud-row.ok .tag { color: var(--lime); border-color: rgba(185, 255, 102, .35); background: rgba(185, 255, 102, .08); }
+    .hud-row.ok .mono { color: #eaffd2; text-shadow: 0 0 18px rgba(185, 255, 102, .3); }
+    .caret { display: inline-block; width: 8px; height: 1.05em; margin-inline-start: 4px; background: var(--cyan); vertical-align: -3px; animation: blink 1s steps(2) infinite; }
+    .hud-flow { height: 34px; margin-inline-start: 2px; position: relative; border-inline-start: 2px dashed rgba(34, 224, 255, .35); }
+    .hud-flow i { position: absolute; top: 0; inset-inline-start: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); animation: travel 2.2s ease-in-out infinite; }
+    @keyframes travel { 0% { top: 0; opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { top: 30px; opacity: 0; } }
+    .meter { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; margin: 12px 0 18px; }
+    .meter i { display: block; width: 45%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--violet), var(--pink)); animation: meter 3.4s ease-in-out infinite; }
+    @keyframes meter { 0%, 100% { width: 28%; } 50% { width: 92%; } }
+    .hud-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; font: 600 .72rem var(--mono); color: var(--muted); }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+    .bars i { width: 4px; border-radius: 2px; background: linear-gradient(var(--cyan), var(--violet)); animation: eq .9s ease-in-out infinite alternate; }
+    .bars i:nth-child(1) { height: 30%; } .bars i:nth-child(2) { height: 70%; animation-delay: -.2s; }
+    .bars i:nth-child(3) { height: 45%; animation-delay: -.4s; } .bars i:nth-child(4) { height: 95%; animation-delay: -.1s; }
+    .bars i:nth-child(5) { height: 55%; animation-delay: -.5s; } .bars i:nth-child(6) { height: 80%; animation-delay: -.3s; }
+    .bars i:nth-child(7) { height: 35%; animation-delay: -.6s; } .bars i:nth-child(8) { height: 65%; animation-delay: -.15s; }
+    @keyframes eq { to { transform: scaleY(.35); opacity: .65; } }
+
+    /* ---- ticker ---- */
+    .ticker { overflow: hidden; border-block: 1px solid var(--line); background: rgba(9, 14, 28, .72); position: relative; z-index: 2; }
+    .ticker-track { display: flex; gap: 0; width: max-content; padding: 11px 0; animation: marquee 34s linear infinite; }
+    [dir="rtl"] .ticker-track { animation-direction: reverse; }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+    .ticker span { white-space: nowrap; padding-inline-end: 38px; font: 800 .76rem var(--mono); letter-spacing: 1.6px; color: var(--muted); }
+    .ticker b { color: var(--cyan); }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    /* ---- sections ---- */
+    [id] { scroll-margin-top: 88px; }
+    .section { padding: 78px 0 12px; }
+    .section-head { max-width: 760px; margin-bottom: 34px; }
+    .kicker { color: var(--cyan); font-family: var(--sans); font-weight: 800; font-size: .78rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+    .kicker::before { content: "// "; color: var(--violet); }
+    h2 { font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.15; letter-spacing: -1px; font-weight: 900; margin-bottom: 12px; }
+    .section-head p:last-child { color: var(--muted); margin-bottom: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card, .platform, .step {
+      position: relative; overflow: hidden; border-radius: var(--radius); padding: 26px;
+      border: 1px solid var(--line); background: linear-gradient(160deg, rgba(19, 27, 51, .88), rgba(8, 12, 26, .92));
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .3); transition: transform .35s, box-shadow .35s, border-color .35s;
+    }
+    .card::before, .platform::before, .step::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+      background: radial-gradient(330px circle at var(--mx, 50%) var(--my, 0%), rgba(34, 224, 255, .17), transparent 68%);
+    }
+    .card:hover, .platform:hover, .step:hover { transform: translateY(-7px); border-color: rgba(34, 224, 255, .45); box-shadow: 0 24px 60px rgba(0, 0, 0, .45), 0 0 34px rgba(34, 224, 255, .12); }
+    .card:hover::before, .platform:hover::before, .step:hover::before { opacity: 1; }
+    .card .num, .step .num { position: absolute; top: 16px; inset-inline-end: 18px; font: 800 .8rem var(--mono); color: rgba(255, 255, 255, .18); }
+    .icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; font-size: 1.25rem; border: 1px solid rgba(34, 224, 255, .25); background: linear-gradient(135deg, rgba(34, 224, 255, .18), rgba(139, 92, 246, .2)); box-shadow: inset 0 0 20px rgba(34, 224, 255, .08); }
+    .card h3, .platform h3, .step h3 { margin: 16px 0 8px; font-size: 1.12rem; }
+    .card p, .platform p, .step p { margin: 0; color: var(--muted); font-size: .94rem; }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .step .num { font-size: 3.4rem; inset-inline-end: 20px; top: 6px; color: rgba(139, 92, 246, .28); line-height: 1; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; padding-top: 62px; }
+    .stat { text-align: center; padding: 24px 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); }
+    .stat strong { display: block; font: 900 2.5rem/1.1 var(--mono); background: linear-gradient(120deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .stat span { color: var(--muted); font-size: .86rem; }
+    .platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .platform { display: flex; flex-direction: column; }
+    .platform .os { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+    .platform .os svg { width: 25px; height: 25px; fill: currentColor; }
+    .platform .pill { align-self: flex-start; margin-top: 14px; padding: 4px 9px; border-radius: 7px; font: 700 .7rem var(--mono); background: rgba(185, 255, 102, .1); border: 1px solid rgba(185, 255, 102, .3); color: var(--lime); }
+    .platform .actions { margin-top: auto; padding-top: 20px; }
+    .platform .btn { width: 100%; padding: 12px 14px; font-size: .9rem; }
+    .cta { margin-block-start: 84px; padding: 48px 28px; text-align: center; border-radius: 26px; border: 1px solid var(--line); background: radial-gradient(700px 260px at 50% 0%, rgba(34, 224, 255, .14), transparent 65%), rgba(12, 18, 36, .75); }
+    .cta p { color: var(--muted); max-width: 680px; margin: 0 auto 24px; }
+    footer { position: relative; z-index: 2; border-top: 1px solid var(--line); margin-top: 64px; padding: 26px 0 40px; color: var(--muted); font-size: .85rem; text-align: center; }
+    footer p { margin: 6px 0; }
+    .switching main, .switching footer { opacity: .32; filter: blur(2px); }
+    main, footer { transition: opacity .18s, filter .18s; }
+
+    /* ---- scroll reveal ---- */
+    .js .reveal { opacity: 0; transform: translateY(28px); }
+    .js .reveal.in { opacity: 1; transform: none; transition: opacity .65s ease, transform .65s cubic-bezier(.2, .85, .2, 1); }
+    [dir="rtl"] .js .reveal { transform: translateY(28px); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 52px; }
+      .hud { transform: none; }
+      [dir="rtl"] .hud { transform: none; }
+    }
+    @media (max-width: 620px) {
+      .bar { flex-wrap: wrap; padding-block: 12px; }
+      .bar-right { width: 100%; justify-content: space-between; }
+      .section { padding-top: 58px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+      .js .reveal { opacity: 1; transform: none; }
+    }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">پرش به محتوا</a>
@@ -32,7 +246,7 @@
   <header class="topbar">
     <div class="wrap bar">
       <a class="brand" href="#top">
-        <img src="icon.png" alt=""><span>LingoPlay <b>AI</b><small>v2.0.2</small></span>
+        <img src="icon.png" alt=""><span>LingoPlay <b>AI</b><small>v2.0.1</small></span>
       </a>
       <div class="bar-right">
         <div class="langs" role="group" data-i18n-aria="langLabel">
@@ -58,7 +272,7 @@
           <a class="btn" href="https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-arm64.dmg" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11l4-4 1.4 1.4L11 17.8 4.6 11.4 6 10l4 4V3h2zM4 19h16v2H4z"/></svg><span data-i18n="downloadMacArm">مک Apple Silicon</span></a>
           <a class="btn magic" href="https://github.com/ronhayes/lingoplay-ai" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 8.4 23c.6.1.8-.2.8-.5v-1.9c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.6.8.5A11.5 11.5 0 0 0 12 .5z"/></svg><span data-i18n="sourceBtn">سورس کد</span></a>
         </div>
-        <p class="note" data-i18n="note">نسخه 2.0.2 · <b>آپدیت داخل‌برنامه فعال است</b>؛ برنامه نسخهٔ جدید را از انتشارهای امضاشدهٔ همین مخزن بررسی می‌کند.</p>
+        <p class="note" data-i18n="note">نسخه 2.0.1 · <b>آپدیت داخل‌برنامه فعال است</b>؛ برنامه نسخهٔ جدید را از انتشارهای امضاشدهٔ همین مخزن بررسی می‌کند.</p>
         <div class="trust"><span data-i18n="chip1">بدون دستکاری بازی</span><span data-i18n="chip2">بدون آنالیتیکس</span><span data-i18n="chip3">AGPL-3.0</span></div>
       </div>
 
@@ -113,7 +327,7 @@
     <section class="section wrap" id="download">
       <div class="section-head reveal">
         <p class="kicker" data-i18n="downloadKicker">دانلود</p>
-        <h2 data-i18n="downloadTitle">نسخهٔ 2.0.2 را بگیرید</h2>
+        <h2 data-i18n="downloadTitle">نسخهٔ 2.0.1 را بگیرید</h2>
         <p data-i18n="downloadLead">نصب‌کننده و فایل قابل‌حمل ویندوز، به همراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.</p>
       </div>
       <div class="platforms">
@@ -162,7 +376,7 @@
         title: "همه متن‌های بازی، به زبان شما",
         lead: "زیرنویس‌ها، منو‌ها و دستورالعمل‌ها را از صفحه می‌خواند و در روبینه، OBS یا تلفن شما نمایش می‌دهد. بدون دستکاری بازی.",
         downloadWin: "دانلود ویندوز", downloadMacArm: "مک Apple Silicon", sourceBtn: "سورس کد",
-        note: "نسخه 2.0.2 · <b>آپدیت داخل‌برنامه فعال است</b>؛ برنامه نسخهٔ جدید را از انتشارهای امضاشدهٔ همین مخزن بررسی می‌کند.",
+        note: "نسخه 2.0.1 · <b>آپدیت داخل‌برنامه فعال است</b>؛ برنامه نسخهٔ جدید را از انتشارهای امضاشدهٔ همین مخزن بررسی می‌کند.",
         chip1: "بدون دستکاری بازی", chip2: "بدون آنالیتیکس", chip3: "AGPL-3.0",
         hudTitle: "lingoplay://capture/live", hudLive: "LIVE", hudSource: "SCREEN OCR",
         hudSrcText: "«مسیرت را پیدا کن»", hudOutput: "FA OUTPUT", hudOutText: "مسیرت را پیدا کن",
@@ -181,7 +395,7 @@
         s2t: "زبان و موتور را تنظیم کنید", s2d: "فارسی و مدل آفلاین، یا یکی از سرویس‌های آنلاین.",
         s3t: "پروفایل GTA VI", s3d: "پروفایل بازی را برگزینید و ترجمه‌ها را ببینید.",
         stat1: "تست موفق", stat2: "پلتفرم", stat3: "آنالیتیکس", stat4: "زبان سایت",
-        downloadKicker: "دانلود", downloadTitle: "نسخهٔ 2.0.2 را بگیرید",
+        downloadKicker: "دانلود", downloadTitle: "نسخهٔ 2.0.1 را بگیرید",
         downloadLead: "نصب‌کننده و فایل قابل‌حمل ویندوز، به همراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.",
         winTitle: "ویندوز 10/11", winDesc: "نصب‌کننده NSIS یا فایل قابل‌حمل؛ نیازی به نصب Rust نیست.",
         armTitle: "مک Apple Silicon", armDesc: "اپ DMG برای M1/M2/M3؛ بار اول آن را در تنظیمات سیستم اجازه اجرا دهید.",
@@ -199,7 +413,7 @@
         title: "Every line of game text, in your language",
         lead: "Reads subtitles, menus and on-screen prompts, then shows them in a transparent overlay, in OBS, or on your phone. It never touches the game.",
         downloadWin: "Download Windows", downloadMacArm: "macOS Apple Silicon", sourceBtn: "Source code",
-        note: "Version 2.0.2 · <b>In-app updates are on</b>; the app checks signed releases from this repository.",
+        note: "Version 2.0.1 · <b>In-app updates are on</b>; the app checks signed releases from this repository.",
         chip1: "No game modification", chip2: "No analytics", chip3: "AGPL-3.0",
         hudTitle: "lingoplay://capture/live", hudLive: "LIVE", hudSource: "SCREEN OCR",
         hudSrcText: "\"Find your way\"", hudOutput: "EN OUTPUT", hudOutText: "Find your way",
@@ -218,7 +432,7 @@
         s2t: "Set language and engine", s2d: "Persian with the offline model, or one of the online services.",
         s3t: "Choose GTA VI", s3d: "Select the game profile and watch the translations appear.",
         stat1: "passing tests", stat2: "platforms", stat3: "analytics", stat4: "site languages",
-        downloadKicker: "Download", downloadTitle: "Get version 2.0.2",
+        downloadKicker: "Download", downloadTitle: "Get version 2.0.1",
         downloadLead: "Windows installer and portable build, plus macOS apps for Apple silicon and Intel. The macOS build is ad-hoc signed.",
         winTitle: "Windows 10/11", winDesc: "NSIS installer or portable executable; no Rust install needed.",
         armTitle: "macOS Apple Silicon", armDesc: "DMG app for M1/M2/M3; allow it in System Settings on first launch.",
@@ -236,7 +450,7 @@
         title: "كل نص في اللعبة بلغتك",
         lead: "يقرأ الترجمة والقوائم والتعليمات من الشاشة ويعرضها في طبقة شفافة أو OBS أو هاتفك. لا يلمس اللعبة.",
         downloadWin: "تحميل ويندوز", downloadMacArm: "ماك Apple Silicon", sourceBtn: "كود مصدر",
-        note: "الإصدار 2.0.2 · <b>التحديث داخل التطبيق مُفعّل</b>؛ يتحقق التطبيق من الإصدارات الموقّعة في هذا المستودع.",
+        note: "الإصدار 2.0.1 · <b>التحديث داخل التطبيق مُفعّل</b>؛ يتحقق التطبيق من الإصدارات الموقّعة في هذا المستودع.",
         chip1: "لا تعديل على اللعبة", chip2: "لا تحليلات", chip3: "AGPL-3.0",
         hudTitle: "lingoplay://capture/live", hudLive: "LIVE", hudSource: "SCREEN OCR",
         hudSrcText: "«اعثر على طريقك»", hudOutput: "AR OUTPUT", hudOutText: "اعثر على طريقك",
@@ -255,7 +469,7 @@
         s2t: "اضبط اللغة والمحرك", s2d: "الفارسية مع النموذج دون اتصال، أو إحدى الخدمات عبر الإنترنت.",
         s3t: "اختر GTA VI", s3d: "حدد ملف اللعبة وشاهد الترجمات تظهر.",
         stat1: "اختبار ناجح", stat2: "منصات", stat3: "تحليلات", stat4: "لغات الموقع",
-        downloadKicker: "تحميل", downloadTitle: "احصل على الإصدار 2.0.2",
+        downloadKicker: "تحميل", downloadTitle: "احصل على الإصدار 2.0.1",
         downloadLead: "مثبت ونسخة محمولة لويندوز، وتطبيقات ماك لـ Apple Silicon وIntel. توقيع ماك ad-hoc.",
         winTitle: "ويندوز 10/11", winDesc: "مثبت NSIS أو ملف محمول؛ لا حاجة لتثبيت Rust.",
         armTitle: "ماك Apple Silicon", armDesc: "تطبيق DMG لـ M1/M2/M3؛ اسمح به في إعدادات النظام عند التشغيل الأول.",

@@ -29,7 +29,7 @@ LingoPlay AI reads subtitles, menus and on-screen instructions from a game windo
 
 ### Download
 
-Latest release: **2.0.2** — [all files](https://github.com/ronhayes/lingoplay-ai/releases/latest)
+Latest release: **2.0.1** — [all files](https://github.com/ronhayes/lingoplay-ai/releases/latest)
 
 | System | Direct link |
 |---|---|
@@ -60,7 +60,7 @@ LingoPlay AI زیرنویس‌ها، منو‌ها و دستورالعمل‌ه�
 
 ### دانلود
 
-جدیدترین انتشار: **2.0.2** — [همهٔ فایل‌ها](https://github.com/ronhayes/lingoplay-ai/releases/latest)
+جدیدترین انتشار: **2.0.1** — [همهٔ فایل‌ها](https://github.com/ronhayes/lingoplay-ai/releases/latest)
 
 | سیستم | لینک مستقیم |
 |---|---|
