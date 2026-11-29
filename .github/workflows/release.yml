@@ -83,7 +83,7 @@ jobs:
           fi
           ls -lh out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: lingoplay-${{ matrix.os }}-${{ matrix.arch }}
           path: out/*
@@ -118,7 +118,7 @@ jobs:
       - name: Universal .dmg
         working-directory: src-tauri
         run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: lingoplay-macos-universal
           path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
@@ -138,6 +138,8 @@ jobs:
       VERSION: ${{ inputs.version || github.ref_name }}
       REPLACE: ${{ inputs.replace_assets }}
     steps:
+      # gh release create needs a git repository, even when every file comes from artifacts.
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
           path: out
