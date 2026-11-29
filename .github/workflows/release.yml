@@ -154,17 +154,17 @@ jobs:
           TAG="v$V"
           TITLE="LingoPlay AI $V"
           NOTES=$'LingoPlay AI v'"$V"$'\n\nWindows: lingoplay-ai-windows-x64-setup.exe (installer) and lingoplay-ai-windows-x64.exe (portable).\nmacOS: lingoplay-ai-macos-arm64.dmg and lingoplay-ai-macos-universal.dmg.\n\nRead README.md for setup, image settings and translation options. In-app updates are disabled on purpose; download new versions from this release page.\n\n---\nLingoPlay AI v'"$V"$' — نصبکننده ویندوز و اپ مک. تنظیمات تصویر و گزینههای ترجمه در README توضیح داده شدهاند. آپدیت داخلبرنامه عمداً غیرفعال است؛ نسخههای جدید را از همین صفحه دانلود کنید.'
-          CUR=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          CUR=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
           CUR="${CUR#v}"
           if [ -n "$CUR" ] && [ "$(printf '%s\n%s\n' "$CUR" "$V" | sort -V | tail -n1)" != "$V" ]; then
             echo "::error::$V is not newer than the current release $CUR"
             exit 1
           fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             EXTRA=""; [ "$REPLACE" = true ] && EXTRA="--clobber"
             # shellcheck disable=SC2086
-            gh release upload "$TAG" out/* $EXTRA
+            gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" $EXTRA
           else
-            gh release create "$TAG" out/* --title "$TITLE" --notes "$NOTES" --target "${{ github.sha }}"
+            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --target "${{ github.sha }}"
           fi
           ls -lh out
