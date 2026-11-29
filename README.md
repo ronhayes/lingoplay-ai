@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" alt="VI Translator logo" width="160" />
+  <img src="src-tauri/icons/icon.png" alt="LingoPlay AI logo" width="160" />
 </p>
 
-<h1 align="center">VI Translator - Desktop</h1>
+<h1 align="center">LingoPlay AI — Desktop</h1>
 
 <p align="center">Live subtitles in your language for Grand Theft Auto VI, read straight from the screen.</p>
 
@@ -102,8 +102,13 @@ Versions up to 1.3.9 were released under the MIT License.
 
 ## Credits
 
-- Included fonts (Lalezar, Changa, Cairo, Tajawal, Noto Sans Arabic) are under the SIL Open Font License.
-- The offline translator uses OPUS-MT models by Helsinki-NLP (ONNX exports by Xenova).
+- Included fonts (Lalezar, Changa, Cairo, Tajawal, Noto Sans Arabic, Vazirmatn) are under the SIL Open
+  Font License.
+- The offline translator uses OPUS-MT models by Helsinki-NLP (ONNX exports by Xenova) for Arabic,
+  Hindi, Indonesian, Vietnamese, Ukrainian, Dutch, Romanian and Czech.
+- Persian uses NLLB-200 (distilled 600M) by Meta, through Xenova's ONNX export. NLLB-200 is under
+  **CC BY-NC 4.0**: it may not be used for commercial purposes. The model is downloaded by the app
+  on first use and is not part of this repository.
 
 ---
 

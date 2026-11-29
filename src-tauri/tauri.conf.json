@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "VI Translator",
-  "version": "1.4.4",
-  "identifier": "com.vitranslator.app",
+  "productName": "LingoPlay AI",
+  "version": "1.5.0",
+  "identifier": "com.lingoplay.ai",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "VI Translator",
+        "title": "LingoPlay AI",
         "width": 1400,
         "height": 880,
         "minWidth": 1000,

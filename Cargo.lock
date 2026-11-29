@@ -3088,6 +3088,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "lingoplay-ai"
+version = "1.5.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "chrono",
+ "cpal",
+ "dirs",
+ "ed25519-dalek",
+ "fontdb",
+ "image",
+ "jpeg-encoder",
+ "nokhwa",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation",
+ "objc2-vision",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "tesseract",
+ "ttf-parser",
+ "tungstenite",
+ "uuid",
+ "vi-translator-core",
+ "vi-translator-ps",
+ "webview2-com",
+ "windows",
+ "windows-capture",
+ "xcap",
+]
+
+[[package]]
 name = "link-section"
 version = "0.19.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6853,46 +6891,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
-name = "vi-translator"
-version = "1.4.4"
-dependencies = [
- "anyhow",
- "base64 0.23.1",
- "chrono",
- "cpal",
- "dirs",
- "ed25519-dalek",
- "fontdb",
- "image",
- "jpeg-encoder",
- "nokhwa",
- "objc2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation",
- "objc2-vision",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "tesseract",
- "ttf-parser",
- "tungstenite",
- "uuid",
- "vi-translator-core",
- "vi-translator-ps",
- "webview2-com",
- "windows",
- "windows-capture",
- "xcap",
-]
-
-[[package]]
 name = "vi-translator-core"
-version = "1.4.4"
+version = "1.5.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -6914,7 +6914,7 @@ dependencies = [
 
 [[package]]
 name = "vi-translator-ffi"
-version = "1.4.4"
+version = "1.5.0"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -6925,7 +6925,7 @@ dependencies = [
 
 [[package]]
 name = "vi-translator-ps"
-version = "1.4.4"
+version = "1.5.0"
 dependencies = [
  "cc",
  "if-addrs",

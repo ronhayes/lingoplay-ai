@@ -94,7 +94,10 @@ window.I18N = (() => {
       "Capture device \"{name}\" changed its picture: opening it again",
       "Capture device \"{name}\" stopped: {error}",
       "Capture device \"{name}\": {error}",
+      "Windows camera access is turned off — enable it in Settings → Privacy & security → Camera (also allow desktop apps), then restart LingoPlay AI (0x80070005)",
       "OBS source \"{name}\": {error}",
+      "Downloading the free translation model: {file} {percent}% ({done} / {total} MB)",
+      "Downloading the free translation model: {file} ({done} MB)",
       "Downloading the free translation model: {file} ...",
       "Loading the translation model ...",
       "Free local translator ready.",
@@ -109,7 +112,7 @@ window.I18N = (() => {
     if (lang === "en" || typeof s !== "string") return s;
     for (const [m, re, names] of MSG_RE) {
       const hit = re.exec(s);
-      if (hit) return t(m, Object.fromEntries(names.map((n, i) => [n, hit[i + 1]])));
+      if (hit) return t(m, Object.fromEntries(names.map((n, i) => [n, tMsg(hit[i + 1])])));
     }
     return s;
   }

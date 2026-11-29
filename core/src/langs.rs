@@ -25,6 +25,7 @@ pub struct Lang {
 const LATIN: &str = "\"Segoe UI\", Tahoma, sans-serif";
 const INDIC: &str = "\"Nirmala UI\", \"Segoe UI\", sans-serif";
 const ARABIC: &str = "\"Segoe UI\", Tahoma, sans-serif";
+const PERSIAN: &str = "\"Vazirmatn\", \"Noto Sans Arabic\", \"Segoe UI\", Tahoma, sans-serif";
 
 macro_rules! lang {
     ($code:literal, $name:literal, $native:literal, $rtl:literal, $g:literal, $az:literal, $dl:literal, $lb:literal, $local:expr, $fonts:expr) => {
@@ -40,7 +41,7 @@ pub const LANGS: [Lang; 20] = [
     lang!("id", "Indonesian", "Bahasa Indonesia", false, "id", "id", "ID", "id", Some("Xenova/opus-mt-en-id"), LATIN),
     lang!("tr", "Turkish", "Türkçe", false, "tr", "tr", "TR", "tr", None, LATIN),
     lang!("vi", "Vietnamese", "Tiếng Việt", false, "vi", "vi", "VI", "vi", Some("Xenova/opus-mt-en-vi"), LATIN),
-    lang!("fa", "Persian", "فارسی", true, "fa", "fa", "FA", "fa", None, ARABIC),
+    lang!("fa", "Persian", "فارسی", true, "fa", "fa", "FA", "fa", Some("Xenova/nllb-200-distilled-600M"), PERSIAN),
     lang!("th", "Thai", "ไทย", false, "th", "th", "TH", "th", None, "\"Leelawadee UI\", \"Segoe UI\", sans-serif"),
     lang!("ta", "Tamil", "தமிழ்", false, "ta", "ta", "TA", "ta", None, INDIC),
     lang!("te", "Telugu", "తెలుగు", false, "te", "te", "TE", "te", None, INDIC),

@@ -45,10 +45,10 @@ use crate::ocr::{Crop, Ocr};
 use crate::ocr_engine::PlatformOcr;
 use crate::translate::Translator;
 
-pub const APP_TITLE: &str = "VI Translator";
-const IDENTIFIER: &str = "com.vitranslator.app";
+pub const APP_TITLE: &str = "LingoPlay AI";
+const IDENTIFIER: &str = "com.lingoplay.ai";
 /// The folder name in Documents and Pictures.
-const FOLDER: &str = "VI Translator";
+const FOLDER: &str = "LingoPlay AI";
 /// Where earlier versions kept their files (newest first): moved over on first start.
 const OLD_NAMES: [(&str, &str); 2] = [("com.gta6translator.app", "GTA 6 Translator"), ("com.arabicsubs.app", "Arabic Subs")];
 
@@ -231,6 +231,50 @@ fn list_langs() -> Vec<langs::Lang> {
     langs::LANGS.to_vec()
 }
 
+/// Test the active translation engine with a sample line and return `{ translation, ms }`.
+/// (off the UI thread: the free offline model may have to download itself first, ~900 MB for
+/// Persian, and its progress goes to the log as "status-msg")
+#[tauri::command]
+async fn test_translate(app: AppHandle, state: tauri::State<'_, AppState>, text: String) -> Result<serde_json::Value, String> {
+    let cfg = state.cfg.lock().unwrap().clone();
+    let sample = if text.trim().is_empty() { "Hey, back off, man!".to_string() } else { text.trim().to_string() };
+    let models = model_dir();
+    tauri::async_runtime::spawn_blocking(move || {
+        let t0 = Instant::now();
+        let mut tr = Translator::new(models);
+        let status = |s: String| {
+            let _ = app.emit("status-msg", s);
+        };
+        let segs = tr.translate(&cfg, &sample, &[], &[], &status).map_err(|e| format!("{e:#}"))?;
+        let out: String = segs.into_iter().map(|(s, _)| s).collect();
+        Ok(serde_json::json!({ "translation": out, "ms": t0.elapsed().as_millis() as u64 }))
+    })
+    .await
+    .map_err(|e| format!("{e}"))?
+}
+
+/// Ask AI to generate a localization context & glossary for a game, movie, or series title.
+#[tauri::command]
+async fn ai_build_profile(state: tauri::State<'_, AppState>, title: String) -> Result<serde_json::Value, String> {
+    let cfg = state.cfg.lock().unwrap().clone();
+    let models = model_dir();
+    tauri::async_runtime::spawn_blocking(move || {
+        let t0 = Instant::now();
+        let mut tr = Translator::new(models);
+        let (tone, context, glossary) = tr.generate_profile_glossary(&cfg, &title).map_err(|e| format!("{e:#}"))?;
+        let count = glossary.len();
+        Ok(serde_json::json!({
+            "tone": tone,
+            "context": context,
+            "glossary": glossary,
+            "count": count,
+            "ms": t0.elapsed().as_millis() as u64,
+        }))
+    })
+    .await
+    .map_err(|e| format!("task failed: {e}"))?
+}
+
 /// This build's version (from the release tag).
 #[tauri::command]
 fn app_version() -> &'static str {
@@ -340,6 +384,19 @@ fn open_lan_page(webview: tauri::Webview, state: tauri::State<AppState>) -> Resu
     let c = state.cfg.lock().unwrap().clone();
     let url = lan::info(&c, &state.shared).url.ok_or("The page is not running")?;
     open_url(&url)
+}
+
+/// Opens Windows' camera privacy settings, where a blocked capture card can be allowed.
+#[tauri::command]
+fn open_camera_settings() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        open_url("ms-settings:privacy-webcam")
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Camera privacy settings are only available on Windows".into())
+    }
 }
 
 /// Opens an address in the default browser.
@@ -511,6 +568,8 @@ fn save_config(app: AppHandle, webview: tauri::Webview, state: tauri::State<AppS
     config.unreadable = now.unreadable;
     config.normalize();
     *now = config.clone();
+    // the picture-width setting takes effect without restarting the capture
+    capture::set_preview_max(capture::preview_width_of(config.preview_width, config.picture_4k));
     // (the change is in use whether or not the file could be written: the overlays hear of it either way)
     let saved = config.save(&config_path()).map_err(|e| e.to_string());
     app.emit("config", &config.redacted()).map_err(|e| e.to_string())?;
@@ -839,34 +898,52 @@ impl vi_translator_core::Sink for TauriSink {
 /// translation (the core's reader: vi_translator_core::engine).
 fn ocr_loop(app: AppHandle, ctx: engine::Context, shared: Arc<Shared>) {
     Ocr::init_thread();
-    let ocr = match Ocr::new() {
-        Ok(o) => o,
-        Err(e) => {
-            let _ = app.emit("status-msg", format!("OCR unavailable: {e}"));
-            return;
-        }
-    };
-    let mut reader = engine::start(ctx);
-    let mut last_seq = 0u64;
+    let mut backoff = Duration::from_secs(1);
     loop {
-        // The next frame as soon as it's captured: after the wait, a frame read already is waited out
-        // (2 ms at a time, up to a capture's worth), so a reading starts on a new frame, not on one
-        // up to a frame old, and not twice on the same one. (No new frame for that long: the same
-        // one again, for what's timed: a line that's gone, a page's checks.)
-        let mut frame = shared.latest();
-        let give_up = Instant::now() + Duration::from_millis(120);
-        while frame.as_ref().is_some_and(|f| f.seq == last_seq) && Instant::now() < give_up {
-            std::thread::sleep(Duration::from_millis(2));
-            frame = shared.latest();
-        }
-        if let Some(f) = &frame {
-            last_seq = f.seq;
-        }
-        let wait = match &frame {
-            Some(f) => reader.step(engine::Input::Frame(f, &ocr)),
-            None => reader.step(engine::Input::Nothing),
+        // OCR can fail to initialise on a transient COM/runtime error: retry instead of dying
+        // for the whole session. Also, a panic inside the reader must not permanently disable
+        // reading — catch it, log it, and restart.
+        let ocr = match Ocr::new() {
+            Ok(o) => { backoff = Duration::from_secs(1); o }
+            Err(e) => {
+                let _ = app.emit("status-msg", format!("OCR unavailable: {e}; retrying"));
+                std::thread::sleep(backoff);
+                backoff = (backoff * 2).min(Duration::from_secs(30));
+                continue;
+            }
         };
-        std::thread::sleep(wait);
+        let ctx2 = ctx.clone();
+        let shared2 = shared.clone();
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            let mut reader = engine::start(ctx2);
+            let mut last_seq = 0u64;
+            loop {
+                let mut frame = shared2.latest();
+                let give_up = Instant::now() + Duration::from_millis(120);
+                while frame.as_ref().is_some_and(|f| f.seq == last_seq) && Instant::now() < give_up {
+                    std::thread::sleep(Duration::from_millis(2));
+                    frame = shared2.latest();
+                }
+                if let Some(f) = &frame {
+                    last_seq = f.seq;
+                }
+                let wait = match &frame {
+                    Some(f) => reader.step(engine::Input::Frame(f, &ocr)),
+                    None => reader.step(engine::Input::Nothing),
+                };
+                std::thread::sleep(wait);
+            }
+        }));
+        match res {
+            Ok(()) => break, // normal exit (shouldn't happen)
+            Err(e) => {
+                let msg = format!("{:?}", e);
+                eprintln!("[ocr] panicked: {msg}; restarting");
+                let _ = app.emit("status-msg", format!("OCR crashed, restarting: {msg}"));
+                std::thread::sleep(backoff);
+                backoff = (backoff * 2).min(Duration::from_secs(30));
+            }
+        }
     }
 }
 
@@ -1474,7 +1551,46 @@ fn test_image(path: &str, area_id: &str) -> anyhow::Result<()> {
 
 // ------------------------------------------------------------------------------------- main
 
+/// Where the app writes its log (panics and thread crashes). Useful for debugging a build
+/// that dies silently, since release builds have no console.
+fn log_path() -> std::path::PathBuf {
+    data_dir().join("lingoplay.log")
+}
+
+/// Install a panic hook that appends a timestamp, the panicking thread and a backtrace to the
+/// log file, so a crash in a background thread is no longer invisible. Also tees to stderr in
+/// debug builds.
+fn setup_panic_hook() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current();
+        let name = thread.name().unwrap_or("<unnamed>");
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        let line = format!(
+            "[{}] PANIC in thread '{}': {}\n{}\n",
+            chrono_like_now(),
+            name,
+            info,
+            backtrace
+        );
+        let _ = std::fs::OpenOptions::new().create(true).append(true).open(log_path()).and_then(|mut f| {
+            use std::io::Write as _;
+            f.write_all(line.as_bytes())
+        });
+        default(info);
+    }));
+}
+
+/// A tiny wall-clock timestamp without pulling in chrono.
+fn chrono_like_now() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    // days since epoch -> Y-M-D is overkill; ISO-ish seconds since epoch is enough to correlate
+    format!("{}", secs)
+}
+
 fn main() {
+    setup_panic_hook();
     move_old_folders();
     let args: Vec<String> = std::env::args().collect();
     // `--screen-copy "Window title" out.png`: copy that window's area of the screen (overlays included).
@@ -1522,7 +1638,7 @@ fn main() {
         let cfg = Config::load(&config_path());
         let mut tr = translate::Translator::new(model_dir());
         for line in &args[i + 1..] {
-            match tr.translate(&cfg, line, &[], &[], &|_| {}) {
+            match tr.translate(&cfg, line, &[], &[], &|s| eprintln!("{s}")) {
                 Ok(segs) => println!("{line}
   -> {}", segs.iter().map(|s| s.0.as_str()).collect::<String>()),
                 Err(e) => println!("{line}
@@ -1835,10 +1951,10 @@ fn main() {
     tauri::Builder::default()
         .plugin(hotkey::plugin())
         .manage(AppState { cfg: cfg.clone(), shared: shared.clone(), saver: saver.clone(), memory: memory.clone(), update: update.clone() })
-        .invoke_handler(tauri::generate_handler![app_version, dev_build, dev_report, has_offline, memory_line, memory_probe, get_phone, update_status, install_update, lan_info, open_lan_page, find_tvs, connect_tv, list_tvs, remove_tv, list_langs, list_sources, window_still, find_picture, vcam_status, sound_inputs, sound_status, set_snap_hotkey, back_to_game, get_config, save_config, page_options, list_windows, list_screens, list_fonts, get_screen, frame_saver_status, open_frames_folder, save_preview, open_previews_folder, take_snapshot, save_snapshot_render, open_snapshots_folder, perf_status, memory_status, memory_clear, open_xbox, ps5_status, ps5_sign_in, ps5_browser_sign_in, ps5_login_url, ps5_sign_in_address, ps5_set_account, ps5_wake, ps5_set_sound, ps5_set_resolution, ps5_sign_out, ps5_find, ps5_link, ps5_forget, ps5_login_pin])
+        .invoke_handler(tauri::generate_handler![app_version, dev_build, dev_report, has_offline, test_translate, ai_build_profile, memory_line, memory_probe, get_phone, update_status, install_update, lan_info, open_lan_page, open_camera_settings, find_tvs, connect_tv, list_tvs, remove_tv, list_langs, list_sources, window_still, find_picture, vcam_status, sound_inputs, sound_status, set_snap_hotkey, back_to_game, get_config, save_config, page_options, list_windows, list_screens, list_fonts, get_screen, frame_saver_status, open_frames_folder, save_preview, open_previews_folder, take_snapshot, save_snapshot_render, open_snapshots_folder, perf_status, memory_status, memory_clear, open_xbox, ps5_status, ps5_sign_in, ps5_browser_sign_in, ps5_login_url, ps5_sign_in_address, ps5_set_account, ps5_wake, ps5_set_sound, ps5_set_resolution, ps5_sign_out, ps5_find, ps5_link, ps5_forget, ps5_login_pin])
         .setup(move |app| {
             if let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_title(&format!("VI Translator {}", env!("CARGO_PKG_VERSION")));
+                let _ = w.set_title(&format!("LingoPlay AI {}", env!("CARGO_PKG_VERSION")));
             }
             {
                 // the snapshot's keyboard shortcut, if one is set
@@ -1924,7 +2040,7 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while running VI Translator");
+        .expect("error while running LingoPlay AI");
 
 }
 

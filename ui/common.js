@@ -3,7 +3,7 @@ window.AS = (() => {
   // Target language (set by each page from the settings): its direction, and fonts for its script
   // after the chosen font (Hindi, Bengali, Tamil … and Thai need Windows' own fonts for their letters).
   const RTL = new Set(["ar", "ur", "fa"]);
-  const SCRIPT_FONTS = { hi: '"Nirmala UI"', bn: '"Nirmala UI"', ta: '"Nirmala UI"', te: '"Nirmala UI"', mr: '"Nirmala UI"', th: '"Leelawadee UI"' };
+  const SCRIPT_FONTS = { fa: '"Vazirmatn"', hi: '"Nirmala UI"', bn: '"Nirmala UI"', ta: '"Nirmala UI"', te: '"Nirmala UI"', mr: '"Nirmala UI"', th: '"Leelawadee UI"' };
   let lang = "ar";
   const setLang = (code) => { lang = code || "ar"; };
   const rtl = () => RTL.has(lang);
@@ -1649,7 +1649,8 @@ window.AS = (() => {
     const around = (t, g, l) => {
       if (g) return [g[0] * W, g[1] * H, g[2] * W, g[3] * H];
       const m = (l || t[3]) * H;
-      return [t[0] * W - BOX_PAD.left * m, t[1] * H - 0.35 * m, t[2] * W + 2 * BOX_PAD.left * m, t[3] * H + 0.7 * m];
+      const padX = Math.max(BOX_PAD.left * m, 0.9 * m);
+      return [t[0] * W - padX, t[1] * H - 0.55 * m, t[2] * W + 2 * padX, t[3] * H + 1.1 * m];
     };
     let r = [tb[0] * W - BOX_PAD.left * lh, tb[1] * H, tb[2] * W + 2 * BOX_PAD.left * lh, tb[3] * H];
     let minH = 0;
@@ -1833,5 +1834,5 @@ window.AS = (() => {
   // An area's text style: its own, else the profile's (areas from before had none of their own).
   const styleOf = (area, base) => (area && area.style) || base;
 
-  return { _phone: { PHONE_BOX: PHONE_BOX, PHONE_FIT: PHONE_FIT, PHONE_QUAD: PHONE_QUAD }, STEADY, steady, setLang, styleOf, esc, segHtml, rectFor, alignOf, anchor, renderBox, renderScreen, matchedPx, placeUnderText, atText, placeAtText, look, COVER, fxOf, coverLook, drawLine, ridePlace, measureBox, renderPhone };
+  return { _phone: { PHONE_BOX: PHONE_BOX, PHONE_FIT: PHONE_FIT, PHONE_QUAD: PHONE_QUAD }, STEADY, steady, setLang, dir, rtl, styleOf, esc, segHtml, rectFor, alignOf, anchor, renderBox, renderScreen, matchedPx, placeUnderText, atText, placeAtText, look, COVER, fxOf, coverLook, drawLine, ridePlace, measureBox, renderPhone };
 })();

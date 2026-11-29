@@ -1,51 +1,55 @@
 /*
- * VI Translator — "Vice City" look, taken from the logo: a night-purple base, a sunset
- * pink → orange accent and a neon teal for "live". Dark is the main theme; light keeps the
- * same accents on a soft, warm white. html[data-theme="dark"] switches to dark.
+ * LingoPlay AI — Modern Neon Gaming UI (Obsidian Dark + Electric Cyan -> Violet accents).
+ * Matches the LingoPlay AI logo. Dark is the primary gaming theme; light is a crisp clean daylight theme.
  */
 :root {
-  --bg: #f7f3fa;
+  --bg: #f3f6fc;
   --panel: #ffffff;
-  --panel-2: #f1eaf6;
-  --panel-3: #e9dff1;
-  --line: #e3d8ec;
-  --text: #241a31;
-  --muted: #6f6283;
-  --pink: #e0367f;
-  --orange: #f07a2a;
-  --neon: #0d9488;
-  --sunset: linear-gradient(90deg, #ff4f9a, #ff8a3d);
-  --accent: #ffd25a;      /* read-area boxes (drawn over the dark game picture) */
-  --accent-ink: #1a1400;
-  --accent-ui: #d42e78;   /* links, selected borders and badges on the UI background */
-  --accent-soft: rgba(224, 54, 127, 0.10);
-  --stage: #0d0915;       /* background behind the game picture */
-  --ok: #0f8f6b;
-  --warn: #c2620a;
+  --panel-2: #eaf0fb;
+  --panel-3: #dce6f7;
+  --line: #d2def2;
+  --border: #d2def2;
+  --text: #0f172a;
+  --muted: #526487;
+  --pink: #2563eb;
+  --orange: #7c3aed;
+  --neon: #0284c7;
+  --sunset: linear-gradient(135deg, #0ea5e9 0%, #2563eb 52%, #7c3aed 100%);
+  --accent: #38bdf8;      /* read-area boxes (drawn over the dark game picture) */
+  --accent-ink: #031524;
+  --accent-ui: #2563eb;   /* links, selected borders and badges on the UI background */
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --stage: #070b14;       /* background behind the game picture */
+  --ok: #059669;
+  --warn: #d97706;
   --err: #dc2626;
   --radius: 14px;
   --radius-sm: 9px;
-  --shadow: 0 1px 2px rgba(36, 26, 49, .06), 0 8px 24px -12px rgba(36, 26, 49, .18);
+  --shadow: 0 2px 6px rgba(15, 23, 42, .06), 0 10px 26px -12px rgba(37, 99, 235, .18);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #0f0b17;
-  --panel: #17111f;
-  --panel-2: #20182b;
-  --panel-3: #2a2038;
-  --line: #2f2440;
-  --text: #f1ebf8;
-  --muted: #a193b5;
-  --pink: #ff5aa5;
-  --orange: #ff9a4a;
-  --neon: #3ef0d8;
-  --accent-ui: #ff6fae;
-  --accent-soft: rgba(255, 90, 165, 0.12);
-  --stage: #07050b;
-  --ok: #3ef0d8;
-  --warn: #ffb35c;
-  --err: #ff7a7a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px -16px rgba(0, 0, 0, .7);
+  --bg: #080c14;
+  --panel: #0f1523;
+  --panel-2: #161f33;
+  --panel-3: #1f2c47;
+  --line: #22304d;
+  --border: #22304d;
+  --text: #edf2ff;
+  --muted: #8b9dc3;
+  --pink: #00d4ff;
+  --orange: #8b5cf6;
+  --neon: #22d3ee;
+  --sunset: linear-gradient(135deg, #00d4ff 0%, #3b82f6 48%, #8b5cf6 100%);
+  --accent: #00d4ff;
+  --accent-ink: #031524;
+  --accent-ui: #38bdf8;
+  --accent-soft: rgba(0, 212, 255, 0.12);
+  --stage: #05070d;
+  --ok: #10f5a0;
+  --warn: #fbbf24;
+  --err: #ff6b7a;
+  --shadow: 0 2px 6px rgba(0, 0, 0, .48), 0 16px 36px -14px rgba(0, 0, 0, .82);
   color-scheme: dark;
 }
 
@@ -54,6 +58,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 /* Arabic interface: a font made for Arabic, a little larger */
 html[lang="ar"] body { font-family: "Tajawal", "Segoe UI", sans-serif; font-size: 15px; }
+html[lang="fa"] body { font-family: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", sans-serif; font-size: 15px; }
 /* scripts Segoe UI doesn't cover: Windows' own fonts for them */
 html:is([lang="hi"], [lang="bn"], [lang="ta"], [lang="te"], [lang="mr"]) body { font-family: "Nirmala UI", "Segoe UI", sans-serif; }
 html[lang="th"] body { font-family: "Leelawadee UI", "Segoe UI", sans-serif; }
@@ -427,6 +432,9 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
 .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
 .field .inline { display: flex; align-items: center; gap: 8px; }
 .field input[type="range"] { flex: 1; accent-color: var(--accent-ui); }
+/* Range inputs must stay left-to-right even in the RTL (Persian) UI: otherwise dragging
+   right decreases the value and the slider behaves inverted for Persian users. */
+input[type="range"] { direction: ltr; }
 .field input[type="color"] { width: 40px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: none; padding: 2px; }
 .field .val { min-width: 44px; text-align: end; font-variant-numeric: tabular-nums; color: var(--muted); }
 
@@ -576,3 +584,282 @@ dialog.part .part-msg { font-size: 13px; color: var(--muted); min-height: 18px; 
 .field label.check { display: flex; align-items: center; gap: 8px; margin-bottom: 0; font-size: 13.5px; font-weight: 500; color: var(--text); }
 /* a checkbox under a note: the same gap as between the note and what is above it */
 .tab > .callout + .check, .tab > .callout + label.check { margin-top: 12px; }
+
+
+/* Quick subtitle control bar & prominent Hide English switch */
+.cover-chip { border-color: rgba(88, 166, 255, 0.35); }
+.quick-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 7px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+html.fullscreen .quick-bar { display: none; }
+.qb-item { display: flex; align-items: center; gap: 8px; }
+.qb-label { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.qb-select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.qb-range { width: 92px; accent-color: var(--accent, #58a6ff); cursor: pointer; }
+.qb-val { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+
+
+/* Modern UI polish & live translation tester */
+html[lang="fa"] body { line-height: 1.55; letter-spacing: 0; }
+.cover-chip:has(input:checked) {
+  background: rgba(88, 166, 255, 0.16);
+  border-color: rgba(88, 166, 255, 0.65);
+}
+.engine { transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease; border-radius: 10px; }
+.engine:hover { border-color: rgba(88, 166, 255, 0.45); }
+.engine.active { border-color: var(--accent, #58a6ff); box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.25); }
+.test-tr-box {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.06);
+  border: 1px solid var(--border);
+}
+.test-tr-row { display: flex; gap: 8px; align-items: center; }
+.test-tr-row input { flex: 1; min-width: 0; }
+.test-tr-out { margin-top: 8px; font-size: 14px; min-height: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.test-tr-out.ok { color: var(--text); font-weight: 500; }
+.test-tr-out.err { color: #f85149; font-size: 12.5px; }
+
+
+/* AI Smart Profile & Glossary Card */
+.ai-pf-card {
+  margin-top: 14px;
+  border: 1px solid rgba(88, 166, 255, 0.35);
+  background: linear-gradient(180deg, rgba(88, 166, 255, 0.06), transparent 60%);
+}
+.ai-pf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-pf-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ai-pf-row input { flex: 1 1 200px; min-width: 0; }
+.ai-pf-row select { flex: 0 0 auto; }
+.ai-pf-status { margin-top: 8px; min-height: 18px; }
+.ai-pf-status.err { color: #f85149; }
+.ai-pf-gloss-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; }
+.ai-pf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.06);
+  border: 1px solid var(--border);
+}
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.ai-chip-arr { color: var(--muted); font-size: 11px; }
+.ai-chip-del {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+.ai-chip-del:hover { color: #f85149; }
+.ai-pf-add { display: flex; gap: 6px; margin-top: 8px; }
+.ai-pf-add input { flex: 1; min-width: 0; }
+.btn.primary {
+  background: var(--accent, #2f81f7);
+  color: #fff;
+  border-color: transparent;
+  font-weight: 600;
+}
+.btn.primary:hover { filter: brightness(1.08); }
+
+
+/* Curated Games & Series Catalog + Sleeker Modern UI Polish */
+.ai-catalog { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.ai-cat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.ai-cat-tabs { display: inline-flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+.ai-cat-tab {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ai-cat-tab.active { background: var(--accent, #2f81f7); color: #fff; font-weight: 600; }
+.ai-cat-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; padding: 2px 0; }
+.ai-cat-btn {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+.ai-cat-btn:hover { border-color: var(--accent, #2f81f7); background: rgba(47, 129, 247, 0.12); transform: translateY(-1px); }
+.card { border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+.btn { border-radius: 8px; transition: filter 0.15s ease, border-color 0.15s ease, background 0.15s ease; }
+input[type="text"], input[type="password"], select, textarea { border-radius: 8px; }
+
+
+/* ==========================================================================
+ * LingoPlay AI — Neon Gaming UI Polish Layer
+ * ========================================================================== */
+:root[data-theme="dark"] body {
+  background: radial-gradient(1200px 600px at 15% -10%, rgba(0, 212, 255, 0.07), transparent 60%),
+              radial-gradient(900px 500px at 85% -15%, rgba(139, 92, 246, 0.08), transparent 60%),
+              var(--bg);
+}
+header {
+  height: 62px;
+  background: linear-gradient(180deg, rgba(15, 21, 35, 0.96), rgba(11, 16, 28, 0.96));
+  backdrop-filter: blur(12px);
+}
+:root:not([data-theme="dark"]) header {
+  background: rgba(255, 255, 255, 0.94);
+}
+header::after {
+  height: 2px;
+  background: var(--sunset);
+  box-shadow: 0 0 14px rgba(0, 212, 255, 0.55);
+  opacity: 0.95;
+}
+.logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  box-shadow: 0 0 16px -2px rgba(0, 212, 255, 0.55), 0 0 8px -2px rgba(139, 92, 246, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.brand:hover .logo {
+  transform: scale(1.05);
+  box-shadow: 0 0 22px -1px rgba(0, 212, 255, 0.75), 0 0 12px -1px rgba(139, 92, 246, 0.7);
+}
+.brand .name {
+  font-weight: 800;
+  font-size: 16.5px;
+  letter-spacing: 0.01em;
+  background: var(--sunset);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.modes {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px;
+}
+.modes button.active {
+  background: var(--sunset) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 212, 255, 0.55);
+}
+.quick-bar {
+  background: linear-gradient(90deg, rgba(0, 212, 255, 0.04), rgba(139, 92, 246, 0.04)), var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 16px;
+}
+.qb-select {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 5px 11px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.qb-select:hover, .qb-select:focus {
+  border-color: var(--accent-ui);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.qb-range {
+  accent-color: var(--pink);
+}
+.cover-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.cover-chip:has(input:checked) {
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.16), rgba(139, 92, 246, 0.18));
+  border-color: var(--pink);
+  box-shadow: 0 0 14px -4px rgba(0, 212, 255, 0.5);
+}
+.viewport {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+}
+.tabs button.active {
+  background: var(--accent-soft);
+  color: var(--accent-ui);
+  border-color: rgba(0, 212, 255, 0.35);
+  box-shadow: 0 0 12px -4px rgba(0, 212, 255, 0.35);
+}
+.btn.primary {
+  background: var(--sunset);
+  color: #fff;
+  border: none;
+  box-shadow: 0 4px 16px -4px rgba(0, 212, 255, 0.5);
+}
+.btn.primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 20px -4px rgba(139, 92, 246, 0.65);
+  transform: translateY(-1px);
+}
+.ai-pf-card {
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  background: linear-gradient(160deg, rgba(0, 212, 255, 0.07) 0%, rgba(139, 92, 246, 0.06) 45%, var(--panel) 100%);
+  box-shadow: 0 8px 28px -12px rgba(0, 212, 255, 0.25);
+}
+.ai-cat-tab.active {
+  background: var(--sunset);
+  color: #fff;
+  box-shadow: 0 2px 10px -3px rgba(0, 212, 255, 0.5);
+}
+.ai-cat-btn:hover {
+  border-color: var(--pink);
+  background: var(--accent-soft);
+  box-shadow: 0 0 10px -3px rgba(0, 212, 255, 0.45);
+}
+.engine.active {
+  border-color: var(--pink);
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.08), rgba(139, 92, 246, 0.06));
+  box-shadow: 0 0 0 1px rgba(0, 212, 255, 0.28), 0 8px 20px -10px rgba(0, 212, 255, 0.35);
+}
+.log-wrap {
+  border-top: 1px solid var(--line);
+}
+.glance {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.glance:hover {
+  border-color: rgba(0, 212, 255, 0.4);
+}

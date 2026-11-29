@@ -1742,11 +1742,13 @@ impl Reader {
             });
             for area_cfg in c.areas.iter().filter(|a| a.enabled) {
                 // (an area whose lines stack up is read up to STACK_H above it too: see bottom_stack)
-                let stacks = c.fx(&area_cfg.id).stacks(&area_cfg.id);
+                // GTA VI's stacked-lines heuristic requires the crop's bottom edge to sit tightly under line 1;
+                // on Universal / Movies / AI profiles, read the full subtitle area directly so live subtitles always translate.
+                let stacks = c.game() == "gta6" && c.fx(&area_cfg.id).stacks(&area_cfg.id);
                 // (when the English counts as gone: lines that stack up come and go quickly; an
                 // instruction stays up and is read over every kind of ground, sunlit gravel missing it
                 // for a moment now and then: gone after 350 ms at the least, not blinking)
-                let clear_ms = if stacks { clear_after_ms } else { clear_after_ms.max(350) };
+                let clear_ms = if stacks { clear_after_ms.max(250) } else { clear_after_ms.max(350) };
                 // (read here, from the frame: grown; the host reads the area as it is)
                 let own_read = matches!((&frame, &ocr_now), (Some(_), Some(_)));
                 let grown;
@@ -2430,11 +2432,40 @@ fn plain_speaker<'a>(memory: &Arc<Mutex<memory::Memory>>, c: &Config, en: &'a st
 
 /// A reviewed translation of a name alone ("Dobbs" -> "دوبس") from the downloaded translations.
 fn reviewed_name(memory: &Arc<Mutex<memory::Memory>>, c: &Config, name: &str) -> Option<String> {
+    if let Some((_, tr)) = c.active_glossary.iter().find(|(en, _)| en.trim().eq_ignore_ascii_case(name.trim())) {
+        if !tr.trim().is_empty() {
+            return Some(tr.trim().to_string());
+        }
+    }
     let m = memory.lock().unwrap();
     if m.lang() != c.target_lang {
         return None;
     }
     m.get(name, &[], &[]).filter(|(_, src)| src == "reviewed").map(|(segs, _)| segs.iter().map(|s| s.0.as_str()).collect())
+}
+
+/// Case-insensitive search for `phrase` inside `text`, returning the byte offset of the match
+/// in `text` (always a char boundary). Unlike searching in the lowercased copy, this keeps the
+/// offset in the original string's byte space, so it is safe for non-ASCII text.
+fn find_case_insensitive(text: &str, phrase: &str) -> Option<usize> {
+    let needle: Vec<char> = phrase.chars().flat_map(char::to_lowercase).collect();
+    if needle.is_empty() {
+        return None;
+    }
+    for (byte_idx, _) in text.char_indices() {
+        let mut ti = text[byte_idx..].chars();
+        let mut ok = true;
+        for &n in &needle {
+            match ti.next() {
+                Some(c) if c.to_lowercase().eq(std::iter::once(n)) => {}
+                _ => { ok = false; break; }
+            }
+        }
+        if ok {
+            return Some(byte_idx);
+        }
+    }
+    None
 }
 
 fn translate_line(
@@ -2524,11 +2555,13 @@ pub fn with_phrase_colors(segs: Segments, phrases: &[(String, String)]) -> Segme
         let mut next: Segments = Vec::with_capacity(out.len() + 2);
         let mut done = false;
         for (text, c) in out {
-            let at = if done || c.is_some() { None } else { text.find(phrase).or_else(|| text.to_lowercase().find(&phrase.to_lowercase()).filter(|&i| text.is_char_boundary(i) && text.is_char_boundary(i + phrase.len()))) };
+            let at = if done || c.is_some() { None } else { text.find(phrase).or_else(|| find_case_insensitive(&text, phrase)) };
             match at {
                 Some(i) => {
                     let (before, rest) = text.split_at(i);
-                    let (word, after) = rest.split_at(phrase.len());
+                    // highlight the same number of characters as the phrase (not bytes): casing can change byte length
+                    let byte_len: usize = rest.chars().take(phrase.chars().count()).map(|c| c.len_utf8()).sum();
+                    let (word, after) = rest.split_at(byte_len);
                     if !before.is_empty() {
                         next.push((before.to_string(), None));
                     }

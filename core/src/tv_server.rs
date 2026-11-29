@@ -68,6 +68,7 @@ const ASSETS: &[(&str, &str, &[u8])] = &[
     ("fonts/Tajawal-Bold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-Bold.ttf")),
     ("fonts/Tajawal-ExtraBold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-ExtraBold.ttf")),
     ("fonts/Tajawal-Regular.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-Regular.ttf")),
+    ("fonts/Vazirmatn.ttf", "font/ttf", include_bytes!("../../ui/fonts/Vazirmatn.ttf")),
     ("fonts/Cairo-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Cairo-OFL.txt")),
     ("fonts/Changa-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Changa-OFL.txt")),
     ("fonts/Lalezar-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Lalezar-OFL.txt")),

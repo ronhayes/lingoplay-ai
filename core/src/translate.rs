@@ -30,19 +30,26 @@ pub type Segments = Vec<(String, Option<String>)>;
 const MODEL_FILES: [&str; 4] =
     ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_quantized.onnx", "tokenizer.json", "config.json"];
 
-/// Each offline model at a fixed version (its commit), and the SHA-256 of its two model files: a
-/// download is what was tested, or it isn't used. (The tokenizer and config are small text files,
-/// fixed by the commit.) From the Hugging Face API; every language with a `local` model has one.
+/// Each offline model at a fixed version (its commit), and the SHA-256 of the files it downloads
+/// (in `MODEL_FILES` order): a download is what was tested, or it isn't used. From the Hugging
+/// Face API; every language with a `local` model has one.
 #[cfg(feature = "offline")]
-const PINNED: [(&str, &str, [&str; 2]); 8] = [
-    ("Xenova/opus-mt-en-ar", "034a684356c19021a187cda4d7f823298b913921", ["53c354d87ced44b39085fe8a46a25f09ea4578d442dbce9663f3977228f8a04e", "94e6bdf90866151787d014b7b77be0adb0f036418ee04d235ec01238aa8426b9"]),
-    ("Xenova/opus-mt-en-hi", "7aad72006a1588a9c3485ed6203aed99eebbc872", ["3045cd6eaf06db96cff853204d6f0ffeb0c5af238a4f5a87a19fcaa94f7493c4", "f563f658721046b17aa3f3ec33d12efdb1497c962876ff7d7a5ca513f6b49f4e"]),
-    ("Xenova/opus-mt-en-id", "b3b41f654c2fb3286d007dee1da7b0f47fd27d82", ["9bfc9cf0f400f86ec11da24b2f56380fcfabab17fb2dbcf7bb4c1754b7076e24", "d46dea5d13bec5ed7552baa5c0917e0d3dfa32e14fb7f09eae534c50d0cfb42f"]),
-    ("Xenova/opus-mt-en-vi", "30bcd461c0d7338ad106b36314d3eedc2d4e998c", ["dfcd7a32be3fdd21cbcf5d354520d626f1768fd6e205ca62a6a11a4641d31f36", "cde3e02aaca72cfaf2267f6c31c4dcc1b323d769bf90c273f2a1c1d56198ddba"]),
-    ("Xenova/opus-mt-en-uk", "e6ca587292984b343fd829b6430ed55858496525", ["234c3738c258b3b7c913452a4ab6203b1a24f459355af8ef563dd4d94792d087", "60881867e00ee1c5ef5fb79cde3a52e5d76437199731cd6896b1cd948bb3ea29"]),
-    ("Xenova/opus-mt-en-nl", "c3a0541231a7329b4492809fc2bd7ab7d2ceb0bc", ["0febb990f8ca8ed9fd3e0017dfcb55ec5293999f20ead81d2bb4370e9e3120ff", "e9d1474106c1bdf8aaf236eb7ace8a29edf6fee655c583132f521e5b63ccbf97"]),
-    ("Xenova/opus-mt-en-ro", "3d816891778276930df2a45cbfb70689b3fe8981", ["843d42689aeba847c71e88863d9d6fbba43cac21d115f375e90afc9922ceadc6", "750ae52709f955bc95aec9cf7a4ea3d9e5525fc164e58b36a3a6424bfafd921f"]),
-    ("Xenova/opus-mt-en-cs", "ed163ca109a93297e2f055eb3397bd33230141ad", ["5ca546c92abb310fc14e5dcfc421252a83b1595ca91d117cac9afda7ab7d7c38", "d6b2a757e26d10cc8f1a290174ab6655c623eeb11bdf71bdf44429f30a1cc164"]),
+const PINNED: [(&str, &str, &[&str]); 9] = [
+    ("Xenova/opus-mt-en-ar", "034a684356c19021a187cda4d7f823298b913921", &["53c354d87ced44b39085fe8a46a25f09ea4578d442dbce9663f3977228f8a04e", "94e6bdf90866151787d014b7b77be0adb0f036418ee04d235ec01238aa8426b9"]),
+    ("Xenova/opus-mt-en-hi", "7aad72006a1588a9c3485ed6203aed99eebbc872", &["3045cd6eaf06db96cff853204d6f0ffeb0c5af238a4f5a87a19fcaa94f7493c4", "f563f658721046b17aa3f3ec33d12efdb1497c962876ff7d7a5ca513f6b49f4e"]),
+    ("Xenova/opus-mt-en-id", "b3b41f654c2fb3286d007dee1da7b0f47fd27d82", &["9bfc9cf0f400f86ec11da24b2f56380fcfabab17fb2dbcf7bb4c1754b7076e24", "d46dea5d13bec5ed7552baa5c0917e0d3dfa32e14fb7f09eae534c50d0cfb42f"]),
+    ("Xenova/opus-mt-en-vi", "30bcd461c0d7338ad106b36314d3eedc2d4e998c", &["dfcd7a32be3fdd21cbcf5d354520d626f1768fd6e205ca62a6a11a4641d31f36", "cde3e02aaca72cfaf2267f6c31c4dcc1b323d769bf90c273f2a1c1d56198ddba"]),
+    ("Xenova/opus-mt-en-uk", "e6ca587292984b343fd829b6430ed55858496525", &["234c3738c258b3b7c913452a4ab6203b1a24f459355af8ef563dd4d94792d087", "60881867e00ee1c5ef5fb79cde3a52e5d76437199731cd6896b1cd948bb3ea29"]),
+    ("Xenova/opus-mt-en-nl", "c3a0541231a7329b4492809fc2bd7ab7d2ceb0bc", &["0febb990f8ca8ed9fd3e0017dfcb55ec5293999f20ead81d2bb4370e9e3120ff", "e9d1474106c1bdf8aaf236eb7ace8a29edf6fee655c583132f521e5b63ccbf97"]),
+    ("Xenova/opus-mt-en-ro", "3d816891778276930df2a45cbfb70689b3fe8981", &["843d42689aeba847c71e88863d9d6fbba43cac21d115f375e90afc9922ceadc6", "750ae52709f955bc95aec9cf7a4ea3d9e5525fc164e58b36a3a6424bfafd921f"]),
+    ("Xenova/opus-mt-en-cs", "ed163ca109a93297e2f055eb3397bd33230141ad", &["5ca546c92abb310fc14e5dcfc421252a83b1595ca91d117cac9afda7ab7d7c38", "d6b2a757e26d10cc8f1a290174ab6655c623eeb11bdf71bdf44429f30a1cc164"]),
+    // NLLB-200 (Persian): both ONNX files, the tokenizer and the config are checked.
+    ("Xenova/nllb-200-distilled-600M", "261c31d1a5732c67cdd16d80e8d6088507c7ccea", &[
+        "5cde664eacba07a62f198857ec6c06e09572b1ebb77c8137f1fa99ac604a3a28",
+        "ddea619b640379609719becf91a488c5e6ce4c4b2052efbb5388edaed465a552",
+        "8ac789ad7dabea44d41537822d48c516ba358374c51813e2cba78c006e150c94",
+        "52f035acb54ac80e5ef7fe78d6967f8ddf8e8799f078d1a92a2c8168d8ff4a20",
+    ]),
 ];
 
 #[cfg(feature = "offline")]
@@ -56,26 +63,65 @@ fn file_sha256(path: &Path) -> Result<String> {
 
 #[cfg(feature = "offline")]
 /// Download one model file at the pinned commit into `path` (through `path.part`, which a cut-off
-/// download goes on from next time), checking its SHA-256 when it has one.
-fn download_model_file(http: &reqwest::blocking::Client, repo: &str, rev: &str, f: &str, path: &Path, sha: Option<&str>) -> Result<()> {
-    use std::io::Write as _;
+/// download goes on from next time), checking its SHA-256 when it has one. `status` hears how far
+/// along it is, every couple of seconds (the Persian model is ~900 MB).
+fn download_model_file(
+    http: &reqwest::blocking::Client,
+    repo: &str,
+    rev: &str,
+    f: &str,
+    path: &Path,
+    sha: Option<&str>,
+    status: &dyn Fn(String),
+) -> Result<()> {
+    use std::io::{Read as _, Write as _};
     let part = path.with_extension("part");
     let have = std::fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
-    let mut req = http.get(format!("https://huggingface.co/{repo}/resolve/{rev}/{f}")).timeout(Duration::from_secs(600));
+    let mut req = http.get(format!("https://huggingface.co/{repo}/resolve/{rev}/{f}")).timeout(Duration::from_secs(1800));
+    // (a part goes on only when the whole file can be checked at the end: a cut-off small file
+    // without a hash is fetched again instead of appended to)
     if have > 0 && sha.is_some() {
         req = req.header(reqwest::header::RANGE, format!("bytes={have}-"));
     }
     let mut resp = req.send().with_context(|| format!("download {f}"))?;
-    let status = resp.status();
-    if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+    let status_code = resp.status();
+    if status_code == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
         // (the part is whole already: checked below)
     } else {
         let mut resp_ok = resp.error_for_status_ref().map(|_| ()).with_context(|| format!("download {f}"));
         if resp_ok.is_ok() {
             // 206: the rest, after what's there; 200: the whole file again
-            let append = status == reqwest::StatusCode::PARTIAL_CONTENT;
+            let append = status_code == reqwest::StatusCode::PARTIAL_CONTENT;
             let mut file = std::fs::OpenOptions::new().create(true).write(true).append(append).truncate(!append).open(&part)?;
-            resp_ok = resp.copy_to(&mut file).map(|_| ()).with_context(|| format!("download {f}"));
+            let total = if append { have + resp.content_length().unwrap_or(0) } else { resp.content_length().unwrap_or(0) };
+            let mb = |b: u64| b as f64 / (1024.0 * 1024.0);
+            let mut done = if append { have } else { 0 };
+            let mut said = Instant::now() - Duration::from_secs(5);
+            let mut buf = vec![0u8; 256 * 1024];
+            resp_ok = (|| -> Result<()> {
+                loop {
+                    let n = resp.read(&mut buf).with_context(|| format!("download {f}"))?;
+                    if n == 0 {
+                        break;
+                    }
+                    file.write_all(&buf[..n])?;
+                    done += n as u64;
+                    if said.elapsed() >= Duration::from_secs(2) {
+                        said = Instant::now();
+                        status(if total > 0 {
+                            format!(
+                                "Downloading the free translation model: {f} {:.0}% ({:.0} / {:.0} MB)",
+                                100.0 * done as f64 / total as f64,
+                                mb(done),
+                                mb(total)
+                            )
+                        } else {
+                            format!("Downloading the free translation model: {f} ({:.0} MB)", mb(done))
+                        });
+                    }
+                }
+                Ok(())
+            })();
             file.flush()?;
             file.sync_all()?;
         }
@@ -103,7 +149,7 @@ fn ort_env() -> Result<&'static ort::environment::Environment> {
 }
 
 #[cfg(feature = "offline")]
-pub struct LocalMt {
+pub struct OpusMt {
     tok: Tokenizer,
     /// target-language token some models need first (">>ara<<", ">>vie<<")
     prefix_id: Option<u32>,
@@ -115,7 +161,7 @@ pub struct LocalMt {
 }
 
 #[cfg(feature = "offline")]
-impl LocalMt {
+impl OpusMt {
     /// Loads the model for `lang`, downloading it first (~110 MB, once) if it is missing.
     pub fn load(dir: &Path, lang: &crate::langs::Lang, http: &reqwest::blocking::Client, status: &dyn Fn(String)) -> Result<Self> {
         let repo = lang.local.ok_or_else(|| {
@@ -130,7 +176,7 @@ impl LocalMt {
             }
             status(format!("Downloading the free translation model: {f} ..."));
             std::fs::create_dir_all(path.parent().unwrap())?;
-            download_model_file(http, repo, rev, f, &path, sums.get(i).copied())?;
+            download_model_file(http, repo, rev, f, &path, sums.get(i).copied(), status)?;
         }
         status("Loading the translation model ...".into());
         // This export has an empty "Precompiled" normalizer, which the Rust tokenizer rejects; drop it.
@@ -199,6 +245,152 @@ impl LocalMt {
     }
 }
 
+#[cfg(feature = "offline")]
+/// NLLB-200 (Meta, via Xenova's ONNX export): a multilingual model covering 200 languages,
+/// including Persian, which OPUS-MT has no build for. Used only for `fa` (Persian) for now.
+pub struct NllbMt {
+    tok: Tokenizer,
+    tgt_lang_id: i64,
+    pad_id: i64,
+    eos_id: i64,
+    enc: Session,
+    dec: Session,
+}
+
+#[cfg(feature = "offline")]
+impl NllbMt {
+    pub fn load(dir: &Path, lang: &crate::langs::Lang, http: &reqwest::blocking::Client, status: &dyn Fn(String)) -> Result<Self> {
+        let repo = lang.local.ok_or_else(|| {
+            anyhow!("There is no free offline model for {}: choose another translation service in the Translator tab.", lang.name)
+        })?;
+        let (rev, sums) =
+            PINNED.iter().find(|p| p.0 == repo).map(|p| (p.1, p.2)).ok_or_else(|| anyhow!("no fixed version of {repo}"))?;
+        for (i, f) in MODEL_FILES.iter().enumerate() {
+            let path = dir.join(f);
+            // (files already here were downloaded before: used as they are)
+            if path.exists() {
+                continue;
+            }
+            status(format!("Downloading the free translation model: {f} ..."));
+            std::fs::create_dir_all(path.parent().unwrap())?;
+            download_model_file(http, repo, rev, f, &path, sums.get(i).copied(), status)?;
+        }
+        status("Loading the translation model ...".into());
+        // (as for the OPUS exports: an empty "Precompiled" normalizer, which the Rust tokenizer rejects)
+        let mut json: Value = serde_json::from_slice(&std::fs::read(dir.join("tokenizer.json"))?)?;
+        if json["normalizer"]["type"] == "Precompiled" && json["normalizer"]["precompiled_charsmap"].is_null() {
+            json["normalizer"] = Value::Null;
+        }
+        let tok = Tokenizer::from_bytes(serde_json::to_vec(&json)?).map_err(|e| anyhow!("tokenizer: {e}"))?;
+        let src_lang_id = tok.token_to_id("eng_Latn").ok_or_else(|| anyhow!("NLLB tokenizer: no eng_Latn token"))?;
+        debug_assert!(src_lang_id > 0); // (the post-processor writes it in front of every line)
+        let tgt_lang_id = tok.token_to_id("pes_Arab").ok_or_else(|| anyhow!("NLLB tokenizer: no pes_Arab token"))? as i64;
+        let conf: Value = serde_json::from_slice(&std::fs::read(dir.join("config.json"))?)?;
+        let pad_id = conf["pad_token_id"].as_i64().unwrap_or(1);
+        let eos_id = conf["eos_token_id"].as_i64().unwrap_or(2);
+        let env = ort_env()?;
+        let enc = Session::builder(env)?.commit_from_file(dir.join(MODEL_FILES[0]))?;
+        let dec = Session::builder(env)?.commit_from_file(dir.join(MODEL_FILES[1]))?;
+        if std::env::var_os("VI_TRANSLATOR_DEBUG").is_some() {
+            let names = |s: &Session, io: bool| {
+                if io {
+                    s.inputs().iter().map(|i| i.name().to_string()).collect::<Vec<_>>()
+                } else {
+                    s.outputs().iter().map(|o| o.name().to_string()).collect::<Vec<_>>()
+                }
+            };
+            eprintln!("[nllb] encoder in {:?} out {:?}", names(&enc, true), names(&enc, false));
+            eprintln!("[nllb] decoder in {:?} out {:?}", names(&dec, true), names(&dec, false));
+        }
+        Ok(Self { tok, tgt_lang_id, pad_id, eos_id, enc, dec })
+    }
+
+    /// Greedy decoding from `start` (the decoder's first tokens); the ids after them.
+    fn greedy(&mut self, hidden: &[f32], d: usize, mask: &[i64], n: usize, start: &[i64]) -> Result<Vec<i64>> {
+        let mut out_ids: Vec<i64> = start.to_vec();
+        for _ in 0..(n * 3).max(32).min(200) {
+            let m = out_ids.len();
+            let next = {
+                let out = self.dec.run(ort::inputs![
+                    "input_ids" => Tensor::from_array(([1usize, m], out_ids.clone()))?,
+                    "encoder_hidden_states" => Tensor::from_array(([1usize, n, d], hidden.to_vec()))?,
+                    "encoder_attention_mask" => Tensor::from_array(([1usize, n], mask.to_vec()))?,
+                ])?;
+                let (shape, logits) = out["logits"].try_extract_tensor::<f32>()?;
+                let v = shape[2] as usize;
+                let last = &logits[(m - 1) * v..m * v];
+                let mut best = (0usize, f32::MIN);
+                for (i, &l) in last.iter().enumerate() {
+                    if i as i64 != self.pad_id && l > best.1 {
+                        best = (i, l);
+                    }
+                }
+                best.0 as i64
+            };
+            if next == self.eos_id {
+                break;
+            }
+            out_ids.push(next);
+        }
+        Ok(out_ids)
+    }
+
+    pub fn translate(&mut self, text: &str) -> Result<String> {
+        let encoding = self.tok.encode(text, true).map_err(|e| anyhow!("{e}"))?;
+        // (the tokenizer's post-processor already puts the source language token (eng_Latn) first
+        // and </s> last: adding one by hand made the model repeat words)
+        let ids: Vec<i64> = encoding.get_ids().iter().map(|&i| i as i64).collect();
+        let n = ids.len();
+        let mask = vec![1i64; n];
+
+        let (d, hidden) = {
+            let out = self.enc.run(ort::inputs![
+                "input_ids" => Tensor::from_array(([1usize, n], ids.clone()))?,
+                "attention_mask" => Tensor::from_array(([1usize, n], mask.clone()))?,
+            ])?;
+            let (shape, data) = out["last_hidden_state"].try_extract_tensor::<f32>()?;
+            (shape[2] as usize, data.to_vec())
+        };
+
+        // (the decoder starts on <eos> — the model's decoder_start_token_id — and the target
+        // language comes after it: starting on the language token alone makes it repeat one word)
+        let start = [self.eos_id, self.tgt_lang_id];
+        let out_ids = self.greedy(&hidden, d, &mask, n, &start)?;
+        if std::env::var_os("VI_TRANSLATOR_DEBUG").is_some() {
+            eprintln!("[nllb] {text:?} -> {out_ids:?}");
+        }
+        let ids: Vec<u32> = out_ids[start.len()..].iter().map(|&i| i as u32).collect();
+        let out = self.tok.decode(&ids, true).map_err(|e| anyhow!("{e}"))?;
+        // (NLLB was trained on subtitles and often opens a line with a dialogue dash: "-برو")
+        Ok(out.trim().trim_start_matches(['-', '–', '—']).trim_start().to_string())
+    }
+}
+
+#[cfg(feature = "offline")]
+pub enum LocalMt {
+    Opus(OpusMt),
+    Nllb(NllbMt),
+}
+
+#[cfg(feature = "offline")]
+impl LocalMt {
+    pub fn load(dir: &Path, lang: &crate::langs::Lang, http: &reqwest::blocking::Client, status: &dyn Fn(String)) -> Result<Self> {
+        let repo = lang.local.unwrap_or("");
+        if repo.contains("nllb") {
+            Ok(LocalMt::Nllb(NllbMt::load(dir, lang, http, status)?))
+        } else {
+            Ok(LocalMt::Opus(OpusMt::load(dir, lang, http, status)?))
+        }
+    }
+
+    pub fn translate(&mut self, text: &str) -> Result<String> {
+        match self {
+            LocalMt::Opus(m) => m.translate(text),
+            LocalMt::Nllb(m) => m.translate(text),
+        }
+    }
+}
+
 /// Whether this build has the free offline translator (the phone apps and the Intel Mac app don't:
 /// ONNX Runtime is big, and has no Intel Mac build). Without it "local" means the reviewed
 /// translations only.
@@ -250,12 +442,96 @@ const DIALECTS: [(&str, &str); 4] = [
     ("levantine", "Levantine Arabic dialect (اللهجة الشامية)"),
 ];
 
+const PERSIAN_STYLES: [(&str, &str); 3] = [
+    (
+        "natural",
+        "Natural, fluent colloquial Persian (فارسی محاوره‌ای و روان) suitable for video games and movies. Use natural spoken Persian idioms instead of literal/robotic phrasing, and always use proper Persian half-space (نیم‌فاصله / ZWNJ, e.g. «می‌خوام», «نمی‌دونم»).",
+    ),
+    (
+        "cinematic",
+        "Standard cinematic Persian (فارسی معیار و سینمایی) like high-quality professional film subtitles: clear, expressive, natural, with proper Persian half-space (نیم‌فاصله / ZWNJ).",
+    ),
+    (
+        "formal",
+        "Formal, accurate Persian (فارسی رسمی و دقیق) suitable for menus, UI, and narration, with proper Persian half-space (نیم‌فاصله / ZWNJ).",
+    ),
+];
+
+/// Normalize Arabic Yeh/Kaf into Persian ی/ک for clean Persian subtitle output.
+fn persian_normalize(s: &str) -> String {
+    s.replace('ي', "ی").replace('ك', "ک")
+}
+
+/// Resolve the Anthropic Messages API URL from an optional custom base URL.
+pub fn claude_messages_url(base: &str) -> String {
+    let b = base.trim().trim_end_matches('/');
+    if b.is_empty() {
+        return "https://api.anthropic.com/v1/messages".into();
+    }
+    if b.ends_with("/messages") {
+        b.to_string()
+    } else if b.ends_with("/v1") {
+        format!("{b}/messages")
+    } else {
+        format!("{b}/v1/messages")
+    }
+}
+
+/// Resolve the OpenAI-compatible Chat Completions URL from an optional custom base URL.
+pub fn openai_chat_url(base: &str) -> String {
+    let b = base.trim().trim_end_matches('/');
+    if b.is_empty() {
+        return "https://api.openai.com/v1/chat/completions".into();
+    }
+    if b.ends_with("/chat/completions") {
+        b.to_string()
+    } else if b.ends_with("/v1") || b.ends_with("/v1beta/openai") || b.ends_with("/openai") {
+        format!("{b}/chat/completions")
+    } else {
+        format!("{b}/v1/chat/completions")
+    }
+}
+
+/// True when a base URL points to a local server (Ollama, LM Studio, vLLM) that needs no API key.
+fn is_local_url(url: &str) -> bool {
+    let low = url.trim().to_ascii_lowercase();
+    low.starts_with("http://localhost")
+        || low.starts_with("http://127.0.0.1")
+        || low.starts_with("http://[::1]")
+        || low.starts_with("http://0.0.0.0")
+}
+
+/// Extract text from an OpenAI Chat Completions (or Responses API) JSON reply.
+fn openai_chat_text(v: &Value) -> Option<String> {
+    if let Some(choices) = v["choices"].as_array() {
+        if let Some(first) = choices.first() {
+            let msg = &first["message"];
+            if !msg["refusal"].is_null() && msg["content"].as_str().unwrap_or("").is_empty() {
+                return None;
+            }
+            if let Some(s) = msg["content"].as_str() {
+                return Some(s.to_string());
+            }
+            if let Some(parts) = msg["content"].as_array() {
+                let joined: String = parts.iter().filter_map(|p| p["text"].as_str()).collect();
+                if !joined.is_empty() {
+                    return Some(joined);
+                }
+            }
+        }
+    }
+    openai_text(v)
+}
+
 /// USD per million tokens (input, output) for the cost counter.
 fn claude_price(model: &str) -> (f64, f64) {
     match model {
         m if m.starts_with("claude-haiku-5-5") => (0.10, 0.50),
         m if m.starts_with("claude-sonnet-5-5") => (2.0, 10.0),
         m if m.starts_with("claude-opus-5-5") => (4.0, 20.0),
+        m if m.contains("haiku") => (0.80, 4.00),
+        m if m.contains("sonnet") => (3.0, 15.0),
+        m if m.contains("opus") => (15.0, 75.0),
         _ => (0.0, 0.0),
     }
 }
@@ -266,6 +542,12 @@ fn openai_price(model: &str) -> (f64, f64) {
         "gpt-6-luna" => (0.10, 0.50),
         "gpt-6.1-terra" => (1.0, 5.0),
         "gpt-6.2-sol" => (2.0, 10.0),
+        m if m.contains("gpt-4o-mini") || m.contains("gpt-4.1-mini") || m.contains("gpt-4.1-nano") => (0.15, 0.60),
+        m if m.contains("gpt-4o") || m.contains("gpt-4.1") => (2.50, 10.0),
+        m if m.contains("deepseek") => (0.27, 1.10),
+        m if m.contains("gemini") && m.contains("flash") => (0.15, 0.60),
+        m if m.contains("haiku") => (0.80, 4.00),
+        m if m.contains("sonnet") => (3.0, 15.0),
         _ => (0.0, 0.0),
     }
 }
@@ -387,7 +669,13 @@ impl Translator {
         let expanded = expand_slang(line);
         let line = expanded.as_str();
         let icon_sig: usize = icons.iter().map(|i| i.len()).sum();
-        let key = format!("{}\u{1}{}\u{1}{}\u{1}{}\u{1}{:?}\u{1}{icon_sig}", cfg.engine, cfg.target_lang, cfg.dialect, line, phrases);
+        let model_tag = match cfg.engine.as_str() {
+            "claude" => cfg.claude_model.as_str(),
+            "openai" => cfg.openai_model.as_str(),
+            _ => "",
+        };
+        let style_tag = if cfg.target_lang == "fa" { cfg.persian_style.as_str() } else { cfg.dialect.as_str() };
+        let key = format!("{}\u{1}{model_tag}\u{1}{}\u{1}{style_tag}\u{1}{}\u{1}{}\u{1}{}\u{1}{:?}\u{1}{icon_sig}", cfg.engine, cfg.target_lang, cfg.profile, cfg.active_glossary.len(), line, phrases);
         if let Some(s) = self.cache.get(&key) {
             return Ok(s.clone());
         }
@@ -613,9 +901,24 @@ impl Translator {
     }
 
     fn post_json(&self, req: reqwest::blocking::RequestBuilder) -> Result<Value> {
-        let resp = req.send().context("network error")?;
-        let code = resp.status();
-        let text = resp.text().unwrap_or_default();
+        let retry = req.try_clone();
+        let send_once = |r: reqwest::blocking::RequestBuilder| -> Result<(reqwest::StatusCode, String)> {
+            let resp = r.send().context("network error")?;
+            let code = resp.status();
+            let text = resp.text().unwrap_or_default();
+            Ok((code, text))
+        };
+        let (code, text) = match send_once(req) {
+            Ok((c, t)) if !matches!(c.as_u16(), 429 | 502 | 503 | 504) => (c, t),
+            first => {
+                if let Some(r2) = retry {
+                    std::thread::sleep(Duration::from_millis(350));
+                    send_once(r2)?
+                } else {
+                    first?
+                }
+            }
+        };
         if !code.is_success() {
             let snippet: String = text.chars().take(200).collect();
             bail!("HTTP {code}: {snippet}");
@@ -630,25 +933,53 @@ impl Translator {
         let lang = crate::langs::get(&cfg.target_lang);
         let target = if lang.code == "ar" {
             DIALECTS.iter().find(|d| d.0 == cfg.dialect).unwrap_or(&DIALECTS[0]).1.to_string()
+        } else if lang.code == "fa" {
+            PERSIAN_STYLES.iter().find(|d| d.0 == cfg.persian_style).unwrap_or(&PERSIAN_STYLES[0]).1.to_string()
         } else {
             format!("{} ({}), natural and readable", lang.name, lang.native)
         };
         let name = lang.name;
-        let system = format!(
-            "You translate English video-game text (subtitles and on-screen instructions) into {name} for players reading live.\n\
+        let extra = if lang.code == "fa" {
+            "\nPersian localization rules (critical for natural game & movie subtitles):\n\
+             - Write vivid, idiomatic spoken Persian like a top Persian dubbing/subtitling studio — NEVER translate word-for-word.\n\
+             - Avoid literal translations of filler words: e.g. \"man\"/\"bro\"/\"dude\" -> \"رفیق\", \"داداش\", \"بابا\" or omit when natural (NEVER stiff \"مرد\" in casual speech unless dramatic/literal).\n\
+             - Use natural Persian sentence order for game prompts: \"Press <b1/> to X\" -> \"برای X، <b1/> رو فشار بده\" / \"Hold <b1/> to X\" -> \"برای X، <b1/> رو نگه دار\".\n\
+             - Use Persian letters ی and ک (never Arabic ي/ك) and proper half-space (نیم‌فاصله) in می‌روم، نمی‌دونم، خونه‌ها.\n\
+             Examples:\n\
+             - \"Press <b1/> to look at the turbine.\" -> \"برای نگاه کردن به توربین، <b1/> رو فشار بده.\"\n\
+             - \"No, no, hey! Hey, back off, man!\" -> \"نه، نه، هی! هی، عقب وایسا رفیق!\"\n\
+             - \"Cover me, I'm moving up!\" -> \"هوامو داشته باش، دارم میرم جلو!\"\n\
+             - \"I don't think anybody's arguing with you about that at this point.\" -> \"فکر نکنم دیگه الان کسی سر این موضوع باهات بحثی داشته باشه.\""
+        } else {
+            ""
+        };
+        let mut system = format!(
+            "You translate English video-game and movie/video text (subtitles, dialogue, and on-screen instructions) into {name} for viewers reading live.\n\
              Target language: {target}.\n\
              Rules:\n\
-             - Output ONLY the {name} translation of the NEW line. No quotes, notes or English.\n\
-             - Keep it short enough to read in 2-3 seconds; meaning and tone over literal wording.\n\
+             - Output ONLY the {name} translation of the NEW line. No quotes, notes, explanations or English.\n\
+             - Keep it concise and natural enough to read in 2-3 seconds; preserve meaning, emotion and tone over literal wording.\n\
              - Translate slang, jokes and insults naturally (tone down only the most graphic slurs).\n\
-             - The line came from OCR and may have small errors; silently fix obvious ones.\n\
+             - The line came from OCR and may have small typos; silently fix obvious ones.\n\
              - Use earlier lines only as context; never re-translate them.\n\
-             - Words wrapped in tags like <c1>...</c1> are highlighted in the game. Wrap the {name} words that\n\
+             - Words wrapped in tags like <c1>...</c1> are highlighted on screen. Wrap the {name} words that\n\
                translate them in the same tag (same number). Never add tags that weren't in the input.\n\
              - Tags like <b1/> are controller button icons (e.g. the X or triangle button). Put each one where it\n\
-               belongs in the {name} sentence, e.g. in Arabic \"Press <b1/> to jump\" -> \"اضغط <b1/> للقفز\". Keep every\n\
-               icon tag exactly once."
+               belongs in the {name} sentence. Keep every icon tag exactly once.{extra}"
         );
+        if !cfg.active_ai_context.trim().is_empty() {
+            system.push_str("\nTitle context: ");
+            system.push_str(cfg.active_ai_context.trim());
+        }
+        if !cfg.active_glossary.is_empty() {
+            system.push_str("\nOfficial glossary for this title (always use these exact names/terms when they appear):");
+            for (en, tr) in cfg.active_glossary.iter().take(60) {
+                let (en, tr) = (en.trim(), tr.trim());
+                if !en.is_empty() && !tr.is_empty() {
+                    system.push_str(&format!("\n- {en} => {tr}"));
+                }
+            }
+        }
         // Tag the highlighted phrases: "Go to the <c1>bank</c1>."
         let mut tagged = line.to_string();
         for n in (1..=icons.len()).rev() {
@@ -665,7 +996,8 @@ impl Translator {
                 colors.insert(n.to_string(), color.clone());
             }
         }
-        let context: Vec<String> = self.history.iter().map(|(en, ar)| format!("EN: {en}\nAR: {ar}")).collect();
+        let code_up = lang.code.to_ascii_uppercase();
+        let context: Vec<String> = self.history.iter().map(|(en, tr)| format!("EN: {en}\n{code_up}: {tr}")).collect();
         let prompt = if context.is_empty() {
             format!("NEW line:\n{tagged}")
         } else {
@@ -675,30 +1007,25 @@ impl Translator {
     }
 
     fn claude(&mut self, cfg: &Config, line: &str, phrases: &[(String, String)], icons: &[String]) -> Result<Segments> {
-        need(&cfg.claude_key, "Anthropic API key")?;
+        let url = claude_messages_url(&cfg.claude_base_url);
+        if !is_local_url(&url) {
+            need(&cfg.claude_key, "Anthropic API key")?;
+        }
         let (system, prompt, colors) = self.llm_prompt(cfg, line, phrases, icons);
-        let model = cfg.claude_model.trim();
-        let mut body = json!({
+        let model = if cfg.claude_model.trim().is_empty() { "claude-haiku-4-5" } else { cfg.claude_model.trim() };
+        let body = json!({
             "model": model,
-            "max_tokens": 1024,
+            "max_tokens": 512,
+            "temperature": 0.2,
             "system": system,
             "messages": [{ "role": "user", "content": prompt }],
-            "output_config": { "effort": "low" },
         });
-        let mut req = self
+        let req = self
             .http
-            .post("https://api.anthropic.com/v1/messages")
-            .header("x-api-key", &cfg.claude_key)
-            .header("anthropic-version", "2026-10-21");
-        if model.starts_with("claude-haiku") {
-            // Cheapest path: thinking off, so we only pay for the short Arabic line.
-            body["thinking"] = json!({ "type": "disabled" });
-            body["max_tokens"] = json!(300);
-        } else {
-            // On a policy decline, let the API retry on a fallback model in the same call.
-            req = req.header("anthropic-beta", "server-side-fallback-2026-07-01");
-            body["fallbacks"] = json!("default");
-        }
+            .post(&url)
+            .header("x-api-key", cfg.claude_key.trim())
+            .header("Authorization", format!("Bearer {}", cfg.claude_key.trim()))
+            .header("anthropic-version", "2023-06-01");
         let v = self.post_json(req.json(&body))?;
 
         let (pin, pout) = claude_price(model);
@@ -709,105 +1036,136 @@ impl Translator {
         if v["stop_reason"] == "refusal" {
             return Ok(Vec::new());
         }
-        let ar: String = v["content"]
+        let raw: String = v["content"]
             .as_array()
             .map(|blocks| blocks.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect())
             .unwrap_or_default();
-        Ok(self.llm_reply(&ar, &colors, icons, line))
+        let out = if cfg.target_lang == "fa" { persian_normalize(&raw) } else { raw };
+        Ok(self.llm_reply(&out, &colors, icons, line))
     }
 
-    /// ChatGPT: the OpenAI Responses API, with the same prompt as Claude. The lines aren't stored at
-    /// OpenAI (`store: false`), and the small models answer without reasoning (fast, cheap).
+    /// OpenAI and OpenAI-compatible APIs (ChatGPT, DeepSeek, OpenRouter, Groq, AvalAI, GapGPT, Ollama...).
     fn openai(&mut self, cfg: &Config, line: &str, phrases: &[(String, String)], icons: &[String]) -> Result<Segments> {
-        need(&cfg.openai_key, "OpenAI API key")?;
+        let url = openai_chat_url(&cfg.openai_base_url);
+        if !is_local_url(&url) {
+            need(&cfg.openai_key, "OpenAI / API key")?;
+        }
         let (system, prompt, colors) = self.llm_prompt(cfg, line, phrases, icons);
-        let model = cfg.openai_model.trim();
-        // ("none" isn't offered on every model: the bigger ones think a little)
-        let effort = if model.contains("luna") || model.contains("terra") { "none" } else { "low" };
+        let model = if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
         let body = json!({
             "model": model,
-            "instructions": system,
-            "input": prompt,
-            "max_output_tokens": if effort == "none" { 300 } else { 1024 },
-            "reasoning": { "effort": effort },
-            "store": false,
+            "messages": [
+                { "role": "system", "content": system },
+                { "role": "user", "content": prompt },
+            ],
+            "max_tokens": 512,
+            "temperature": 0.2,
         });
-        let req = self.http.post("https://api.openai.com/v1/responses").bearer_auth(cfg.openai_key.trim());
+        let mut req = self.http.post(&url);
+        if !cfg.openai_key.trim().is_empty() {
+            req = req.bearer_auth(cfg.openai_key.trim());
+        }
         let v = self.post_json(req.json(&body))?;
 
         let (pin, pout) = openai_price(model);
         let usage = &v["usage"];
-        self.cost_usd += (usage["input_tokens"].as_f64().unwrap_or(0.0) * pin
-            + usage["output_tokens"].as_f64().unwrap_or(0.0) * pout)
-            / 1e6;
-        // (a refusal: nothing shown for this line)
-        let Some(ar) = openai_text(&v) else { return Ok(Vec::new()) };
-        Ok(self.llm_reply(&ar, &colors, icons, line))
+        let in_tok = usage["prompt_tokens"].as_f64().or_else(|| usage["input_tokens"].as_f64()).unwrap_or(0.0);
+        let out_tok = usage["completion_tokens"].as_f64().or_else(|| usage["output_tokens"].as_f64()).unwrap_or(0.0);
+        self.cost_usd += (in_tok * pin + out_tok * pout) / 1e6;
+        let Some(raw) = openai_chat_text(&v) else { return Ok(Vec::new()) };
+        let out = if cfg.target_lang == "fa" { persian_normalize(&raw) } else { raw };
+        Ok(self.llm_reply(&out, &colors, icons, line))
     }
 
-    /// Snapshots with Claude or ChatGPT: the whole picture (a JPEG, base64) and the text blocks the
-    /// app read on it (number, English), in one request. The model sees where each block is and what is
-    /// around it, fixes what OCR misread, and answers each block's translation by its number. Blocks it
-    /// finds aren't real text come back empty.
+    /// Snapshots with Claude or OpenAI-compatible Vision models: the whole picture (a JPEG, base64) and
+    /// the text blocks the app read on it (number, English), in one request.
     pub fn picture(&mut self, cfg: &Config, jpeg_b64: &str, blocks: &[(usize, String)]) -> Result<HashMap<usize, String>> {
         let lang = crate::langs::get(&cfg.target_lang);
         let target = if lang.code == "ar" {
             DIALECTS.iter().find(|d| d.0 == cfg.dialect).unwrap_or(&DIALECTS[0]).1.to_string()
+        } else if lang.code == "fa" {
+            PERSIAN_STYLES.iter().find(|d| d.0 == cfg.persian_style).unwrap_or(&PERSIAN_STYLES[0]).1.to_string()
         } else {
             format!("{} ({}), natural and readable", lang.name, lang.native)
         };
         let name = lang.name;
-        let system = format!(
-            "You translate the text on a video-game screenshot into {name}, like a translated photo.\n\
+        let mut system = format!(
+            "You translate the text on a game or video screenshot into {name}, like a translated photo.\n\
              Target language: {target}.\n\
              You get the screenshot and a numbered list of the text blocks an OCR read on it, top to bottom.\n\
              Rules:\n\
              - Answer ONLY a JSON object: {{\"1\": \"translation\", \"2\": \"translation\", ...}}, one entry per block number.\n\
              - The OCR may have misread letters: use the picture to read each block correctly, then translate it.\n\
-             - Use the whole screen as context (a menu, a map, a phone, a mission briefing) for the right words.\n\
+             - Use the whole screen as context (a menu, a map, a phone, a mission briefing, movie scene) for the right words.\n\
              - Keep names of people, places, brands, vehicles and numbers as they are.\n\
              - Menu items, tabs and buttons stay short; sentences read naturally.\n\
              - A block that is not real text (OCR noise, a logo) gets an empty string."
         );
+        if !cfg.active_ai_context.trim().is_empty() {
+            system.push_str("\nTitle context: ");
+            system.push_str(cfg.active_ai_context.trim());
+        }
+        if !cfg.active_glossary.is_empty() {
+            system.push_str("\nOfficial glossary for this title:");
+            for (en, tr) in cfg.active_glossary.iter().take(60) {
+                let (en, tr) = (en.trim(), tr.trim());
+                if !en.is_empty() && !tr.is_empty() {
+                    system.push_str(&format!("\n- {en} => {tr}"));
+                }
+            }
+        }
         let list: Vec<String> = blocks.iter().map(|(n, en)| format!("{n}: {en}")).collect();
         let prompt = format!("Text blocks:\n{}", list.join("\n"));
         let text = if cfg.engine == "openai" {
-            need(&cfg.openai_key, "OpenAI API key")?;
-            let model = cfg.openai_model.trim();
-            let effort = if model.contains("luna") || model.contains("terra") { "none" } else { "low" };
+            let url = openai_chat_url(&cfg.openai_base_url);
+            if !is_local_url(&url) {
+                need(&cfg.openai_key, "OpenAI / API key")?;
+            }
+            let model = if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
             let body = json!({
                 "model": model,
-                "instructions": system,
-                "input": [{ "role": "user", "content": [
-                    { "type": "input_image", "image_url": format!("data:image/jpeg;base64,{jpeg_b64}") },
-                    { "type": "input_text", "text": prompt },
-                ]}],
-                "max_output_tokens": 8000,
-                "reasoning": { "effort": effort },
-                "store": false,
+                "messages": [
+                    { "role": "system", "content": system },
+                    { "role": "user", "content": [
+                        { "type": "image_url", "image_url": { "url": format!("data:image/jpeg;base64,{jpeg_b64}") } },
+                        { "type": "text", "text": prompt },
+                    ]},
+                ],
+                "max_tokens": 4096,
+                "temperature": 0.2,
             });
-            let req = self.http.post("https://api.openai.com/v1/responses").bearer_auth(cfg.openai_key.trim());
+            let mut req = self.http.post(&url);
+            if !cfg.openai_key.trim().is_empty() {
+                req = req.bearer_auth(cfg.openai_key.trim());
+            }
             let v = self.post_json(req.json(&body))?;
             let (pin, pout) = openai_price(model);
-            self.cost_usd += (v["usage"]["input_tokens"].as_f64().unwrap_or(0.0) * pin + v["usage"]["output_tokens"].as_f64().unwrap_or(0.0) * pout) / 1e6;
-            openai_text(&v).unwrap_or_default()
+            let in_tok = v["usage"]["prompt_tokens"].as_f64().or_else(|| v["usage"]["input_tokens"].as_f64()).unwrap_or(0.0);
+            let out_tok = v["usage"]["completion_tokens"].as_f64().or_else(|| v["usage"]["output_tokens"].as_f64()).unwrap_or(0.0);
+            self.cost_usd += (in_tok * pin + out_tok * pout) / 1e6;
+            openai_chat_text(&v).unwrap_or_default()
         } else {
-            need(&cfg.claude_key, "Anthropic API key")?;
-            let model = cfg.claude_model.trim();
-            let mut body = json!({
+            let url = claude_messages_url(&cfg.claude_base_url);
+            if !is_local_url(&url) {
+                need(&cfg.claude_key, "Anthropic API key")?;
+            }
+            let model = if cfg.claude_model.trim().is_empty() { "claude-haiku-4-5" } else { cfg.claude_model.trim() };
+            let body = json!({
                 "model": model,
-                "max_tokens": 8000,
+                "max_tokens": 4096,
+                "temperature": 0.2,
                 "system": system,
                 "messages": [{ "role": "user", "content": [
                     { "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": jpeg_b64 } },
                     { "type": "text", "text": prompt },
                 ]}],
-                "output_config": { "effort": "low" },
             });
-            if model.starts_with("claude-haiku") {
-                body["thinking"] = json!({ "type": "disabled" });
-            }
-            let req = self.http.post("https://api.anthropic.com/v1/messages").header("x-api-key", &cfg.claude_key).header("anthropic-version", "2026-10-21");
+            let req = self
+                .http
+                .post(&url)
+                .header("x-api-key", cfg.claude_key.trim())
+            .header("Authorization", format!("Bearer {}", cfg.claude_key.trim()))
+                .header("anthropic-version", "2023-06-01");
             let v = self.post_json(req.json(&body))?;
             let (pin, pout) = claude_price(model);
             self.cost_usd += (v["usage"]["input_tokens"].as_f64().unwrap_or(0.0) * pin + v["usage"]["output_tokens"].as_f64().unwrap_or(0.0) * pout) / 1e6;
@@ -828,6 +1186,148 @@ impl Translator {
     /// Snapshots with Gemini's image model ("Nano Banana"): the picture goes to Google with an instruction
     /// to put every bit of its text in the target language, keeping everything else as it is, and comes
     /// back redrawn (the Interactions API).
+    /// Ask the configured AI model (Claude or OpenAI-compatible) to build a smart profile for a game,
+    /// movie or series title: returns `(detected_tone, context_summary, Vec<(english_term, target_translation)>)`.
+    pub fn generate_profile_glossary(&mut self, cfg: &Config, title: &str) -> Result<(String, String, Vec<(String, String)>)> {
+        let title = title.trim();
+        if title.is_empty() {
+            bail!("Enter a game, movie, or series name first.");
+        }
+        let lang = crate::langs::get(&cfg.target_lang);
+        let style_desc = if lang.code == "fa" {
+            PERSIAN_STYLES.iter().find(|d| d.0 == cfg.persian_style).unwrap_or(&PERSIAN_STYLES[0]).1.to_string()
+        } else if lang.code == "ar" {
+            DIALECTS.iter().find(|d| d.0 == cfg.dialect).unwrap_or(&DIALECTS[0]).1.to_string()
+        } else {
+            format!("{} ({}), natural and readable", lang.name, lang.native)
+        };
+        let system = format!(
+            "You are a professional video-game and film localization lead preparing a translation bible for \"{title}\" into {name} ({native}).\n\
+             Target style: {style_desc}.\n\
+             Return ONLY a valid JSON object with this exact shape (no markdown, no extra text):\n\
+             {{\"tone\": \"natural\" | \"cinematic\" | \"formal\", \"context\": \"1-2 concise sentences describing the setting, genre, and dialogue tone for live subtitle translation\", \"glossary\": [[\"English term, character name, location, faction, or signature slang\", \"Best natural {name} equivalent\"]]}}\n\
+             Tone selection rule:\n\
+             - \"natural\": modern action/crime/street/comedy/contemporary games & series (e.g. GTA, Cyberpunk, Breaking Bad, The Last of Us, Fallout, Spider-Man).\n\
+             - \"cinematic\": dramatic, western, sci-fi, thriller, or story-driven cinema/games (e.g. Red Dead Redemption 2, God of War, The Witcher, Ghost of Tsushima, Game of Thrones, Peaky Blinders).\n\
+             - \"formal\": medieval/souls-like archaic fantasy, historical epics, strategy, or documentaries (e.g. Elden Ring, Dark Souls, Baldur's Gate 3, Civilization).\n\
+             Rules:\n\
+             - Include 25 to 40 of the most important main characters, key locations, factions, iconic items/mechanics, and recurring slang/catchphrases for \"{title}\".\n\
+             - Use accurate, natural {name} spelling (for Persian: use ی/ک and proper half-space نیم‌فاصله, natural Persian transliteration of character names, never Arabic letters ي/ك).\n\
+             - Keep each glossary translation short and ready for live subtitles.",
+            name = lang.name,
+            native = lang.native,
+        );
+        let prompt = format!("Create the localization context and glossary JSON for: {title}");
+
+        // Pick whichever AI provider is active or configured (Claude or OpenAI-compatible).
+        let use_openai = match cfg.engine.as_str() {
+            "openai" => true,
+            "claude" => false,
+            _ => {
+                if !cfg.openai_key.trim().is_empty() || is_local_url(&openai_chat_url(&cfg.openai_base_url)) {
+                    true
+                } else if !cfg.claude_key.trim().is_empty() || is_local_url(&claude_messages_url(&cfg.claude_base_url)) {
+                    false
+                } else {
+                    bail!("Set up Claude or OpenAI-compatible API key & URL in the Translator tab first.");
+                }
+            }
+        };
+
+        let raw = if use_openai {
+            let url = openai_chat_url(&cfg.openai_base_url);
+            if !is_local_url(&url) {
+                need(&cfg.openai_key, "OpenAI / API key")?;
+            }
+            let model = if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
+            let body = json!({
+                "model": model,
+                "messages": [
+                    { "role": "system", "content": system },
+                    { "role": "user", "content": prompt },
+                ],
+                "max_tokens": 2048,
+                "temperature": 0.3,
+            });
+            let mut req = self.http.post(&url).timeout(Duration::from_secs(45));
+            if !cfg.openai_key.trim().is_empty() {
+                req = req.bearer_auth(cfg.openai_key.trim());
+            }
+            let v = self.post_json(req.json(&body))?;
+            openai_chat_text(&v).unwrap_or_default()
+        } else {
+            let url = claude_messages_url(&cfg.claude_base_url);
+            if !is_local_url(&url) {
+                need(&cfg.claude_key, "Anthropic API key")?;
+            }
+            let model = if cfg.claude_model.trim().is_empty() { "claude-haiku-4-5" } else { cfg.claude_model.trim() };
+            let body = json!({
+                "model": model,
+                "max_tokens": 2048,
+                "temperature": 0.3,
+                "system": system,
+                "messages": [{ "role": "user", "content": prompt }],
+            });
+            let req = self
+                .http
+                .post(&url)
+                .timeout(Duration::from_secs(45))
+                .header("x-api-key", cfg.claude_key.trim())
+            .header("Authorization", format!("Bearer {}", cfg.claude_key.trim()))
+                .header("anthropic-version", "2023-06-01");
+            let v = self.post_json(req.json(&body))?;
+            v["content"]
+                .as_array()
+                .map(|b| b.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect())
+                .unwrap_or_default()
+        };
+
+        let (a, b) = (raw.find('{'), raw.rfind('}'));
+        let Some(obj) = a.zip(b).filter(|(a, b)| a < b).map(|(a, b)| &raw[a..=b]) else {
+            bail!("AI reply did not contain a JSON glossary: {}", raw.chars().take(160).collect::<String>());
+        };
+        let v: Value = serde_json::from_str(obj).context("AI glossary was not valid JSON")?;
+        let mut ctx = v["context"].as_str().unwrap_or("").trim().to_string();
+        if cfg.target_lang == "fa" {
+            ctx = persian_normalize(&ctx);
+        }
+        let mut seen = std::collections::HashSet::new();
+        let mut glossary: Vec<(String, String)> = Vec::new();
+        if let Some(arr) = v["glossary"].as_array() {
+            for item in arr {
+                let pair = if let Some(pair_arr) = item.as_array() {
+                    pair_arr.first().and_then(Value::as_str).zip(pair_arr.get(1).and_then(Value::as_str))
+                } else {
+                    item["en"]
+                        .as_str()
+                        .or_else(|| item["term"].as_str())
+                        .zip(item["tr"].as_str().or_else(|| item["translation"].as_str()).or_else(|| item["fa"].as_str()))
+                };
+                if let Some((en, tr)) = pair {
+                    let en = en.trim().to_string();
+                    let mut tr = tr.trim().to_string();
+                    if cfg.target_lang == "fa" {
+                        tr = persian_normalize(&tr);
+                    }
+                    if !en.is_empty() && !tr.is_empty() && seen.insert(en.to_ascii_lowercase()) {
+                        glossary.push((en, tr));
+                    }
+                }
+            }
+        }
+        if glossary.is_empty() && ctx.is_empty() {
+            bail!("AI returned an empty glossary for \"{title}\".");
+        }
+        let tone = match v["tone"].as_str().unwrap_or("").trim().to_ascii_lowercase().as_str() {
+            "natural" => "natural",
+            "cinematic" => "cinematic",
+            "formal" => "formal",
+            _ => "natural",
+        }
+        .to_string();
+        Ok((tone, ctx, glossary))
+    }
+
     pub fn gemini_image(&self, key: &str, model: &str, lang: &str, jpeg: &[u8], w: u32, h: u32) -> Result<(Vec<u8>, String)> {
         use base64::Engine as _;
         need(key, "Gemini API key")?;
@@ -930,7 +1430,19 @@ impl Translator {
     /// A language model's answer -> segments: "<c1>…</c1>" coloured as the game highlighted them,
     /// "<b1/>" the game's button icon; the line kept as context for the next ones.
     fn llm_reply(&mut self, ar: &str, colors: &HashMap<String, String>, icons: &[String], line: &str) -> Segments {
-        let ar = ar.trim();
+        let mut ar = ar.trim();
+        for pfx in ["FA:", "fa:", "AR:", "ar:", "Persian:", "Translation:"] {
+            if let Some(rest) = ar.strip_prefix(pfx) {
+                ar = rest.trim();
+            }
+        }
+        if !line.starts_with('"') && !line.starts_with('«') {
+            if let Some(inner) = ar.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+                ar = inner.trim();
+            } else if let Some(inner) = ar.strip_prefix('«').and_then(|s| s.strip_suffix('»')) {
+                ar = inner.trim();
+            }
+        }
 
         // Split "<c1>...</c1>" into coloured segments; drop any stray tags.
         let mut segs: Segments = Vec::new();
@@ -957,7 +1469,7 @@ impl Translator {
         let segs = split_icon_tags(segs, icons);
         let plain: String = segs.iter().filter(|s| !is_icon(s)).map(|s| s.0.as_str()).collect();
         self.history.push_back((line.to_string(), plain));
-        while self.history.len() > 3 {
+        while self.history.len() > 5 {
             self.history.pop_front();
         }
         segs
@@ -1337,8 +1849,19 @@ mod term_tests {
                 let row = super::PINNED.iter().find(|p| p.0 == repo).unwrap_or_else(|| panic!("{repo} has no fixed version"));
                 assert!(row.1.len() == 40 && row.1.bytes().all(|b| b.is_ascii_hexdigit()), "{repo}");
                 assert!(row.2.iter().all(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit())), "{repo}");
+                // (the two model files at least; a small tokenizer or config may be pinned by the
+                // commit alone, as the OPUS exports are)
+                assert!((2..=super::MODEL_FILES.len()).contains(&row.2.len()), "{repo}: {} hashes", row.2.len());
             }
         }
+    }
+
+    #[test]
+    fn persian_has_an_offline_model() {
+        // (the reason NLLB is here at all: OPUS-MT has no English-Persian export)
+        let fa = crate::langs::get("fa");
+        let repo = fa.local.expect("Persian needs a free offline model");
+        assert!(repo.to_lowercase().contains("nllb"), "{repo}");
     }
 
     use super::protect_terms as p;
@@ -1414,5 +1937,29 @@ mod openai_tests {
         assert!(!super::made_up("J26 4B7", "طراز J26 4B7"));
         assert!(!super::made_up("Hey! Eyes open!", "انتبهوا! افتحوا أعينكم!"));
         assert!(!super::made_up("You got something you gotta say?", "عندك شيء تريد قوله؟"));
+    }
+
+    #[test]
+    fn custom_api_urls_and_persian_normalization() {
+        assert_eq!(super::claude_messages_url(""), "https://api.anthropic.com/v1/messages");
+        assert_eq!(super::claude_messages_url("https://api.avalai.ir"), "https://api.avalai.ir/v1/messages");
+        assert_eq!(super::claude_messages_url("https://api.avalai.ir/v1/"), "https://api.avalai.ir/v1/messages");
+        assert_eq!(super::claude_messages_url("https://proxy.example.com/v1/messages"), "https://proxy.example.com/v1/messages");
+
+        assert_eq!(super::openai_chat_url(""), "https://api.openai.com/v1/chat/completions");
+        assert_eq!(super::openai_chat_url("https://api.deepseek.com/v1"), "https://api.deepseek.com/v1/chat/completions");
+        assert_eq!(super::openai_chat_url("https://openrouter.ai/api/v1/"), "https://openrouter.ai/api/v1/chat/completions");
+        assert_eq!(super::openai_chat_url("http://localhost:11434/v1"), "http://localhost:11434/v1/chat/completions");
+        assert_eq!(super::openai_chat_url("https://api.groq.com/openai/v1/chat/completions"), "https://api.groq.com/openai/v1/chat/completions");
+
+        assert_eq!(super::persian_normalize("علي و كتاب"), "علی و کتاب");
+        assert_eq!(crate::speaker::cue_in("fa", "sighs").as_deref(), Some("آه می‌کشد"));
+        assert_eq!(crate::speaker::cue_in("fa", "gunshot").as_deref(), Some("صدای شلیک"));
+        assert_eq!(crate::speaker::transliterate_fa("Kingfishers"), "کینگفیشرز");
+        assert_eq!(crate::speaker::transliterate_fa("Peter"), "پیتر");
+        assert_eq!(crate::speaker::transliterate_fa("Charlie"), "چارلی");
+        assert_eq!(crate::ocr::strip_player_noise("28:29 / 1:12:45 Donnie: That's the trailer. >"), "Donnie: That's the trailer.");
+        assert!(super::is_local_url("http://localhost:11434/v1/chat/completions"));
+        assert!(!super::is_local_url("https://api.deepseek.com/v1/chat/completions"));
     }
 }

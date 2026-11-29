@@ -233,6 +233,9 @@ impl Default for Style {
     }
 }
 
+fn image_saturation_default() -> i32 { 100 }
+fn image_auto_default() -> String { "auto".into() }
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -275,12 +278,18 @@ pub struct Config {
     pub libre_url: String,
     pub libre_key: String,
     pub claude_key: String,
+    /// Custom base URL for Anthropic / Claude-compatible APIs (empty = https://api.anthropic.com)
+    pub claude_base_url: String,
     pub claude_model: String,
     /// ChatGPT (OpenAI API)
     pub openai_key: String,
+    /// Custom base URL for OpenAI-compatible APIs (empty = https://api.openai.com/v1)
+    pub openai_base_url: String,
     pub openai_model: String,
     /// Claude only: msa | egyptian | gulf | levantine
     pub dialect: String,
+    /// Persian tone (LLM only): natural | cinematic | formal
+    pub persian_style: String,
     pub interval_ms: u64,
     pub stable_ms: u64,
     pub clear_after_ms: u64,
@@ -329,6 +338,26 @@ pub struct Config {
     /// preferred), and the app's picture is shown up to 3840 wide (else 1920). For players with a
     /// 4K card or a 4K Remote Play window who play on the app's picture; it costs more CPU and GPU.
     pub picture_4k: bool,
+    /// Widest live preview in pixels (0 = follow `picture_4k`: 3840 or 1920). A smaller picture is
+    /// much cheaper to send to the window and draw: 1920 is sharp on a normal screen, 1280 smoother
+    /// on a slower PC. Reading text always uses the full-size frame.
+    #[serde(default)]
+    pub preview_width: u32,
+    /// Picture adjustments of the live preview (applied on the GPU: reading text uses the untouched
+    /// frame). Brightness and contrast are −100..100, saturation 0..200 (100 unchanged), sharpness
+    /// 0..100, matrix/range "auto" or an explicit standard.
+    #[serde(default)]
+    pub image_brightness: i32,
+    #[serde(default)]
+    pub image_contrast: i32,
+    #[serde(default = "image_saturation_default")]
+    pub image_saturation: i32,
+    #[serde(default)]
+    pub image_sharpness: i32,
+    #[serde(default = "image_auto_default")]
+    pub image_matrix: String,
+    #[serde(default = "image_auto_default")]
+    pub image_range: String,
     /// Snapshots (the whole picture translated at once): the service ("" = the live translations'
     /// one; an engine id; "azure-image" = Azure's image translation, with its own endpoint and key).
     pub snap_service: String,
@@ -390,6 +419,12 @@ pub struct Config {
     /// worked out by `normalize`, for the windows and pages that draw; what they send back is ignored.
     #[serde(skip_deserializing)]
     pub fx_view: std::collections::BTreeMap<String, AreaFx>,
+    /// Active profile's AI world/tone context (synced from the active Profile by `normalize`).
+    #[serde(skip)]
+    pub active_ai_context: String,
+    /// Active profile's AI-generated / custom glossary of `(English term, target translation)`.
+    #[serde(skip)]
+    pub active_glossary: Vec<(String, String)>,
 }
 
 /// A game's defaults for a read area's effects (see `Profile::fx`): only what it names.
@@ -535,6 +570,15 @@ pub struct Profile {
     /// where the player chose nothing (`Config::fx`).
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub fx: std::collections::BTreeMap<String, FxDefaults>,
+    /// AI-generated (or user-edited) world/genre/tone summary for this game, movie or series.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ai_context: String,
+    /// AI-detected (or user-chosen) Persian tone for this title: "" | "natural" | "cinematic" | "formal".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub tone: String,
+    /// AI-generated (or user-edited) glossary of key characters, locations and terms: `(English, Target)`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub glossary: Vec<(String, String)>,
 }
 
 /// Reading timing a game can bring (see `Config::timing`).
@@ -589,7 +633,7 @@ impl Default for Profile {
 
 /// The app's own built-in profiles, in the order they are listed (the server can add more games:
 /// `Config::server_games`).
-pub const BUILTINS: [&str; 1] = ["gta6"];
+pub const BUILTINS: [&str; 3] = ["universal", "movies", "gta6"];
 
 /// GTA VI's own text look: white, medium weight (the font sets it: not bold), a soft shadow, no
 /// outline — measured against the game's subtitles on gameplay frames.
@@ -687,7 +731,112 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
             },
         ]
     };
+    let persian_sub_style = || Style {
+        font_family: "Vazirmatn".into(),
+        bold: false,
+        outline_width: 1.4,
+        outline_color: "#000000".into(),
+        shadow: true,
+        bg_opacity: 0.72,
+        ..Style::default()
+    };
+    let universal_areas = || {
+        vec![
+            Area {
+                id: "subtitles".into(),
+                name: "Subtitles (bottom)".into(),
+                centered_only: true,
+                needs_box: false,
+                x: 0.08,
+                y: 0.76,
+                w: 0.84,
+                h: 0.165,
+                placement: "over".into(),
+                out_x: 0.08,
+                out_y: 0.76,
+                out_w: 0.84,
+                out_h: 0.175,
+                out_valign: "bottom".into(),
+                out_halign: "center".into(),
+                text_pos: "bottom-center".into(),
+                background: "".into(),
+                font_family: "Vazirmatn".into(),
+                style: Some(persian_sub_style()),
+                font_scale: 1.08,
+                ..Area::default()
+            },
+            Area {
+                id: "top_text".into(),
+                name: "Top / Objectives".into(),
+                enabled: false,
+                centered_only: false,
+                needs_box: false,
+                x: 0.12,
+                y: 0.02,
+                w: 0.76,
+                h: 0.16,
+                placement: "below".into(),
+                text_pos: "top-center".into(),
+                background: "".into(),
+                font_family: "Vazirmatn".into(),
+                style: Some(persian_sub_style()),
+                font_scale: 1.05,
+                ..Area::default()
+            },
+        ]
+    };
+    let movies_areas = || {
+        vec![Area {
+            id: "subtitles".into(),
+            name: "Movie Subtitles".into(),
+            centered_only: true,
+            needs_box: false,
+            x: 0.05,
+            y: 0.78,
+            w: 0.90,
+            h: 0.15,
+            placement: "over".into(),
+            out_x: 0.05,
+            out_y: 0.78,
+            out_w: 0.90,
+            out_h: 0.16,
+            out_valign: "bottom".into(),
+            out_halign: "center".into(),
+            text_pos: "bottom-center".into(),
+            background: "".into(),
+            font_family: "Vazirmatn".into(),
+            style: Some(Style { bg_opacity: 0.82, ..persian_sub_style() }),
+            font_scale: 1.10,
+            ..Area::default()
+        }]
+    };
     match id {
+        "universal" => Some(Profile {
+            id: "universal".into(),
+            name: "Universal (All Games & Movies)".into(),
+            game: "universal".into(),
+            areas: universal_areas(),
+            style: persian_sub_style(),
+            pages: ProfileOpts { more: Default::default(), title_font: "Vazirmatn".into(), text_font: "Vazirmatn".into() },
+            timing: Timing { interval_ms: 80, stable_ms: 100, clear_after_ms: 250 },
+            fx: Default::default(),
+            ai_context: String::new(),
+            tone: String::new(),
+            glossary: Vec::new(),
+        }),
+        "movies" => Some(Profile {
+            id: "movies".into(),
+            name: "Movies & Series".into(),
+            game: "movies".into(),
+            areas: movies_areas(),
+            style: Style { bg_opacity: 0.82, ..persian_sub_style() },
+            pages: ProfileOpts { more: Default::default(), title_font: "Vazirmatn".into(), text_font: "Vazirmatn".into() },
+            timing: Timing { interval_ms: 90, stable_ms: 100, clear_after_ms: 250 },
+            fx: Default::default(),
+            ai_context: String::new(),
+            tone: String::new(),
+            glossary: Vec::new(),
+        }),
         // A starting guess (subtitles at the bottom, instructions top left): layout updates from the
         // server set GTA VI's real places, and its pages come with its pages script.
         "gta6" => Some(Profile {
@@ -699,6 +848,9 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
             pages: ProfileOpts::default(),
             timing: Timing::default(),
             fx: Default::default(),
+            ai_context: String::new(),
+            tone: String::new(),
+            glossary: Vec::new(),
         }),
         _ => None,
     }
@@ -760,10 +912,13 @@ impl Default for Config {
             libre_url: "http://localhost:5000".into(),
             libre_key: String::new(),
             claude_key: String::new(),
-            claude_model: "claude-haiku-5-5".into(),
+            claude_base_url: String::new(),
+            claude_model: "claude-haiku-4-5".into(),
             openai_key: String::new(),
-            openai_model: "gpt-6-luna".into(),
+            openai_base_url: String::new(),
+            openai_model: "gpt-4o-mini".into(),
             dialect: "msa".into(),
+            persian_style: "natural".into(),
             interval_ms: DEFAULT_TIMING.interval_ms,
             stable_ms: DEFAULT_TIMING.stable_ms,
             clear_after_ms: DEFAULT_TIMING.clear_after_ms,
@@ -774,8 +929,8 @@ impl Default for Config {
             fps_badge: false,
             fps_corner: "top-right".into(),
             theme: "dark".into(),
-            target_lang: "ar".into(),
-            ui_lang: "en".into(),
+            target_lang: "fa".into(),
+            ui_lang: "fa".into(),
             update_check: true,
             lan_page: false,
             lan_port: 8791,
@@ -792,6 +947,13 @@ impl Default for Config {
             capture_fps: DEFAULT_TIMING.capture_fps,
             preview_fps: DEFAULT_TIMING.preview_fps,
             picture_4k: false,
+            preview_width: 0,
+            image_brightness: 0,
+            image_contrast: 0,
+            image_saturation: 100,
+            image_sharpness: 0,
+            image_matrix: "auto".into(),
+            image_range: "auto".into(),
             snap_service: String::new(),
             snap_azure_endpoint: String::new(),
             snap_azure_key: String::new(),
@@ -804,7 +966,7 @@ impl Default for Config {
             snap_style: "blur".into(),
             debug_save_frames: false,
             debug_frame_interval_ms: 1000,
-            profile: "gta6".into(),
+            profile: "universal".into(),
             profile_rev: 0,
             unreadable: false,
             defaults_version: DEFAULTS_VERSION,
@@ -814,12 +976,14 @@ impl Default for Config {
             // 0 here too: a settings file from before profiles has no such field and takes this
             // value, which is what tells `normalize` to move its setup into a profile
             profiles_version: 0,
-            profile_opts: builtin_profile("gta6").expect("built-in").pages,
-            areas: builtin_profile("gta6").expect("built-in").areas,
+            profile_opts: builtin_profile("universal").expect("built-in").pages,
+            areas: builtin_profile("universal").expect("built-in").areas,
             style: Style::default(),
             area_fx: Default::default(),
             fx_defaults: Default::default(),
             fx_view: Default::default(),
+            active_ai_context: String::new(),
+            active_glossary: Vec::new(),
         }
     }
 }
@@ -850,6 +1014,8 @@ fn cover_shown() -> std::collections::BTreeMap<String, Shown> {
     let mut shown = std::collections::BTreeMap::new();
     let mut s = Shown::default();
     s.pages.insert("translation_cover".into(), true);
+    shown.insert("universal".to_string(), s.clone());
+    shown.insert("movies".to_string(), s.clone());
     shown.insert("gta6".to_string(), s);
     shown
 }
@@ -1017,6 +1183,14 @@ impl Config {
     ///    that profile's: a built-in one exactly as it is (it can't be changed), one of the
     ///    player's as they last saved it.
     pub fn normalize(&mut self) {
+        // Image settings from a hand-edited file or an older version stay inside the sliders' ranges.
+        self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 3840) };
+        self.image_brightness = self.image_brightness.clamp(-100, 100);
+        self.image_contrast = self.image_contrast.clamp(-100, 100);
+        self.image_saturation = self.image_saturation.clamp(0, 200);
+        self.image_sharpness = self.image_sharpness.clamp(0, 100);
+        if !["auto", "709", "601"].contains(&self.image_matrix.as_str()) { self.image_matrix = "auto".into(); }
+        if !["auto", "limited", "full"].contains(&self.image_range.as_str()) { self.image_range = "auto".into(); }
         self.source_crop = self.source_crop.and_then(clean_crop);
         self.overlay_crop = self.overlay_crop.and_then(clean_crop);
         for id in BUILTINS {
@@ -1083,6 +1257,11 @@ impl Config {
         self.areas = active.areas;
         self.style = active.style;
         self.profile_opts = active.pages;
+        self.active_ai_context = active.ai_context;
+        self.active_glossary = active.glossary;
+        if matches!(active.tone.as_str(), "natural" | "cinematic" | "formal") {
+            self.persian_style = active.tone;
+        }
         // what the player showed or hid in this profile (a built-in one too)
         if let Some(s) = self.shown.get(&self.profile) {
             for a in self.areas.iter_mut() {
@@ -1207,6 +1386,7 @@ mod profile_tests {
     #[test]
     fn the_games_fade_default_applies_where_the_player_chose_none() {
         let mut c = Config::default();
+        c.profile = "gta6".into();
         c.builtins.iter_mut().find(|p| p.id == "gta6").unwrap().fx.insert("subtitles".into(), FxDefaults { fade_ms: Some(300) });
         c.area_fx.insert("help".into(), AreaFx { fade_ms: Some(100), ..AreaFx::default() });
         c.area_fx.insert("subtitles".into(), AreaFx { accent: Some(true), ..AreaFx::default() });
@@ -1287,6 +1467,7 @@ mod profile_tests {
         assert_eq!((c.interval_ms, c.cover_look()), (200, false));
         // a new install has it all already
         let mut d = Config::default();
+        d.profile = "gta6".into();
         d.normalize();
         assert!(d.cover_look());
         assert_eq!(d.timing(), (16, 80, 100));
@@ -1295,6 +1476,7 @@ mod profile_tests {
     #[test]
     fn areas_and_pages_can_be_hidden_in_a_built_in_profile() {
         let mut c = Config::default();
+        c.profile = "gta6".into();
         c.normalize();
         assert!(c.is_builtin(&c.profile));
         assert!(c.areas.iter().find(|a| a.id == "help").unwrap().enabled);
@@ -1404,6 +1586,7 @@ mod profile_tests {
     #[test]
     fn a_games_timing_unless_the_player_set_their_own() {
         let mut c = Config::default();
+        c.profile = "gta6".into();
         c.normalize();
         let d = Config::default();
         assert_eq!(c.timing(), (d.interval_ms, d.stable_ms, d.clear_after_ms));
@@ -1473,7 +1656,7 @@ mod profile_tests {
     fn a_new_install_starts_on_the_built_in_gta_vi() {
         let mut c = Config::default();
         c.normalize();
-        assert_eq!(c.profile, "gta6");
+        assert_eq!(c.profile, "universal");
         assert!(c.profiles.is_empty(), "no copy is made for a new install");
         // and loading a file saved by it doesn't make one later either
         let mut again: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
@@ -1490,7 +1673,7 @@ mod profile_tests {
             "profile_opts":{"mission_failed":true,"pause_menu":false}}"#).unwrap();
         c.normalize();
         assert_eq!(c.profile, "gta6");
-        assert_eq!(c.builtins.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["gta6"]);
+        assert_eq!(c.builtins.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["universal", "movies", "gta6"]);
         assert_eq!(c.profiles[0].game, "gta6");
         // a file from before profiles
         let mut old: Config = serde_json::from_str(r#"{"profile":"gta5","areas":[{"id":"subtitles","name":"Subtitles","y":0.5}]}"#).unwrap();

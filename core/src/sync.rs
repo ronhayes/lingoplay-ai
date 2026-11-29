@@ -540,6 +540,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("vit-fx-test-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let mut c = Config::default();
+        c.profile = "gta6".into();
         c.normalize();
         let cfg = Arc::new(Mutex::new(c));
         let layout = serde_json::json!({"fx": {"subtitles": {"fade_ms": 120}, "help": {"fade_ms": 99999}, "": {"fade_ms": 5}}});

@@ -274,11 +274,11 @@ pub fn name_in(lang: &str, name: &str, reviewed: Option<String>) -> String {
     }
     let low = name.to_lowercase();
     if let Some((_, ar)) = KNOWN.iter().find(|(en, _)| *en == low) {
-        return ar.to_string();
+        return if lang == "fa" { ar.replace('ي', "ی").replace('ك', "ک") } else { ar.to_string() };
     }
     if lang == "ar" {
         if let Some(ar) = listed_ar(&low) {
-            return ar.to_string();
+            return if lang == "fa" { ar.replace('ي', "ی").replace('ك', "ک") } else { ar.to_string() };
         }
         if let Some(r) = role_ar(name) {
             return r;
@@ -300,7 +300,7 @@ pub fn name_in(lang: &str, name: &str, reviewed: Option<String>) -> String {
                 .iter()
                 .find(|(en, _)| *en == word)
                 .map(|(_, ar)| ar.to_string())
-                .unwrap_or_else(|| word.split('-').map(transliterate).collect::<Vec<_>>().join("-"))
+                .unwrap_or_else(|| word.split('-').map(|p| if lang == "fa" { transliterate_fa(p) } else { transliterate(p) }).collect::<Vec<_>>().join("-"))
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -401,6 +401,104 @@ pub fn transliterate(word: &str) -> String {
     // a medial short "e" written as ي between two consonants reads oddly long; keep it (it helps the
     // reader say the name) but never two ي in a row
     out.replace("يي", "ي")
+}
+
+/// English letters -> Persian letters, by sound ("Kingfishers" -> "کینگفیشرز", "Peter" -> "پیتر", "Charlie" -> "چارلی").
+pub fn transliterate_fa(word: &str) -> String {
+    let w: Vec<char> = word.chars().filter(|c| c.is_ascii_alphabetic()).map(|c| c.to_ascii_lowercase()).collect();
+    let n = w.len();
+    let soft = |i: usize| i < n && matches!(w[i], 'e' | 'i' | 'y');
+    let magic = n >= 4 && w[n - 1] == 'e' && !is_vowel(w[n - 2]) && is_vowel(w[n - 3]) && (n < 4 || !is_vowel(w[n - 4]));
+    let mut out = String::new();
+    let mut i = 0;
+    while i < n {
+        let c = w[i];
+        let next = if i + 1 < n { w[i + 1] } else { ' ' };
+        if i > 0 && c == w[i - 1] && !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u') {
+            i += 1;
+            continue;
+        }
+        let two: String = [c, next].iter().collect();
+        let digraph = match two.as_str() {
+            "sh" => Some("ش"),
+            "ch" => Some("چ"),
+            "zh" => Some("ژ"),
+            "th" => Some("ت"),
+            "ph" => Some("ف"),
+            "kh" => Some("خ"),
+            "gh" => Some("گ"),
+            "ng" => Some("نگ"),
+            "ck" => Some("ک"),
+            "qu" => Some("کو"),
+            "er" if i > 0 => Some("ر"),
+            "oo" | "ou" => Some("و"),
+            "ee" | "ea" | "ie" => Some(if i == 0 { "ای" } else { "ی" }),
+            "ai" | "ay" => Some("ای"),
+            _ => None,
+        };
+        if let Some(d) = digraph {
+            out.push_str(d);
+            i += 2;
+            continue;
+        }
+        let last = i + 1 == n;
+        if magic && i == n - 3 {
+            out.push_str(match c {
+                'i' | 'y' | 'a' => "ای",
+                _ => "و",
+            });
+            i += 1;
+            continue;
+        }
+        let s = match c {
+            'a' => if i == 0 { "آ" } else { "ا" },
+            'e' => {
+                if i == 0 {
+                    "ا"
+                } else if last {
+                    ""
+                } else if i + 2 < n && !is_vowel(w[i + 1]) && is_vowel(w[i + 2]) {
+                    "ی"
+                } else {
+                    ""
+                }
+            }
+            'i' => if i == 0 { "ای" } else { "ی" },
+            'o' => if i == 0 { "او" } else { "و" },
+            'u' => if i == 0 { "او" } else { "و" },
+            'y' => "ی",
+            'b' => "ب",
+            'c' => if soft(i + 1) { "س" } else { "ک" },
+            'd' => "د",
+            'f' => "ف",
+            'g' => if soft(i + 1) { "ج" } else { "گ" },
+            'h' => "ه",
+            'j' => "ج",
+            'k' => "ک",
+            'l' => "ل",
+            'm' => "م",
+            'n' => "ن",
+            'p' => "پ",
+            'q' => "ک",
+            'r' => "ر",
+            's' => {
+                if last && i > 0 && matches!(w[i - 1], 'r' | 'n' | 'm' | 'l' | 'd' | 'g' | 'b' | 'v' | 'e') {
+                    "ز"
+                } else {
+                    "س"
+                }
+            }
+            't' => "ت",
+            'v' => "و",
+            'w' => "و",
+            'x' => "کس",
+            'z' => "ز",
+            _ => "",
+        };
+        out.push_str(s);
+        i += 1;
+    }
+    out.replace("یی", "ی")
 }
 
 /// The name in front of the translated sentence: "دوبس:" in the game's colour, then a space.
@@ -545,13 +643,60 @@ const CUES_AR: &[(&str, &str)] = &[
     ("muffled", "مكتوم"),
 ];
 
-/// A cue in the target language from the built-in list (Arabic), or None (the translator then).
+/// Built-in Persian translations for common movie and game audio cues.
+const CUES_FA: &[(&str, &str)] = &[
+    ("sighs", "آه می‌کشد"),
+    ("sigh", "آه"),
+    ("laughs", "می‌خندد"),
+    ("laughing", "در حال خندیدن"),
+    ("chuckles", "پوزخند می‌زند"),
+    ("giggles", "ریسه می‌رود"),
+    ("scoffs", "پوزخند می‌زند"),
+    ("groans", "ناله می‌کند"),
+    ("grunts", "خرناس می‌کشد"),
+    ("gasps", "نفسش بند می‌آید"),
+    ("pants", "نفس‌نفس می‌زند"),
+    ("panting", "نفس‌نفس زدن"),
+    ("coughs", "سرفه می‌کند"),
+    ("sneezes", "عطسه می‌کند"),
+    ("whispers", "زمزمه می‌کند"),
+    ("whispering", "با زمزمه"),
+    ("shouts", "فریاد می‌زند"),
+    ("yells", "داد می‌زند"),
+    ("screams", "جیغ می‌زند"),
+    ("crying", "در حال گریه"),
+    ("sobs", "هق‌هق می‌کند"),
+    ("gunshot", "صدای شلیک"),
+    ("gunshots", "صدای تیراندازی"),
+    ("explosion", "انفجار"),
+    ("siren", "آژیر"),
+    ("sirens", "صدای آژیر"),
+    ("music", "موسیقی"),
+    ("music playing", "پخش موسیقی"),
+    ("phone rings", "زنگ تلفن"),
+    ("phone ringing", "زنگ خوردن تلفن"),
+    ("door opens", "در باز می‌شود"),
+    ("door closes", "در بسته می‌شود"),
+    ("footsteps", "صدای پا"),
+    ("applause", "تشویق"),
+    ("cheering", "هورا کشیدن"),
+    ("indistinct chatter", "همهمه نامفهوم"),
+    ("indistinct", "نامفهوم"),
+    ("slap", "سیلی"),
+    ("thud", "صدای برخورد"),
+    ("crash", "تصادف"),
+    ("muffled", "خفه"),
+];
+
+/// A cue in the target language from the built-in list (Arabic or Persian), or None (the translator then).
 pub fn cue_in(lang: &str, cue: &str) -> Option<String> {
-    if lang != "ar" {
-        return None;
-    }
+    let list = match lang {
+        "ar" => CUES_AR,
+        "fa" => CUES_FA,
+        _ => return None,
+    };
     let low = cue.trim().trim_end_matches(|c: char| matches!(c, '.' | ',' | '!' | '?')).to_lowercase();
-    CUES_AR.iter().find(|(en, _)| *en == low).map(|(_, ar)| ar.to_string())
+    list.iter().find(|(en, _)| *en == low).map(|(_, tr)| tr.to_string())
 }
 
 /// One cue as drawn: in brackets, in the cue colour.

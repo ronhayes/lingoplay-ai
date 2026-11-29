@@ -59,7 +59,7 @@ fn a_line_read_reaches_the_app_and_the_tv_page() {
     let _ = std::fs::remove_dir_all(&dir);
     let heard = Arc::new(Heard::default());
     let engine = Engine::new(dir.join("data").display().to_string(), dir.join("db").display().to_string(), Arc::new(Fake), heard.clone()).unwrap();
-    assert_eq!(engine.game(), "gta6");
+    assert_eq!(engine.game(), "universal");
     assert!(engine.games().iter().any(|g| g.id == "gta6"), "{:?}", engine.games());
     assert!(engine.prepare("nope".into(), "ar".into()).is_err());
     let areas = engine.read_areas();

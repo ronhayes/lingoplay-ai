@@ -101,7 +101,8 @@ fn format_score(w: u32, h: u32, fps: f64, compressed: bool, big: bool) -> i64 {
     let area = (w as i64) * (h as i64);
     let most: i64 = if big { 3840 * 2160 } else { 1920 * 1080 };
     let size_score = if area <= most { area } else { most - (area - most) / 4 };
-    size_score * 1000 + (fps.min(60.0) * 10.0) as i64 + if compressed { 0 } else { 5 }
+    let smooth_bonus: i64 = if fps >= 50.0 { 10_000_000 } else if fps >= 24.0 { 5_000_000 } else { 0 };
+    smooth_bonus * 1000 + size_score * 1000 + (fps.min(144.0) * 100.0) as i64 + if compressed { 0 } else { 5 }
 }
 
 /// Open the device: YUY2 frames as the card sends them, or else RGB32. Prefers 1920×1080 (plenty for
@@ -115,7 +116,15 @@ fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32,
         .map(|(_, a)| a)
         .ok_or_else(|| anyhow!("capture device \"{name}\" not found (unplugged?)"))?;
     unsafe {
-        let source: IMFMediaSource = act.ActivateObject().context("could not open the device (in use by another app?)")?;
+        // Media Foundation can enumerate a camera even when Windows' camera privacy switch is off;
+        // only opening it fails (0x80070005). Say what to do instead of blaming other apps.
+        let source: IMFMediaSource = act.ActivateObject().map_err(|e| {
+            if e.code().0 as u32 == 0x80070005 {
+                anyhow!("Windows camera access is turned off — enable it in Settings → Privacy & security → Camera (also allow desktop apps), then restart LingoPlay AI (0x80070005)")
+            } else {
+                anyhow!("could not open the device: {e}")
+            }
+        })?;
         let mut attrs: Option<IMFAttributes> = None;
         MFCreateAttributes(&mut attrs, 3)?;
         let attrs = attrs.context("no attributes")?;
@@ -129,7 +138,7 @@ fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32,
         for i in 0.. {
             let Ok(t) = reader.GetNativeMediaType(STREAM, i) else { break };
             let (w, h) = size_of(&t);
-            let fps = fps_of(&t).min(60.0);
+            let fps = fps_of(&t).min(144.0);
             let compressed = t.GetGUID(&MF_MT_SUBTYPE).is_ok_and(|g| g == MFVideoFormat_MJPG);
             let score = format_score(w, h, fps, compressed, big);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
@@ -150,10 +159,32 @@ fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32,
         if cur.GetGUID(&MF_MT_SUBTYPE).is_ok_and(|g| g == MFVideoFormat_YUY2) && w > 0 && h > 0 && w % 2 == 0 {
             return Ok((reader, w, h, Out::Yuy2(yuv_color(&cur, h))));
         }
+        let native_rate = cur.GetUINT64(&MF_MT_FRAME_RATE).ok();
+        // Prefer YUY2 output via Media Foundation (handles NV12/MJPG/I420 with zero CPU bgrx->yuy2 conversion
+        // and preserves the card's native high frame rate like 60/120fps); fall back to RGB32 if unsupported.
+        if w > 0 && h > 0 && w % 2 == 0 {
+            let yuy2 = MFCreateMediaType()?;
+            yuy2.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
+            yuy2.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_YUY2)?;
+            yuy2.SetUINT64(&MF_MT_FRAME_SIZE, ((w as u64) << 32) | h as u64)?;
+            if let Some(rate) = native_rate {
+                let _ = yuy2.SetUINT64(&MF_MT_FRAME_RATE, rate);
+            }
+            if reader.SetCurrentMediaType(STREAM, None, &yuy2).is_ok() {
+                let cur = reader.GetCurrentMediaType(STREAM)?;
+                let (cw, ch) = size_of(&cur);
+                if cw > 0 && ch > 0 && cw % 2 == 0 {
+                    return Ok((reader, cw, ch, Out::Yuy2(yuv_color(&cur, ch))));
+                }
+            }
+        }
         let out = MFCreateMediaType()?;
         out.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
         out.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
         out.SetUINT64(&MF_MT_FRAME_SIZE, ((w as u64) << 32) | h as u64)?;
+        if let Some(rate) = native_rate {
+            let _ = out.SetUINT64(&MF_MT_FRAME_RATE, rate);
+        }
         reader.SetCurrentMediaType(STREAM, None, &out).context("the device's picture can't be converted to RGB")?;
         let cur = reader.GetCurrentMediaType(STREAM)?;
         let (w, h) = size_of(&cur);
@@ -327,10 +358,19 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         shared.put_full(w, h, crate::capture::yuy2_to_rgba(&px, w, h, color));
                     }
                     if preview {
+                        // A card at 4K sends 16 MB per frame: show it at the chosen preview width so
+                        // the window can keep up (text still reads the untouched full frame).
+                        let factor = w.div_ceil(crate::capture::preview_w()).max(1);
+                        let (pw, ph, pdata) = if factor > 1 {
+                            let (d, ow, oh) = crate::capture::shrink_yuy2(&px, w, h, factor);
+                            (ow, oh, d)
+                        } else {
+                            (w, h, px)
+                        };
                         // A game running slower than the console's 60 Hz output (30 fps) arrives as
                         // each frame twice: an exact copy of the last one sent isn't sent again (the
                         // window has it already). The next frame is looked at right away.
-                        let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == w && f.h == h && f.data == px);
+                        let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == pw && f.h == ph && f.data == pdata);
                         if copy {
                             if debug {
                                 st.copy();
@@ -338,7 +378,7 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         } else {
                             // the card's frame as it is: the window converts it on the GPU
                             last_preview = Instant::now();
-                            shared.put_preview_yuv(crate::capture::YuvFrame { w, h, color, data: px });
+                            shared.put_preview_yuv(crate::capture::YuvFrame { w: pw, h: ph, color, data: pdata });
                         }
                     }
                 }
@@ -348,7 +388,14 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         // (a card that sends MJPEG, decoded by Windows) as YUY2 for the window's GPU, full
                         // size: no JPEG on the way. An exact copy of the last frame isn't sent again.
                         let yuy2 = crate::capture::bgrx_to_yuy2(&px, w, h);
-                        let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == w && f.h == h && f.data == yuy2);
+                        let factor = w.div_ceil(crate::capture::preview_w()).max(1);
+                        let (pw, ph, pdata) = if factor > 1 {
+                            let (d, ow, oh) = crate::capture::shrink_yuy2(&yuy2, w, h, factor);
+                            (ow, oh, d)
+                        } else {
+                            (w, h, yuy2)
+                        };
+                        let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == pw && f.h == ph && f.data == pdata);
                         if copy {
                             if debug {
                                 st.copy();
@@ -356,7 +403,7 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         } else {
                             last_preview = Instant::now();
                             let color = crate::capture::YuvColor { bt709: true, full_range: false };
-                            shared.put_preview_yuv(crate::capture::YuvFrame { w, h, color, data: yuy2 });
+                            shared.put_preview_yuv(crate::capture::YuvFrame { w: pw, h: ph, color, data: pdata });
                         }
                     } else if preview {
                         last_preview = Instant::now();

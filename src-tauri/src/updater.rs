@@ -18,7 +18,9 @@ use tauri::{AppHandle, Emitter};
 use crate::config::Config;
 
 /// Where releases are published.
-const RELEASES: &str = "https://api.github.com/repos/vi-translator/vi-translator-desktop/releases/latest";
+/// Where releases are published (set to your own GitHub repo when ready, e.g. "https://api.github.com/repos/OWNER/REPO/releases/latest").
+/// Left empty so upstream VI Translator releases never overwrite this custom Persian build.
+const RELEASES: &str = "";
 /// Ed25519 public key that release files are signed with, and the check (in the core: page
 /// scripts are signed with the same key).
 pub(crate) use vi_translator_core::sign::{PUBLIC_KEY, verify};
@@ -28,7 +30,7 @@ const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
 pub fn asset_name() -> String {
     let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
     let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" };
-    format!("vi-translator-{os}-{arch}{}", if cfg!(windows) { ".exe" } else { "" })
+    format!("lingoplay-ai-{os}-{arch}{}", if cfg!(windows) { ".exe" } else { "" })
 }
 
 /// "1.2.3" or "v1.2.3" -> (1, 2, 3)
@@ -86,7 +88,7 @@ pub fn signed_text(asset: &str, version: &str, data: &[u8]) -> String {
 
 fn http() -> reqwest::blocking::Client {
     reqwest::blocking::Client::builder()
-        .user_agent(concat!("vi-translator/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("lingoplay-ai/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(300))
         .build()
         .expect("http client")
@@ -94,6 +96,9 @@ fn http() -> reqwest::blocking::Client {
 
 /// The latest release, if newer than this build.
 pub fn check() -> Result<Option<Update>> {
+    if RELEASES.is_empty() {
+        return Ok(None);
+    }
     let r = http().get(RELEASES).header("Accept", "application/vnd.github+json").timeout(Duration::from_secs(20)).send()?;
     if r.status().as_u16() == 404 {
         return Ok(None); // nothing released yet

@@ -455,8 +455,30 @@ pub fn centered_words(words: &[Word], crop_x: f64, frame_w: f64) -> Vec<Word> {
 }
 
 /// Join words and drop OCR noise (almost no letters).
+/// True for video-player timestamps like "28:29" or "1:04:15" that YouTube/VLC show at the bottom edge.
+fn is_player_timestamp(tok: &str) -> bool {
+    let t = tok.trim_matches(|c: char| matches!(c, '/' | '|' | '[' | ']' | '(' | ')' | ','));
+    let parts: Vec<&str> = t.split(':').collect();
+    matches!(parts.len(), 2 | 3)
+        && parts.iter().all(|p| !p.is_empty() && p.len() <= 2 && p.chars().all(|c| c.is_ascii_digit()))
+        && parts.last().is_some_and(|s| s.len() == 2)
+}
+
+/// Remove standalone video-player UI noise (timestamps like "28:29 / 1:12:00", stray "/" or ">" arrows).
+pub fn strip_player_noise(text: &str) -> String {
+    let toks: Vec<&str> = text.split_whitespace().collect();
+    let mut out: Vec<&str> = Vec::with_capacity(toks.len());
+    for tok in toks {
+        if is_player_timestamp(tok) || matches!(tok, "/" | ">" | "<" | "|" | "•" | "·") {
+            continue;
+        }
+        out.push(tok);
+    }
+    out.join(" ")
+}
+
 pub fn clean(words: &[Word]) -> String {
-    let text = words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
+    let text = strip_player_noise(&words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" "));
     let text = text.split_whitespace().map(split_glued).collect::<Vec<_>>().join(" ");
     let letters = text.chars().filter(|c| c.is_alphabetic()).count();
     let total = text.chars().count().max(1);

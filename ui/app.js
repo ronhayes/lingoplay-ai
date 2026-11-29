@@ -29,7 +29,10 @@ function save(redraw = true) {
       $("saved").textContent = t("Save failed");
       log({ error: String(e) });
     }
-  }, 350);
+  }, 150);
+// Flush any pending edit when the window is closing, so the last change isn't lost.
+window.addEventListener("pagehide", () => { try { invoke("save_config", { config: cfg }); } catch {} });
+window.addEventListener("beforeunload", () => { try { invoke("save_config", { config: cfg }); } catch {} });
 }
 
 // ------------------------------------------------------------------------------------- tabs
@@ -338,9 +341,9 @@ async function loadWindows() {
   // remote play in a window of the app (its window's title is the source)
   ps5Value = ps5;
   if (xbox || ps5) {
-    const g = group(t("Remote Play in VI Translator"));
-    if (ps5) add(g, `🎮 ${t("PS5 (in VI Translator)")}`, ps5);
-    if (xbox) add(g, `🎮 ${t("Xbox (in VI Translator)")}`, xbox);
+    const g = group(t("Remote Play in LingoPlay AI"));
+    if (ps5) add(g, `🎮 ${t("PS5 (in LingoPlay AI)")}`, ps5);
+    if (xbox) add(g, `🎮 ${t("Xbox (in LingoPlay AI)")}`, xbox);
   }
   if (devices.length) {
     const g = group(t("Capture cards and cameras"));
@@ -383,6 +386,9 @@ let xboxTitle = null;
 const renderXbox = (v = cfg.window_title) => { $("xbox-row").hidden = !xboxTitle || v !== xboxTitle; };
 const openXbox = () => invoke("open_xbox").catch((e) => { $("source-status").textContent = String(e); });
 $("xbox-open").addEventListener("click", openXbox);
+// A camera blocked by Windows' privacy switch: offer the exact settings page.
+$("camera-settings").addEventListener("click", () =>
+  invoke("open_camera_settings").catch((e) => log({ error: String(e) })));
 $("window_title").addEventListener("change", (e) => {
   if (xboxTitle && e.target.value === xboxTitle) openXbox();
   renderXbox(e.target.value);
@@ -670,7 +676,7 @@ $("obs-url-copy").addEventListener("click", async () => {
 });
 // ------------------------------------------------------------------------------------- updates
 
-// (VI Translator.app, the macOS .dmg's, is updated with the new .dmg: the button opens its page)
+// (LingoPlay AI.app, the macOS .dmg's, is updated with the new .dmg: the button opens its page)
 let updateIsDmg = false;
 function showUpdate(u) {
   if (!u) return;
@@ -685,7 +691,7 @@ $("update-now").addEventListener("click", async () => {
   $("update-now").disabled = true;
   $("update-text").textContent = updateIsDmg ? "" : t("Downloading the update…");
   try {
-    await invoke("install_update"); // the app restarts into the new version (the .dmg's page opens for VI Translator.app)
+    await invoke("install_update"); // the app restarts into the new version (the .dmg's page opens for LingoPlay AI.app)
     if (updateIsDmg) {
       $("update-text").textContent = t("The download page is open: install the new version from its .dmg.");
       $("update-now").disabled = false;
@@ -727,7 +733,7 @@ $("lan-on").addEventListener("change", (e) => { cfg.lan_page = e.target.checked;
 $("lan-control").addEventListener("change", (e) => { cfg.lan_control = e.target.checked; save(false); });
 setInterval(() => { if (cfg && !$("tab-show").classList.contains("hidden")) updateLan(); if (cfg) updateTvs(); }, 3000);
 
-// TVs (the VI Translator app on the TV): find the ones waiting on the home network, connect one with the
+// TVs (the LingoPlay AI app on the TV): find the ones waiting on the home network, connect one with the
 // code it shows, remove a connected one.
 async function updateTvs() {
   const box = $("tv-connected");
@@ -789,7 +795,7 @@ $("tv-find").addEventListener("click", async () => {
       await new Promise((r) => setTimeout(r, 3000));
     }
     if (run === tvLook && !box.querySelector(".tv-row")) {
-      box.innerHTML = `<div class="hint tv-none">${AS.esc(t("No TV is waiting. Open VI Translator on the TV, on the same network as this PC."))}</div>`;
+      box.innerHTML = `<div class="hint tv-none">${AS.esc(t("No TV is waiting. Open LingoPlay AI on the TV, on the same network as this PC."))}</div>`;
     }
   } catch (e) { box.textContent = String(e); }
   finally { if (run === tvLook) btn.disabled = false; }
@@ -809,7 +815,7 @@ async function connectTv(row) {
     const why = {
       wrong_code: () => t("Wrong code. Check the code on the TV."),
       too_many: () => t("Too many tries: the TV shows a new code."),
-      no_answer: () => t("The TV didn't answer. Is VI Translator still open on it?"),
+      no_answer: () => t("The TV didn't answer. Is LingoPlay AI still open on it?"),
       not_sharing: () => t("Sharing on the home network couldn't start."),
     }[String(err)];
     msg.className = "tv-msg err";
@@ -847,7 +853,7 @@ $("window_title").addEventListener("change", (e) => {
 
 const isWindowSource = (v) => !!v && !v.startsWith("device:") && !v.startsWith("obs:") && !v.startsWith("ps5:");
 // "Screen 1 — DELL U2720Q (2560 × 1440)"
-const screenLabel = (s) => `${t("Screen {n}", { n: s.number })}${s.name ? ` — ${s.name}` : ""} (${s.w} × ${s.h})`;
+const screenLabel = (s) => `${t("Screen {n}", { n: s.number })}${s.name ? ` — ${s.name}` : ""} (\u2066${s.w} × ${s.h}\u2069)`;
 // a source or overlay value as people read it (a screen's id means nothing to them)
 const sourceName = (v, screens) => {
   if (!v?.startsWith("screen:")) return v;
@@ -1072,8 +1078,19 @@ const ENGINES = [
   { id: "azure", name: "Microsoft Azure Translator", badge: "Free tier", d: "Good quality. The free tier includes 2 million characters a month." },
   { id: "google", name: "Google Cloud Translation", badge: "Free tier", d: "Good quality. Around 500,000 free characters a month." },
   { id: "libre", name: "LibreTranslate", badge: "Free / self-hosted", d: "Open source. Use your own server or a hosted one." },
-  { id: "claude", name: "Claude (Anthropic)", badge: "≈ $1 per game", d: "Best with slang, jokes and context. Can use a dialect. Paid per use." },
-  { id: "openai", name: "ChatGPT (OpenAI)", badge: "≈ $1 per game", d: "Natural translations with context, like Claude. Can use a dialect. Paid per use." },
+  { id: "claude", name: "Claude (Anthropic / Custom URL)", badge: "API Key + URL", d: "Best Persian translation quality with slang, idioms and context. Works with official Anthropic API or any Claude-compatible relay/site." },
+  { id: "openai", name: "OpenAI / Compatible (DeepSeek, OpenRouter, Groq, Ollama)", badge: "API Key + URL", d: "Works with ChatGPT, DeepSeek, OpenRouter, Groq, AvalAI, GapGPT, or local Ollama. Enter your Base URL, API key and Model name." },
+];
+const PERSIAN_STYLES_UI = [
+  ["natural", "محاوره‌ای و روان (مناسب بازی و فیلم)"],
+  ["cinematic", "سینمایی و استاندارد (مناسب فیلم و سریال)"],
+  ["formal", "رسمی و دقیق (مناسب منو و آموزش)"],
+];
+const ARABIC_DIALECTS_UI = [
+  ["msa", "Modern Standard (الفصحى)"],
+  ["egyptian", "Egyptian (مصري)"],
+  ["gulf", "Gulf (خليجي)"],
+  ["levantine", "Levantine (شامي)"],
 ];
 const ENGINE_FIELDS = {
   local: [],
@@ -1082,14 +1099,33 @@ const ENGINE_FIELDS = {
   google: [["google_key", "Google Cloud API key", "password"]],
   libre: [["libre_url", "Server URL", "text"], ["libre_key", "API key (if the server needs one)", "password"]],
   claude: [
+    ["claude_base_url", "API Base URL (optional)", "text", "Leave empty for official Anthropic (https://api.anthropic.com), or enter your provider URL"],
     ["claude_key", "Anthropic API key", "password"],
-    ["claude_model", "Model", "select", null, [["claude-haiku-5-5", "Claude Haiku 5.5 — cheapest, fast"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 — better"], ["claude-opus-5-5", "Claude Opus 5.5 — best, ~40× Haiku's price"]]],
-    ["dialect", "Arabic variety", "select", null, [["msa", "Modern Standard (الفصحى)"], ["egyptian", "Egyptian (مصري)"], ["gulf", "Gulf (خليجي)"], ["levantine", "Levantine (شامي)"]]],
+    ["claude_model", "Model name", "combo", "Pick a model or type any custom model ID from your provider", [
+      ["claude-haiku-4-5", "Claude Haiku 4.5 — fast & affordable"],
+      ["claude-sonnet-4-5", "Claude Sonnet 4.5 — high accuracy"],
+      ["claude-sonnet-4-6", "Claude Sonnet 4.6 — latest Sonnet"],
+      ["claude-opus-4-6", "Claude Opus 4.6 — maximum quality"],
+      ["claude-3-5-haiku-latest", "Claude 3.5 Haiku"],
+      ["claude-3-5-sonnet-latest", "Claude 3.5 Sonnet"],
+    ]],
+    ["persian_style", "لحن ترجمه فارسی (Persian tone)", "select", null, PERSIAN_STYLES_UI],
+    ["dialect", "Arabic variety", "select", null, ARABIC_DIALECTS_UI],
   ],
   openai: [
-    ["openai_key", "OpenAI API key", "password"],
-    ["openai_model", "Model", "select", null, [["gpt-6-luna", "GPT-6 Luna — cheapest, fast"], ["gpt-6.1-terra", "GPT-6.1 Terra — better"], ["gpt-6.2-sol", "GPT-6.2 Sol — best, ~20× Luna's price"]]],
-    ["dialect", "Arabic variety", "select", null, [["msa", "Modern Standard (الفصحى)"], ["egyptian", "Egyptian (مصري)"], ["gulf", "Gulf (خليجي)"], ["levantine", "Levantine (شامي)"]]],
+    ["openai_base_url", "API Base URL (optional)", "text", "Empty = OpenAI. Examples: https://api.deepseek.com/v1 | https://openrouter.ai/api/v1 | https://api.groq.com/openai/v1 | http://localhost:11434/v1"],
+    ["openai_key", "API key", "password", "Not required for local servers like Ollama (localhost)"],
+    ["openai_model", "Model name", "combo", "Pick a preset or type any exact model name offered by your site", [
+      ["gpt-4o-mini", "GPT-4o mini — fast & cheap"],
+      ["gpt-4.1-mini", "GPT-4.1 mini — great accuracy"],
+      ["deepseek-chat", "DeepSeek Chat (V3) — excellent Persian & very cheap"],
+      ["gemini-2.5-flash", "Gemini 2.5 Flash (via OpenRouter / relay)"],
+      ["claude-sonnet-4-5", "Claude Sonnet 4.5 (via OpenRouter / relay)"],
+      ["llama-3.3-70b-versatile", "Llama 3.3 70B (Groq ultra-fast)"],
+      ["qwen2.5:7b", "Qwen 2.5 7B (Local Ollama)"],
+    ]],
+    ["persian_style", "لحن ترجمه فارسی (Persian tone)", "select", null, PERSIAN_STYLES_UI],
+    ["dialect", "Arabic variety", "select", null, ARABIC_DIALECTS_UI],
   ],
 };
 
@@ -1107,15 +1143,18 @@ function renderLang() {
       renderEngines();
       renderAreas();
       renderProfile();
+  window._syncQuickBar?.();
       renderPages();
       save();
     });
   }
-  sel.value = cfg.target_lang || "ar";
+  sel.value = cfg.target_lang || "fa";
   const l = LANGS.find((x) => x.code === sel.value);
+  // (the free model downloads once, on first use: NLLB-200 covers 200 languages, so it is big)
+  const freeMb = l && l.local ? (/nllb/i.test(l.local) ? 900 : 110) : 0;
   $("lang-note").textContent = !l ? "" : l.local && hasOffline
-    ? t("All translation services work with {name}, including the free offline one.", { name: l.name })
-    : t("{name} has no free offline model: choose DeepL, Azure, Google, LibreTranslate or Claude.", { name: l.name });
+    ? t("All translation services work with {name}, including the free offline one (a one-time ~{mb} MB download).", { name: l.name, mb: freeMb })
+    : t("{name} has no free offline model: choose DeepL, Azure, Google, LibreTranslate, Claude or OpenAI-compatible API.", { name: l.name });
 }
 
 function renderEngines() {
@@ -1137,8 +1176,13 @@ function renderEngines() {
   box.innerHTML = "";
   const form = document.createElement("div");
   form.className = "form";
-  // (the Arabic variety only applies to Arabic)
-  for (const [key, label, type, help, options] of (ENGINE_FIELDS[cfg.engine] || []).filter((f) => f[0] !== "dialect" || (cfg.target_lang || "ar") === "ar")) {
+  const curLang = cfg.target_lang || "fa";
+  const visibleFields = (ENGINE_FIELDS[cfg.engine] || []).filter((f) => {
+    if (f[0] === "dialect") return curLang === "ar";
+    if (f[0] === "persian_style") return curLang === "fa";
+    return true;
+  });
+  for (const [key, label, type, help, options] of visibleFields) {
     const f = document.createElement("div");
     f.className = "field";
     f.innerHTML = `<label>${t(label)}</label>`;
@@ -1146,6 +1190,21 @@ function renderEngines() {
     if (type === "select") {
       input = document.createElement("select");
       for (const [v, txt] of options) input.add(new Option(t(txt), v));
+    } else if (type === "combo") {
+      const listId = `dl-${key}`;
+      input = document.createElement("input");
+      input.type = "text";
+      input.spellcheck = false;
+      input.setAttribute("list", listId);
+      const dl = document.createElement("datalist");
+      dl.id = listId;
+      for (const [v, txt] of options) {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.label = txt;
+        dl.appendChild(opt);
+      }
+      f.appendChild(dl);
     } else {
       input = document.createElement("input");
       input.type = type;
@@ -1158,6 +1217,34 @@ function renderEngines() {
     form.appendChild(f);
   }
   box.appendChild(form);
+  const testBox = document.createElement("div");
+  testBox.className = "test-tr-box";
+  testBox.innerHTML = `
+    <div class="test-tr-row">
+      <input type="text" id="test-tr-in" dir="ltr" value="Hey, back off, man!" placeholder="English test line..." />
+      <button type="button" class="btn" id="test-tr-btn">${t("Test translation")}</button>
+    </div>
+    <div id="test-tr-out" class="test-tr-out muted small"></div>`;
+  testBox.querySelector("#test-tr-btn").addEventListener("click", async () => {
+    const out = testBox.querySelector("#test-tr-out");
+    const btn = testBox.querySelector("#test-tr-btn");
+    const sample = testBox.querySelector("#test-tr-in").value;
+    btn.disabled = true;
+    out.className = "test-tr-out muted small";
+    out.textContent = t("Translating…");
+    try {
+      await invoke("save_config", { config: cfg });
+      const res = await invoke("test_translate", { text: sample });
+      out.className = "test-tr-out ok";
+      out.innerHTML = `<span dir="${AS.dir()}">${AS.esc(res.translation)}</span> <span class="badge">${res.ms} ms</span>`;
+    } catch (e) {
+      out.className = "test-tr-out err";
+      out.textContent = String(e);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  box.appendChild(testBox);
 }
 
 // ------------------------------------------------------------------------------------- areas
@@ -1368,6 +1455,7 @@ const BUNDLED_FONTS = [
   { name: "Lalezar", note: "heavy display, great for game titles" },
   { name: "Changa", note: "bold geometric" },
   { name: "Cairo", note: "clean, many weights" },
+  { name: "Vazirmatn", note: "best for Persian (فارسی)" },
   { name: "Tajawal", note: "clean text" },
   { name: "Noto Sans Arabic Medium", note: "like GTA VI's subtitles" },
 ];
@@ -1503,6 +1591,64 @@ function renderPreviewForm() {
   corner.value = $("fps").dataset.corner; // the corner actually used (an unknown value falls back to top right)
 }
 
+// The picture itself. Every control here is applied to the next frame as it is drawn, so nothing
+// needs a restart; reading text keeps using the original full-size frame.
+function renderImageForm() {
+  const form = $("image-form");
+  if (!form) return;
+  form.innerHTML = "";
+  const quality = document.createElement("div");
+  quality.className = "field";
+  const widths = [[0, "Auto (follow the 4K picture switch)"], [3840, "Native 4K — sharpest, heaviest"], [1920, "1080p — sharp on a normal screen"], [1280, "720p — smoothest"], [960, "540p — slowest PC"]];
+  quality.innerHTML = `<label for="preview_width">${t("Preview quality")}</label>
+    <select id="preview_width">${widths.map(([v, label]) => `<option value="${v}" ${(cfg.preview_width ?? 0) === v ? "selected" : ""}>${t(label)}</option>`).join("")}</select>
+    <div class="muted small" style="margin:4px 0 0">${t("A smaller picture is sent to the window faster, so the game looks smoother. Text is still read at full size, so translation is unchanged. Needs a moment to take effect on a capture card.")}</div>`;
+  quality.querySelector("select").addEventListener("change", (e) => { cfg.preview_width = Number(e.target.value); save(false); });
+  form.appendChild(quality);
+
+  const sliders = [
+    ["image_brightness", "Brightness", -100, 100, 1, 0, "Darkens or brightens the picture."],
+    ["image_contrast", "Contrast", -100, 100, 1, 0, "Deepens darks and brightens lights."],
+    ["image_saturation", "Saturation", 0, 200, 5, 100, "100 is the original; 0 is black and white."],
+    ["image_sharpness", "Sharpness", 0, 100, 5, 0, "Makes edges clearer. A high value adds halos and costs GPU time."],
+  ];
+  for (const [key, label, min, max, step, fallback, help] of sliders) {
+    const v = cfg[key] ?? fallback;
+    const f = document.createElement("div");
+    f.className = "field";
+    f.innerHTML = `<label>${t(label)}</label><div class="inline"><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" /><span class="val">${v}</span></div><div class="muted small" style="margin:4px 0 0">${t(help)}</div>`;
+    f.querySelector("input").addEventListener("input", (e) => {
+      cfg[key] = Number(e.target.value);
+      f.querySelector(".val").textContent = e.target.value;
+      save(false);
+    });
+    form.appendChild(f);
+  }
+
+  const choices = [
+    ["image_matrix", "Color standard", [["auto", "Auto (from the source)"], ["709", "BT.709 (HD, consoles)"], ["601", "BT.601 (older/SD)"]], "Wrong colours or a green/pink tint? Fix the standard here."],
+    ["image_range", "Color range", [["auto", "Auto (from the source)"], ["limited", "Limited (video 16–235)"], ["full", "Full (PC 0–255)"]], "A grey, washed-out picture usually means this should be Full."],
+  ];
+  for (const [key, label, options, help] of choices) {
+    const f = document.createElement("div");
+    f.className = "field";
+    const current = cfg[key] || "auto";
+    f.innerHTML = `<label for="${key}">${t(label)}</label><select id="${key}">${options.map(([v, text]) => `<option value="${v}" ${current === v ? "selected" : ""}>${t(text)}</option>`).join("")}</select><div class="muted small" style="margin:4px 0 0">${t(help)}</div>`;
+    f.querySelector("select").addEventListener("change", (e) => { cfg[key] = e.target.value; save(false); });
+    form.appendChild(f);
+  }
+
+  const reset = document.createElement("button");
+  reset.className = "btn";
+  reset.textContent = t("Reset image settings");
+  reset.addEventListener("click", () => {
+    Object.assign(cfg, { preview_width: 0, image_brightness: 0, image_contrast: 0, image_saturation: 100, image_sharpness: 0, image_matrix: "auto", image_range: "auto" });
+    save(false);
+    renderImageForm();
+  });
+  form.appendChild(reset);
+}
+
 function renderTiming() {
   const form = $("timing-form");
   form.innerHTML = "";
@@ -1515,8 +1661,8 @@ function renderTiming() {
   k4.querySelector("input").addEventListener("change", (e) => { cfg.picture_4k = e.target.checked; save(false); });
   form.appendChild(k4);
   const fields = [
-    ["capture_fps", "Frames captured for reading text (per second)", 1, 60, 1, "Full-size frames used for reading text, game pages and saved frames. Also how often the pause menu checks whether its text changed. 12 is plenty; more costs CPU, especially at 4K. From OBS, about 12 is the most it can deliver."],
-    ["preview_fps", "Live preview frame rate (per second)", 5, 60, 5, "Only the picture in this app (small frames, made only while it's visible). Doesn't change how text is read."],
+    ["capture_fps", "Frames captured for reading text (per second)", 1, 144, 1, "Full-size frames used for reading text, game pages and saved frames. Also how often the pause menu checks whether its text changed. 12 is plenty; more costs CPU, especially at 4K. From OBS, about 12 is the most it can deliver."],
+    ["preview_fps", "Live preview frame rate (per second)", 5, 144, 5, "Only the picture in this app (small frames, made only while it's visible). Doesn't change how text is read."],
     ["interval_ms", "How often areas are read (ms)", 16, 1000, 2, "Lower = faster reaction, more CPU."],
     ["stable_ms", "Wait for text to settle before translating (ms)", 0, 1500, 50, "Avoids translating half-faded lines."],
     ["clear_after_ms", "Treat the English as gone after (ms)", 50, 3000, 10, "Ignores short OCR blinks. The translation then stays as long as the English was on screen, and switches to the next line as soon as it is ready."],
@@ -1613,7 +1759,7 @@ setInterval(() => { if (!$("tab-translator").classList.contains("hidden")) updat
 // ------------------------------------------------------------------------------------- snapshot
 
 // The whole picture translated at once, like a translated photo (Setup: the Snapshot tab; Play: the
-// camera button; the home-network page has one too). Each is kept in Pictures\VI Translator\snapshots.
+// camera button; the home-network page has one too). Each is kept in Pictures\LingoPlay AI\snapshots.
 let lastSnap = null;
 let snapBusy = false;
 
@@ -1749,7 +1895,7 @@ function renderSnapForm() {
     <div class="field"><label for="snap-gm-model">${t("Model")}</label><select id="snap-gm-model">${GEMINI_MODELS.map(([v, txt]) => `<option value="${v}" ${v === (cfg.snap_gemini_model || GEMINI_MODELS[0][0]) ? "selected" : ""}>${AS.esc(t(txt))}</option>`).join("")}</select></div>` : ""}
     <div class="field"><label for="snap-style">${t("Behind the translation")}</label>
       <select id="snap-style"><option value="blur" ${cfg.snap_style !== "solid" ? "selected" : ""}>${t("The picture, blurred")}</option><option value="solid" ${cfg.snap_style === "solid" ? "selected" : ""}>${t("A solid color")}</option></select></div>
-    <label class="check"><input type="checkbox" id="snap-save" ${cfg.snap_save !== false ? "checked" : ""}/> ${t("Keep every snapshot in Pictures\\VI Translator\\snapshots")}</label>
+    <label class="check"><input type="checkbox" id="snap-save" ${cfg.snap_save !== false ? "checked" : ""}/> ${t("Keep every snapshot in Pictures\\LingoPlay AI\\snapshots")}</label>
     <label class="check"><input type="checkbox" id="snap-lan" ${cfg.snap_lan !== false ? "checked" : ""}/> ${t("Allow snapshots from the home-network page")}</label>
     <div class="muted small" style="margin:-6px 0 0">${AS.esc(t("Phones and tablets showing the live translations get a snapshot button too."))}</div>
     <div class="field"><label for="snap-hotkey">${t("Keyboard shortcut")}</label>
@@ -1784,6 +1930,16 @@ function renderSnapForm() {
 
 // The keyboard shortcut (pressed in the game): the app came to the front; translate the picture and
 // show it. Pressed again while it's up: close it (and go back to the game).
+listen("quick-hotkey", (e) => {
+  if (e.payload === "overlays") {
+    const el = $("overlays_enabled");
+    if (el) { el.checked = !el.checked; el.dispatchEvent(new Event("change")); }
+  } else if (e.payload === "cover") {
+    const el = $("cover_english");
+    if (el) { el.checked = !el.checked; el.dispatchEvent(new Event("change")); }
+  }
+});
+
 listen("snap-hotkey", async (e) => {
   if (e.payload && snapView) { (await snapView).close(); return; }
   if (snapBusy) return;
@@ -1839,14 +1995,14 @@ function renderDebug() {
   const form = $("debug-form");
   form.innerHTML = `
     <label class="check" style="color:var(--text);font-weight:600"><input type="checkbox" id="dbg-save" ${cfg.debug_save_frames ? "checked" : ""}/> ${t("Save frames to disk")}</label>
-    <div class="muted small" style="margin:-6px 0 0">${AS.esc(t("Saves full-size PNG files of the captured window into a new folder (in Pictures\\VI Translator\\debug-frames) each time you turn it on. Turning it off opens the folder. 4K frames are a few MB each."))}</div>
+    <div class="muted small" style="margin:-6px 0 0">${AS.esc(t("Saves full-size PNG files of the captured window into a new folder (in Pictures\\LingoPlay AI\\debug-frames) each time you turn it on. Turning it off opens the folder. 4K frames are a few MB each."))}</div>
     <div class="field"><label>${t("Save a frame every")}</label><div class="inline">
       <input type="range" id="dbg-int" min="100" max="5000" step="100" value="${cfg.debug_frame_interval_ms}" />
       <span class="val" id="dbg-int-v">${t("{s} s", { s: (cfg.debug_frame_interval_ms / 1000).toFixed(1) })}</span></div></div>
     <div class="callout" id="dbg-status" style="margin:0"></div>
     <button class="btn" id="dbg-open">${t("Open frames folder")}</button>
     <button class="btn" id="dbg-shot">${t("Save preview image")}</button>
-    <div class="muted small" style="margin:-6px 0 0">${AS.esc(t("Saves the preview as you see it (the game and its translation) as a PNG. The first one makes a new folder in Pictures\\VI Translator\\previews; the next ones go to the same folder until the app is closed."))}</div>
+    <div class="muted small" style="margin:-6px 0 0">${AS.esc(t("Saves the preview as you see it (the game and its translation) as a PNG. The first one makes a new folder in Pictures\\LingoPlay AI\\previews; the next ones go to the same folder until the app is closed."))}</div>
     <button class="link block-link" id="dbg-shot-open">${t("Open previews folder")}</button>
     <div class="muted small">Install id (to send a test version of a game page to this PC): <code>${AS.esc(cfg.install_id || "—")}</code></div>`;
   $("dbg-save").addEventListener("change", (e) => setSaveFrames(e.target.checked));
@@ -2003,19 +2159,34 @@ function yuvInit() {
     uniform highp sampler2D tex;
     uniform int height;
     uniform float yOff, yScale, cScale, kr, kgu, kgv, kb;
+    uniform float bright, contr, sat, sharp;
     out vec4 color;
-    void main() {
-      ivec2 p = ivec2(gl_FragCoord.xy);
-      vec4 s = texelFetch(tex, ivec2(p.x >> 1, height - 1 - p.y), 0) * 255.0; // Y0 U Y1 V
+    vec3 rgbAt(ivec2 p) {
+      int tx = clamp(p.x >> 1, 0, textureSize(tex, 0).x - 1);
+      int ty = clamp(height - 1 - p.y, 0, height - 1);
+      vec4 s = texelFetch(tex, ivec2(tx, ty), 0) * 255.0; // Y0 U Y1 V
       float y = ((p.x & 1) == 0 ? s.r : s.b);
       y = (y - yOff) * yScale;
       float u = (s.g - 128.0) * cScale, v = (s.a - 128.0) * cScale;
-      color = vec4(clamp(vec3(y + kr * v, y - kgu * u - kgv * v, y + kb * u) / 255.0, 0.0, 1.0), 1.0);
+      return clamp(vec3(y + kr * v, y - kgu * u - kgv * v, y + kb * u) / 255.0, 0.0, 1.0);
+    }
+    void main() {
+      ivec2 p = ivec2(gl_FragCoord.xy);
+      vec3 rgb = rgbAt(p);
+      if (sharp > 0.0) { // a little unsharp mask: neighbours are two pixels away in YUY2
+        vec3 blur = (rgbAt(p + ivec2(2, 0)) + rgbAt(p - ivec2(2, 0))
+                   + rgbAt(p + ivec2(0, 1)) + rgbAt(p - ivec2(0, 1))) * 0.25;
+        rgb += (rgb - blur) * sharp;
+      }
+      rgb = (clamp(rgb, 0.0, 1.0) - 0.5) * contr + 0.5 + bright;
+      float l = dot(clamp(rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+      rgb = mix(vec3(l), clamp(rgb, 0.0, 1.0), sat);
+      color = vec4(clamp(rgb, 0.0, 1.0), 1.0);
     }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
-  for (const n of ["tex", "height", "yOff", "yScale", "cScale", "kr", "kgu", "kgv", "kb"]) YUV.u[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["tex", "height", "yOff", "yScale", "cScale", "kr", "kgu", "kgv", "kb", "bright", "contr", "sat", "sharp"]) YUV.u[n] = gl.getUniformLocation(prog, n);
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -2037,14 +2208,21 @@ function yuvDraw(data, w, h, bt709, fullRange) {
   } else {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w / 2, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
   }
-  const [kr, kgu, kgv, kb] = bt709 ? [1.5748, 0.1873, 0.4681, 1.8556] : [1.402, 0.3441, 0.7141, 1.772];
+  // the Image tab can override what the card reports (a wrong matrix/range makes colours look flat)
+  const m709 = cfg.image_matrix === "709" ? true : cfg.image_matrix === "601" ? false : bt709;
+  const full = cfg.image_range === "full" ? true : cfg.image_range === "limited" ? false : fullRange;
+  const [kr, kgu, kgv, kb] = m709 ? [1.5748, 0.1873, 0.4681, 1.8556] : [1.402, 0.3441, 0.7141, 1.772];
   const u = YUV.u;
   gl.uniform1i(u.tex, 0);
   gl.uniform1i(u.height, h);
-  gl.uniform1f(u.yOff, fullRange ? 0 : 16);
-  gl.uniform1f(u.yScale, fullRange ? 1 : 255 / 219);
-  gl.uniform1f(u.cScale, fullRange ? 1 : 255 / 224);
+  gl.uniform1f(u.yOff, full ? 0 : 16);
+  gl.uniform1f(u.yScale, full ? 1 : 255 / 219);
+  gl.uniform1f(u.cScale, full ? 1 : 255 / 224);
   for (const [n, v] of [["kr", kr], ["kgu", kgu], ["kgv", kgv], ["kb", kb]]) gl.uniform1f(u[n], v);
+  gl.uniform1f(u.bright, (cfg.image_brightness || 0) / 200);
+  gl.uniform1f(u.contr, 1 + (cfg.image_contrast || 0) / 100);
+  gl.uniform1f(u.sat, (cfg.image_saturation ?? 100) / 100);
+  gl.uniform1f(u.sharp, (cfg.image_sharpness || 0) / 125); // 100 = a strong 0.8 unsharp mask
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   return true;
 }
@@ -2138,6 +2316,7 @@ listen("frame", (e) => {
   pill.title = f.status || "";
   pill.className = `pill ${f.live ? "ok" : "warn"}`;
   $("source-status").textContent = f.status || "";
+  $("camera-settings").hidden = !/0x80070005|camera access is turned off|Access is denied/i.test(f.status || "");
   $("ps-status").textContent = f.status || "";
   $("ps-status").className = `s ${f.live ? "ok" : "warn"}`;
   if (f.live) {
@@ -2209,6 +2388,7 @@ listen("lan-control", (e) => {
     renderLang();
     renderEngines();
     renderProfile();
+  window._syncQuickBar?.();
   }
   cfg.shown = v.shown;
   if (v.profile === cfg.profile) {
@@ -2258,6 +2438,7 @@ listen("config", (e) => {
     renderAll();
   } else {
     renderProfile();
+  window._syncQuickBar?.();
   }
 });
 // GTA VI's phone held up: its translations beside it, on the picture here too
@@ -2311,6 +2492,10 @@ function useProfile(id) {
   cfg.areas = clone(p.areas);
   cfg.style = clone(p.style);
   cfg.profile_opts = clone(p.pages);
+  if (p.tone) {
+    cfg.persian_style = p.tone;
+    renderEngines();
+  }
   selected = cfg.areas[0]?.id ?? null;
   for (const k of Object.keys(lastSegs)) delete lastSegs[k];
   renderAll();
@@ -2322,7 +2507,7 @@ function copyProfile(from) {
   syncProfile();
   const id = `custom-${Date.now().toString(36)}`;
   cfg.profiles = cfg.profiles || [];
-  cfg.profiles.push({ id, name: t("{name} (copy)", { name: from.name }), game: from.game, areas: clone(from.areas), style: clone(from.style), pages: clone(from.pages), timing: clone(from.timing || {}) });
+  cfg.profiles.push({ id, name: t("{name} (copy)", { name: from.name }), game: from.game, areas: clone(from.areas), style: clone(from.style), pages: clone(from.pages), timing: clone(from.timing || {}), ai_context: from.ai_context || "", tone: from.tone || "", glossary: clone(from.glossary || []) });
   useProfile(id);
   setTimeout(() => $("pf-name")?.select(), 0);
 }
@@ -2336,6 +2521,7 @@ async function deleteProfile(p) {
 function renderAll() {
   applyLock();
   renderProfile();
+  window._syncQuickBar?.();
   renderPages();
   renderAreas();
   renderTiming(); // (the game's timing may differ: the sliders show what's in use)
@@ -2415,6 +2601,204 @@ function renderProfile() {
     save(false);
   });
   $("pf-name")?.addEventListener("change", () => renderProfile());
+
+  // AI Smart Profile & Glossary builder (auto-generates world context + character/term glossary for any game or series)
+  const aiCard = document.createElement("div");
+  aiCard.className = "card ai-pf-card";
+  const curGlossary = Array.isArray(p.glossary) ? p.glossary : [];
+  const curCtx = p.ai_context || "";
+  const toneLabels = { natural: "محاوره‌ای (بازی و فیلم)", cinematic: "سینمایی و استاندارد", formal: "رسمی و حماسی" };
+  const curToneLabel = p.tone && toneLabels[p.tone] ? toneLabels[p.tone] : "";
+  aiCard.innerHTML = `
+    <div class="ai-pf-head">
+      <b>✨ ${t("AI Smart Profile & Glossary")}</b>
+      <span class="badge">${t("Automatic")}</span>
+    </div>
+    <p class="muted small" style="margin:6px 0 10px">${t("Type any game, movie, or series name — AI automatically understands its world, tone, characters, and key terms and saves them in this profile's memory.")}</p>
+    <div class="ai-pf-row">
+      <input type="text" id="ai-pf-title" placeholder="${AS.esc(t("e.g. Red Dead Redemption 2, Breaking Bad, Elden Ring..."))}" value="${isBuiltin(p) ? "" : AS.esc(p.name)}" />
+      <select id="ai-pf-base" title="${AS.esc(t("Base template"))}">
+        <option value="universal">${t("Game (Universal)")}</option>
+        <option value="movies">${t("Movie / Series")}</option>
+      </select>
+      <button type="button" id="ai-pf-go" class="btn primary">✨ ${t("Generate with AI")}</button>
+    </div>
+    <div id="ai-pf-status" class="ai-pf-status muted small"></div>
+    <div class="ai-catalog">
+      <div class="ai-cat-head">
+        <span class="small muted">${t("Quick pick — click any game or series:")}</span>
+        <div class="ai-cat-tabs">
+          <button type="button" class="ai-cat-tab active" data-cat="games">🎮 ${t("Games")}</button>
+          <button type="button" class="ai-cat-tab" data-cat="series">🎬 ${t("Movies & Series")}</button>
+        </div>
+      </div>
+      <div id="ai-cat-list" class="ai-cat-list"></div>
+    </div>
+    ${(!isBuiltin(p) || curGlossary.length || curCtx) ? `
+      <div class="ai-pf-mem">
+        <div class="field" style="margin-top:10px">
+          <label>${t("AI World & Tone Context")}</label>
+          <textarea id="ai-pf-ctx" rows="2" ${isBuiltin(p) ? "disabled" : ""} placeholder="${AS.esc(t("AI-generated genre and dialogue tone..."))}">${AS.esc(curCtx)}</textarea>
+        </div>
+        <div class="ai-pf-gloss-head">
+          <span class="small"><b>${t("Saved Glossary")}</b> (${curGlossary.length})${curToneLabel ? ` <span class="badge">🎭 ${AS.esc(curToneLabel)}</span>` : ""}</span>
+          ${isBuiltin(p) ? "" : `<button type="button" id="ai-pf-clear" class="link small">${t("Clear glossary")}</button>`}
+        </div>
+        <div id="ai-pf-chips" class="ai-pf-chips">
+          ${curGlossary.map(([en, tr], idx) => `
+            <span class="ai-chip">
+              <bdi dir="ltr">${AS.esc(en)}</bdi>
+              <span class="ai-chip-arr">→</span>
+              <bdi dir="${AS.dir()}">${AS.esc(tr)}</bdi>
+              ${isBuiltin(p) ? "" : `<button type="button" class="ai-chip-del" data-i="${idx}" title="×">×</button>`}
+            </span>`).join("")}
+        </div>
+        ${isBuiltin(p) ? "" : `
+          <div class="ai-pf-add">
+            <input type="text" id="ai-add-en" dir="ltr" placeholder="${AS.esc(t("English term"))}" />
+            <input type="text" id="ai-add-tr" dir="${AS.dir()}" placeholder="${AS.esc(t("Persian translation"))}" />
+            <button type="button" id="ai-add-btn" class="btn">＋</button>
+          </div>`}
+      </div>` : ""}`;
+  f.appendChild(aiCard);
+
+  const AI_CATALOG = {
+    games: [
+      "Grand Theft Auto VI", "Red Dead Redemption 2", "Cyberpunk 2077",
+      "The Last of Us Part I", "The Last of Us Part II", "Elden Ring",
+      "God of War Ragnarök", "The Witcher 3", "Ghost of Tsushima",
+      "Resident Evil 4", "Baldur's Gate 3", "Marvel's Spider-Man 2",
+      "Alan Wake 2", "Silent Hill 2", "Horizon Forbidden West",
+      "Assassin's Creed Shadows", "Call of Duty", "Final Fantasy VII Rebirth",
+      "Metal Gear Solid Delta", "Hogwarts Legacy", "Uncharted 4", "Detroit: Become Human",
+    ],
+    series: [
+      "Breaking Bad", "Better Call Saul", "Game of Thrones",
+      "The Last of Us (Series)", "Stranger Things", "Fallout",
+      "Peaky Blinders", "The Walking Dead", "Arcane",
+      "Attack on Titan", "Sherlock", "Dark", "Squid Game", "The Sopranos",
+    ],
+  };
+  let activeCat = "games";
+  const renderCatalog = () => {
+    const list = aiCard.querySelector("#ai-cat-list");
+    if (!list) return;
+    list.innerHTML = AI_CATALOG[activeCat]
+      .map((name) => `<button type="button" class="ai-cat-btn" data-name="${AS.esc(name)}">${AS.esc(name)}</button>`)
+      .join("");
+    list.querySelectorAll(".ai-cat-btn").forEach((b) =>
+      b.addEventListener("click", () => {
+        aiCard.querySelector("#ai-pf-title").value = b.dataset.name;
+        aiCard.querySelector("#ai-pf-base").value = activeCat === "series" ? "movies" : "universal";
+        aiCard.querySelector("#ai-pf-title").focus();
+      }),
+    );
+  };
+  aiCard.querySelectorAll(".ai-cat-tab").forEach((tab) =>
+    tab.addEventListener("click", () => {
+      activeCat = tab.dataset.cat;
+      aiCard.querySelectorAll(".ai-cat-tab").forEach((x) => x.classList.toggle("active", x === tab));
+      renderCatalog();
+    }),
+  );
+  renderCatalog();
+
+  aiCard.querySelector("#ai-pf-go").addEventListener("click", async () => {
+    const titleEl = aiCard.querySelector("#ai-pf-title");
+    const baseEl = aiCard.querySelector("#ai-pf-base");
+    const st = aiCard.querySelector("#ai-pf-status");
+    const btn = aiCard.querySelector("#ai-pf-go");
+    const title = (titleEl.value || "").trim();
+    if (!title) {
+      st.className = "ai-pf-status err small";
+      st.textContent = t("Enter a game, movie, or series name first.");
+      titleEl.focus();
+      return;
+    }
+    btn.disabled = true;
+    st.className = "ai-pf-status muted small";
+    st.textContent = t("AI is analyzing \"{title}\" and building its glossary…", { title });
+    try {
+      await invoke("save_config", { config: cfg });
+      const res = await invoke("ai_build_profile", { title });
+      let target = !isBuiltin(p) && p.name.trim().toLowerCase() === title.toLowerCase()
+        ? cfg.profiles.find((x) => x.id === p.id)
+        : null;
+      if (!target) {
+        syncProfile();
+        const baseId = baseEl.value || "universal";
+        const tmpl = (cfg.builtins || []).find((b) => b.id === baseId) || activeProfile();
+        const id = `ai-${Date.now().toString(36)}`;
+        cfg.profiles = cfg.profiles || [];
+        const pages = clone(tmpl.pages || {});
+        pages.more = Object.assign({}, pages.more || {}, { [AS.COVER]: true });
+        target = {
+          id,
+          name: title,
+          game: tmpl.game,
+          areas: clone(tmpl.areas),
+          style: clone(tmpl.style),
+          pages,
+          timing: clone(tmpl.timing || {}),
+          ai_context: res.context || "",
+          tone: res.tone || "natural",
+          glossary: res.glossary || [],
+        };
+        if (res.tone) cfg.persian_style = res.tone;
+        cfg.profiles.push(target);
+        useProfile(id);
+      } else {
+        target.ai_context = res.context || "";
+        target.tone = res.tone || target.tone || "natural";
+        target.glossary = res.glossary || [];
+        if (res.tone) cfg.persian_style = res.tone;
+        save();
+        renderProfile();
+        window._syncQuickBar?.();
+      }
+      log({ info: t("AI profile \"{title}\" ready: {n} terms saved ({ms} ms)", { title, n: res.count, ms: res.ms }) });
+    } catch (e) {
+      st.className = "ai-pf-status err small";
+      st.textContent = String(e);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  aiCard.querySelector("#ai-pf-ctx")?.addEventListener("input", (e) => {
+    const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
+    if (mineNow) {
+      mineNow.ai_context = e.target.value;
+      save(false);
+    }
+  });
+  aiCard.querySelectorAll(".ai-chip-del").forEach((b) =>
+    b.addEventListener("click", () => {
+      const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
+      if (!mineNow || !Array.isArray(mineNow.glossary)) return;
+      mineNow.glossary.splice(Number(b.dataset.i), 1);
+      save();
+      renderProfile();
+    }),
+  );
+  aiCard.querySelector("#ai-pf-clear")?.addEventListener("click", () => {
+    const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
+    if (!mineNow) return;
+    mineNow.glossary = [];
+    save();
+    renderProfile();
+  });
+  aiCard.querySelector("#ai-add-btn")?.addEventListener("click", () => {
+    const en = (aiCard.querySelector("#ai-add-en").value || "").trim();
+    const tr = (aiCard.querySelector("#ai-add-tr").value || "").trim();
+    if (!en || !tr) return;
+    const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
+    if (!mineNow) return;
+    mineNow.glossary = mineNow.glossary || [];
+    mineNow.glossary.push([en, tr]);
+    save();
+    renderProfile();
+  });
 }
 
 // The look previews: the whole picture (16:9, the line at its size on screen) with a real line of the game and its
@@ -2550,6 +2934,96 @@ function lockControls() {
   $("live_translations").addEventListener("change", (e) => { cfg.live_translations = e.target.checked; showLive(); save(false); });
   // (save(): redraws the preview, which hides or shows the translations on it too)
   $("overlays_enabled").addEventListener("change", (e) => { cfg.overlays_enabled = e.target.checked; save(); });
+
+  function syncQuickBar() {
+    const cov = $("cover_english");
+    if (cov) cov.checked = !!(cfg.profile_opts && cfg.profile_opts.more && cfg.profile_opts.more.translation_cover === true);
+    const psel = $("qb-profile");
+    if (psel) {
+      psel.innerHTML = "";
+      for (const p of [...(cfg.builtins || []), ...(cfg.profiles || [])]) {
+        psel.add(new Option(t(p.name), p.id));
+      }
+      psel.value = cfg.profile || "";
+    }
+    const tw = $("qb-tone-wrap");
+    const tsel = $("qb-tone");
+    if (tw && tsel) {
+      tw.hidden = (cfg.target_lang || "fa") !== "fa";
+      tsel.value = cfg.persian_style || "natural";
+    }
+    const sub = (cfg.areas && cfg.areas.find((a) => a.id === "subtitles")) || (cfg.areas && cfg.areas[0]);
+    const sz = $("qb-size"), szv = $("qb-size-val");
+    if (sz && szv && sub) {
+      const pct = Math.round((sub.font_scale || 1) * 100);
+      sz.value = String(Math.min(180, Math.max(70, pct)));
+      szv.textContent = `${sz.value}%`;
+    }
+    const op = $("qb-opacity"), opv = $("qb-opacity-val");
+    if (op && opv) {
+      const st = (sub && sub.style) || cfg.style || {};
+      const pct = Math.round((st.bg_opacity ?? 0.72) * 100);
+      op.value = String(Math.min(100, Math.max(0, pct)));
+      opv.textContent = `${op.value}%`;
+    }
+  }
+  window._syncQuickBar = syncQuickBar;
+
+  $("cover_english")?.addEventListener("change", (e) => {
+    const on = e.target.checked;
+    cfg.profile_opts = cfg.profile_opts || {};
+    cfg.profile_opts.more = cfg.profile_opts.more || {};
+    cfg.profile_opts.more.translation_cover = on;
+    if (locked()) {
+      cfg.shown = cfg.shown || {};
+      cfg.shown[cfg.profile] = cfg.shown[cfg.profile] || { areas: {}, pages: {} };
+      cfg.shown[cfg.profile].pages = cfg.shown[cfg.profile].pages || {};
+      cfg.shown[cfg.profile].pages.translation_cover = on;
+    }
+    save();
+    renderProfile();
+  window._syncQuickBar?.();
+  });
+  $("qb-profile")?.addEventListener("change", (e) => {
+    useProfile(e.target.value);
+    setTimeout(syncQuickBar, 50);
+  });
+  $("qb-tone")?.addEventListener("change", (e) => {
+    cfg.persian_style = e.target.value;
+    const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
+    if (mineNow) mineNow.tone = e.target.value;
+    renderEngines();
+    renderProfile();
+    save(false);
+  });
+  $("qb-size")?.addEventListener("input", (e) => {
+    const pct = Number(e.target.value);
+    $("qb-size-val").textContent = `${pct}%`;
+    if (locked()) copyProfile(activeProfile());
+    const sub = (cfg.areas && cfg.areas.find((a) => a.id === "subtitles")) || (cfg.areas && cfg.areas[0]);
+    if (sub) {
+      sub.font_scale = pct / 100;
+      save();
+    }
+    // copyProfile() re-renders and resets the slider to the old value: restore the
+    // value the user actually dragged to, so the thumb doesn't jump.
+    e.target.value = pct;
+    $("qb-size-val").textContent = `${pct}%`;
+  });
+  $("qb-opacity")?.addEventListener("input", (e) => {
+    const pct = Number(e.target.value);
+    $("qb-opacity-val").textContent = `${pct}%`;
+    if (locked()) copyProfile(activeProfile());
+    const sub = (cfg.areas && cfg.areas.find((a) => a.id === "subtitles")) || (cfg.areas && cfg.areas[0]);
+    if (sub) {
+      sub.style = sub.style || Object.assign({}, cfg.style);
+      sub.style.bg_opacity = pct / 100;
+    }
+    if (cfg.style) cfg.style.bg_opacity = pct / 100;
+    save();
+    e.target.value = pct;
+    $("qb-opacity-val").textContent = `${pct}%`;
+  });
   try {
     FONT_LIST = await invoke("list_fonts");
   } catch (e) {
@@ -2558,10 +3032,12 @@ function lockControls() {
   renderEngines();
   applyLock();
   renderProfile();
+  window._syncQuickBar?.();
   renderPages();
   renderAreas();
   renderTiming();
   renderPreviewForm();
+  renderImageForm();
   renderMemory();
   renderDebug();
   renderSnapForm();
@@ -2578,7 +3054,7 @@ function lockControls() {
   renderObs();
   updateLan();
   updateTvs();
-  invoke("app_version").then((v) => { $("app-version").textContent = "v" + v; document.title = "VI Translator " + v; }).catch(() => {});
+  invoke("app_version").then((v) => { $("app-version").textContent = "v" + v; document.title = "LingoPlay AI " + v; }).catch(() => {});
   // the tools for developing the app: development builds only
   invoke("dev_build").then((dev) => { $("debug-section").hidden = !dev; }).catch(() => {});
   invoke("has_offline").then((has) => {

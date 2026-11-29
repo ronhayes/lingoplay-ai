@@ -272,6 +272,18 @@ impl Memory {
                 }
             }
         }
+        // Compact: the memory file is append-only, so it can accumulate duplicates (and entries
+        // replaced by a downloaded pack). Rewrite it with one sealed line per entry when it has
+        // grown beyond what the deduplicated map needs, keeping load times (and the file) bounded.
+        let line_count = std::fs::read_to_string(&path).map(|t| t.lines().count()).unwrap_or(0);
+        if line_count > map.len() && !map.is_empty() {
+            let kind = format!("memory/{lang}");
+            let body: String = map.values().map(|e| secure::seal(&kind, &serde_json::to_string(e).unwrap_or_default()) + "\n").collect();
+            let tmp = path.with_extension("dat.tmp");
+            if std::fs::write(&tmp, body.as_bytes()).is_ok() {
+                let _ = std::fs::rename(&tmp, &path);
+            }
+        }
         let mut m = Self { dir, lang: lang.to_string(), path, map: HashMap::new(), index: HashMap::new(), hits: 0, misses: 0, hit_ms: 0.0, miss_ms: 0.0, packs: HashMap::new(), near_cache: Default::default() };
         for (k, e) in map {
             m.insert(k, e);

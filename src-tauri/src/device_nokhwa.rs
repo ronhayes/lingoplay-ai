@@ -44,7 +44,8 @@ pub fn list() -> Vec<String> {
 
 fn open(name: &str) -> Result<Camera> {
     let (_, index) = devices().into_iter().find(|(n, _)| n == name).ok_or_else(|| anyhow!("capture device \"{name}\" not found"))?;
-    let mut cam = Camera::new(index, RequestedFormat::new::<RgbAFormat>(RequestedFormatType::AbsoluteHighestResolution))
+    let mut cam = Camera::new(index.clone(), RequestedFormat::new::<RgbAFormat>(RequestedFormatType::AbsoluteHighestFrameRate))
+        .or_else(|_| Camera::new(index, RequestedFormat::new::<RgbAFormat>(RequestedFormatType::AbsoluteHighestResolution)))
         .map_err(|e| anyhow!("open \"{name}\": {e}"))?;
     cam.open_stream().map_err(|e| anyhow!("start \"{name}\": {e}"))?;
     Ok(cam)

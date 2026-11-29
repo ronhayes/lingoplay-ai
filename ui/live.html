@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#120a26" />
-    <title>VI Translator · Live</title>
+    <title>LingoPlay AI · Live</title>
     <link rel="stylesheet" href="fonts.css" />
     <style>
       :root { --bg: #0f0b1d; --panel: #1a1431; --text: #f4f1ff; --muted: #a59cc7; --accent: #ffcf5a; --size: 26px; }
@@ -45,7 +45,7 @@
   <body>
     <header>
       <span class="dot" id="dot"></span>
-      <b>VI Translator</b>
+      <b>LingoPlay AI</b>
       <button id="snap" title="Translate the whole picture" data-i18n-title hidden>📷</button>
       <button id="ctl" title="Switches" data-i18n-title hidden>⚙</button>
       <button id="en" class="on" title="Show the English" data-i18n-title>EN</button>
@@ -55,7 +55,7 @@
     </header>
     <!-- the app's switches, when it allows changes from this page -->
     <div class="ctl" id="ctl-panel" hidden></div>
-    <div class="paused" id="paused" hidden data-i18n>Paused: Live translations are switched off in VI Translator.</div>
+    <div class="paused" id="paused" hidden data-i18n>Paused: Live translations are switched off in LingoPlay AI.</div>
     <main id="list"><div class="empty" id="empty" data-i18n>Waiting for translations…</div></main>
     <script src="i18n.js"></script>
     <script src="snapshot.js"></script>
@@ -86,7 +86,7 @@
         uiSel.value = code;
         const done = () => {
           I18N.setLang(code);
-          document.title = "VI Translator · " + t("Live translations");
+          document.title = "LingoPlay AI · " + t("Live translations");
           control = null; // (the switches drawn again in the language)
           if (lastControl) showControls(lastControl);
         };
