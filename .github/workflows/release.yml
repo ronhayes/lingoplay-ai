@@ -164,7 +164,7 @@ jobs:
               asset="$(basename "$f")"
               sha="$(sha256sum "$f" | cut -d' ' -f1)"
               printf 'vi-translator-update-v1\n%s\n%s\n%s\n' "$asset" "$V" "$sha" \
-                | openssl pkeyutl -sign -rawin -inkey "$key" \
+                | openssl pkeyutl -sign -inkey "$key" \
                 | base64 -w0 > "$f.sig"
             done
             rm -f "$key"
