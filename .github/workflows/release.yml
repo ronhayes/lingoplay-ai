@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to stamp into the app (e.g. 1.5.0)"
+        description: "Version to stamp into the app (e.g. 2.0.0)"
         required: true
-        default: "1.5.0"
+        default: "2.0.0"
       publish:
         description: "Create a GitHub Release with the artifacts"
         type: boolean
@@ -76,7 +76,7 @@ jobs:
           mkdir -p out
           if [ "${{ matrix.os }}" = windows ]; then
             cp "target/${{ matrix.target }}/release/lingoplay-ai.exe" "out/lingoplay-ai-windows-${{ matrix.arch }}.exe"
-            cp target/${{ matrix.target }}/release/bundle/nsis/*.exe out/
+            cp target/${{ matrix.target }}/release/bundle/nsis/*.exe "out/lingoplay-ai-windows-${{ matrix.arch }}-setup.exe"
           else
             cp "target/${{ matrix.target }}/release/lingoplay-ai" "out/lingoplay-ai-macos-${{ matrix.arch }}"
             cp target/${{ matrix.target }}/release/bundle/dmg/*.dmg "out/lingoplay-ai-macos-${{ matrix.arch }}.dmg"
@@ -151,7 +151,7 @@ jobs:
           V="${VERSION#v}"
           TAG="v$V"
           TITLE="LingoPlay AI $V"
-          NOTES=$'Windows installer (.exe) and macOS app (.dmg).\n\nSee README.md for the image settings and the offline/online translation options.'
+          NOTES=$'LingoPlay AI v'"$V"$'\n\nWindows: lingoplay-ai-windows-x64-setup.exe (installer) and lingoplay-ai-windows-x64.exe (portable).\nmacOS: lingoplay-ai-macos-arm64.dmg and lingoplay-ai-macos-universal.dmg.\n\nRead README.md for setup, image settings and translation options. In-app updates are disabled on purpose; download new versions from this release page.\n\n---\nLingoPlay AI v'"$V"$' — نصبکننده ویندوز و اپ مک. تنظیمات تصویر و گزینههای ترجمه در README توضیح داده شدهاند. آپدیت داخلبرنامه عمداً غیرفعال است؛ نسخههای جدید را از همین صفحه دانلود کنید.'
           CUR=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
           CUR="${CUR#v}"
           if [ -n "$CUR" ] && [ "$(printf '%s\n%s\n' "$CUR" "$V" | sort -V | tail -n1)" != "$V" ]; then
