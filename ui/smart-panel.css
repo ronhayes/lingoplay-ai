@@ -280,18 +280,6 @@ body[data-mode="setup"][data-page="deck"] .panel-note { display: none; }
 .subtitle-look input[type="range"] { width: 100%; accent-color: var(--smart-brand); }
 .subtitle-look .qb-val { font-size: 11px; color: var(--smart-muted); }
 
-/* Language and theme moved out of the header into the profile page. */
-.appearance-row { align-items: end; }
-.theme-field { display: flex; flex-direction: column; gap: 7px; }
-.theme-field .icon-btn {
-  width: 44px; height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--smart-line);
-  background: var(--smart-surface-2);
-  color: var(--smart-text);
-}
-.theme-field .icon-btn:hover { border-color: var(--smart-brand); color: var(--smart-brand); }
-
 /* The four switches that used to sit in the header, laid out as cards. */
 .switch-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .switch-grid .check {
