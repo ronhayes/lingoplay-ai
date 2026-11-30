@@ -147,6 +147,13 @@ function updateGlance() {
   const on = cfg.areas.filter((a) => a.enabled);
   $("ps-areas").textContent = on.map((a) => a.name).join(", ") || "—";
   $("ps-profile").textContent = activeProfile()?.name || "";
+  // The right-hand deck cards repeat the same truth, never a separate state.
+  $("deck-source") && ($("deck-source").textContent = $("ps-source").textContent);
+  $("deck-lang") && ($("deck-lang").textContent = $("ps-lang").textContent);
+  $("deck-engine") && ($("deck-engine").textContent = $("ps-engine").textContent || "—");
+  $("deck-fps") && ($("deck-fps").textContent = `${cfg.preview_fps || 60} fps`);
+  $("deck-profile-name") && ($("deck-profile-name").textContent = activeProfile()?.name || "LingoPlay AI");
+  $("deck-profile-meta") && ($("deck-profile-meta").textContent = `${on.length} ${t("read areas")}`);
 }
 
 // ------------------------------------------------------------------------------------- preview
@@ -2168,8 +2175,13 @@ function log(ev) {
   }
   box.prepend(el);
   while (box.children.length > 100) box.lastChild.remove();
+  const recent = $("deck-recent");
+  if (recent) {
+    recent.prepend(el.cloneNode(true));
+    while (recent.children.length > 6) recent.lastChild.remove();
+  }
 }
-$("clear-log").addEventListener("click", () => ($("log").innerHTML = ""));
+$("clear-log").addEventListener("click", () => { $("log").innerHTML = ""; $("deck-recent") && ($("deck-recent").innerHTML = ""); });
 
 // The bar between the preview and the live translations: drag it to give the log more room
 // (remembered on this PC).
@@ -3110,6 +3122,16 @@ function lockControls() {
   $("ai-setup-jump")?.addEventListener("click", () => {
     $("engine-fields")?.scrollIntoView({ behavior: "smooth", block: "center" });
     $("engine-fields")?.querySelector("input")?.focus();
+  });
+  $("deck-hero-source")?.addEventListener("click", () => {
+    setMode("setup"); openTab("source"); $("window_title")?.focus();
+  });
+  $("deck-hero-ai")?.addEventListener("click", () => {
+    setMode("setup"); openTab("translator");
+    setTimeout(() => $("engine-fields")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  });
+  $("deck-clear")?.addEventListener("click", () => {
+    $("log").innerHTML = ""; $("deck-recent") && ($("deck-recent").innerHTML = "");
   });
   $("qb-size")?.addEventListener("input", (e) => {
     const pct = Number(e.target.value);
