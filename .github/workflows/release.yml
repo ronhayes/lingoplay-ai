@@ -28,6 +28,7 @@ permissions:
 concurrency:
   group: lingoplay-release
   cancel-in-progress: false
+  prefix: stage-${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   build:
