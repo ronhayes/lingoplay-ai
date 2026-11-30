@@ -80,6 +80,9 @@ header::after { background: var(--sunset); opacity: .95; height: 2px; }
 .icon-btn { border-radius: 10px; background: var(--panel-2); }
 
 /* Play mode only: quick switches stay reachable while the settings panel is closed. */
+#release-notes { margin: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+#release-notes summary { cursor: pointer; font-weight: 600; }
+#notes-list { padding-inline-start: 1.4em; }
 .play-quick { display: none; align-items: center; gap: 6px; }
 body[data-mode="play"] .play-quick { display: flex; }
 .pq {

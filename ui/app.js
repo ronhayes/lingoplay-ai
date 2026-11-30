@@ -3436,7 +3436,25 @@ $("wizard-done")?.addEventListener("click", () => {
   renderObs();
   updateLan();
   updateTvs();
-  invoke("app_version").then((v) => { $("app-version").textContent = "v" + v; document.title = "LingoPlay AI " + v; }).catch(() => {});
+  invoke("app_version").then(async (v) => {
+    $("app-version").textContent = "v" + v;
+    document.title = "LingoPlay AI " + v;
+    const response = await fetch(`releases/${encodeURIComponent(v)}.json`);
+    if (!response.ok) return;
+    const notes = await response.json();
+    const renderNotes = () => {
+      const entries = notes[I18N.lang] || notes.en;
+      $("notes-list").replaceChildren(...entries.map(text => {
+        const item = document.createElement("li");
+        item.textContent = text;
+        return item;
+      }));
+    };
+    renderNotes();
+    $("release-notes").addEventListener("toggle", renderNotes);
+    $("notes-version").textContent = "v" + v;
+    $("release-notes").hidden = false;
+  }).catch(() => {});
   // the tools for developing the app: development builds only
   invoke("dev_build").then((dev) => { $("debug-section").hidden = !dev; }).catch(() => {});
   invoke("has_offline").then((has) => {

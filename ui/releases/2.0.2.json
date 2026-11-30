@@ -1,0 +1,12 @@
+{
+  "fa": [
+    "در حالت بازی، تصویر فضای اصلی پنجره را می‌گیرد و ترجمه‌های زنده در کنار آن دیده می‌شوند.",
+    "کیفیت و نرخ فریم پیش‌نمایش را از بخش تصویر تنظیم کنید. کوچک‌سازی تصویر کپچرکارت نیز اصلاح شده است.",
+    "برای ساخت واژه‌نامه، مدل محلی Ollama یا LM Studio یا یک سرویس ابری انتخاب کنید؛ مترجم زنده می‌تواند روی DeepL بماند."
+  ],
+  "en": [
+    "Play mode gives the game picture the main area and keeps live translations alongside it.",
+    "Set preview quality and frame rate in Image settings. Capture-card preview downscaling has also been corrected.",
+    "Choose Ollama, LM Studio or a cloud model for game glossaries while keeping DeepL or another service for live translation."
+  ]
+}

@@ -1,4 +1,5 @@
 I18N.add("fa", {
+  "What's new": "تازه‌های این نسخه",
   "Profile generation service": "سرویس ساخت پروفایل",
   "Choose a profile generation service.": "سرویس ساخت پروفایل را انتخاب کنید.",
   "This service builds the glossary. Your live translator stays selected.": "این سرویس واژه‌نامه را می‌سازد. انتخاب مترجم زنده تغییر نمی‌کند.",

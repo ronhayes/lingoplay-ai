@@ -176,7 +176,9 @@ jobs:
           fi
           TAG="v$V"
           TITLE="LingoPlay AI $V"
-          NOTES=$'LingoPlay AI v'"$V"$'\n\nWindows: lingoplay-ai-windows-x64-setup.exe (installer) and lingoplay-ai-windows-x64.exe (portable).\nmacOS: lingoplay-ai-macos-arm64.dmg and lingoplay-ai-macos-universal.dmg.\n\nRead README.md for setup, image settings and translation options. In-app updates are enabled: the app checks this repository for signed releases. On macOS the new .dmg opens in Finder.\n\n---\nLingoPlay AI v'"$V"$' — نصب‌کننده ویندوز و اپ مک. تنظیمات تصویر و گزینه‌های ترجمه در README توضیح داده‌شده‌اند. آپدیت داخل‌برنامه فعال است؛ برنامه از همین مخزن نسخه‌های امضا‌شده را بررسی می‌کند. در مک، DMG جدید در Finder باز می‌شود.'
+          notes="ui/releases/$V.json"
+          jq -e 'all(.fa, .en; type == "array" and length > 0 and all(.[]; type == "string" and length > 0))' "$notes" >/dev/null
+          jq -r '"## تازه‌های این نسخه", (.fa[] | "- " + .), "", "## What’s new", (.en[] | "- " + .)' "$notes" > "$RUNNER_TEMP/release-notes.md"
           CUR=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
           CUR="${CUR#v}"
           if [ -n "$CUR" ] && [ "$(printf '%s\n%s\n' "$CUR" "$V" | sort -V | tail -n1)" != "$V" ]; then
@@ -187,7 +189,8 @@ jobs:
             EXTRA=""; [ "$REPLACE" = true ] && EXTRA="--clobber"
             # shellcheck disable=SC2086
             gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" $EXTRA
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"
           else
-            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes "$NOTES" --target "${{ github.sha }}"
+            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$RUNNER_TEMP/release-notes.md" --target "${{ github.sha }}"
           fi
           ls -lh out

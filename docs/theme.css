@@ -1,8 +1,8 @@
 /* LingoPlay AI — Luma Deck design system (fa / en / ar) */
 :root {
-  --shell: #b39cff;
-  --shell-2: #8d6bff;
-  --shell-3: #df8cff;
+  --shell: #091323;
+  --shell-2: #273458;
+  --shell-3: #562e51;
   --ink: #121729;
   --panel: #171d33;
   --panel-2: #202847;
@@ -108,6 +108,7 @@ h1 { font-size: clamp(2.5rem, 5.8vw, 4.7rem); line-height: 1.08; letter-spacing:
 .hud::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--signal), var(--action), transparent); animation: none; }
 .hud::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 5px, rgba(0, 0, 0, .16) 5px 6px); opacity: .28; }
 .hud-top { display: flex; align-items: center; gap: 10px; padding-bottom: 15px; border-bottom: 1px solid var(--line); font: 700 .72rem var(--mono); color: var(--muted); letter-spacing: .4px; }
+.hud .night-run { display: block; width: 100%; height: auto; margin-block: 12px; border-radius: 8px; }
 .dots { display: flex; gap: 5px; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
 .dots i:nth-child(1) { background: var(--live); }
