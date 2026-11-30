@@ -2636,6 +2636,7 @@ function renderProfile() {
         ${isBuiltin(p) ? "" : `<button id="pf-delete" class="btn danger">${t("Delete")}</button>`}
       </div>
     </div>
+    <div id="profile-tone-slot"></div>
     <p class="muted small">${isBuiltin(p)
       ? t("Built-in profiles get updates for the game automatically. A copy keeps your changes and stays yours.")
       : t("Your changes to read areas, text style and game pages are saved in this profile.")}</p>
@@ -2659,6 +2660,29 @@ function renderProfile() {
     save();
   }));
   drawLookPreviews(f);
+  const toneSlot = $("profile-tone-slot");
+  if (toneSlot) {
+    const labels = {
+      natural: t("محاوره\u200Cای (بازی و فیلم)"),
+      cinematic: t("سینمایی و استاندارد"),
+      formal: t("رسمی و دقیق")
+    };
+    const cur = p.tone || "natural";
+    toneSlot.innerHTML = `<div class="field profile-tone">
+      <label for="pf-tone">${t("Translation tone")}</label>
+      <select id="pf-tone" ${isBuiltin(p) ? "disabled" : ""}>
+        ${Object.entries(labels).map(([v, l]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${AS.esc(l)}</option>`).join("")}
+      </select>
+      <p class="muted small">${isBuiltin(p) ? t("Built-in tone. Make a copy to change it.") : t("Game dialogue or series/dub style for this profile.")}</p>
+    </div>`;
+    $("pf-tone")?.addEventListener("change", (e) => {
+      const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
+      if (mineNow) mineNow.tone = e.target.value;
+      cfg.persian_style = e.target.value;
+      renderEngines();
+      save(false);
+    });
+  }
   $("pf-select").addEventListener("change", (e) => useProfile(e.target.value));
   $("pf-copy").addEventListener("click", () => copyProfile(activeProfile()));
   $("pf-delete")?.addEventListener("click", () => deleteProfile(activeProfile()));
@@ -3019,6 +3043,14 @@ function lockControls() {
       tw.hidden = (cfg.target_lang || "fa") !== "fa";
       tsel.value = cfg.persian_style || "natural";
     }
+    const out = $("qb-output");
+    if (out) {
+      out.innerHTML = "";
+      for (const l of LANGS) out.add(new Option(`${l.name} — ${l.native}`, l.code));
+      out.value = cfg.target_lang || "fa";
+    }
+    const fps = $("qb-fps");
+    if (fps) fps.value = String(cfg.preview_fps || 60);
     const sub = (cfg.areas && cfg.areas.find((a) => a.id === "subtitles")) || (cfg.areas && cfg.areas[0]);
     const sz = $("qb-size"), szv = $("qb-size-val");
     if (sz && szv && sub) {
@@ -3062,6 +3094,22 @@ function lockControls() {
     renderEngines();
     renderProfile();
     save(false);
+  });
+  $("qb-output")?.addEventListener("change", (e) => {
+    cfg.target_lang = e.target.value;
+    AS.setLang(cfg.target_lang);
+    renderLang();
+    renderEngines();
+    updateGlance();
+    save();
+  });
+  $("qb-fps")?.addEventListener("change", (e) => {
+    cfg.preview_fps = Number(e.target.value) || 60;
+    save(false);
+  });
+  $("ai-setup-jump")?.addEventListener("click", () => {
+    $("engine-fields")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("engine-fields")?.querySelector("input")?.focus();
   });
   $("qb-size")?.addEventListener("input", (e) => {
     const pct = Number(e.target.value);

@@ -82,6 +82,20 @@
         <input type="range" id="qb-opacity" min="0" max="100" step="5" value="80" class="qb-range" />
         <span id="qb-opacity-val" class="qb-val">80%</span>
       </div>
+      <div class="qb-item">
+        <label class="qb-label" for="qb-output" data-i18n>Output language</label>
+        <select id="qb-output" class="qb-select" aria-label="Output language"></select>
+      </div>
+      <div class="qb-item">
+        <label class="qb-label" for="qb-fps" data-i18n>Target FPS</label>
+        <select id="qb-fps" class="qb-select">
+          <option value="30">30 fps</option>
+          <option value="60">60 fps</option>
+          <option value="90">90 fps</option>
+          <option value="120">120 fps</option>
+          <option value="144">144 fps</option>
+        </select>
+      </div>
     </div>
     <div id="update-bar" class="update-bar hidden">
       <span id="update-text"></span>
@@ -193,6 +207,14 @@
           <!-- PS5 remote play in the app (chiaki-ng): linked once in three steps (PSN, the PS5, its PIN),
                then the linked PS5 with Wake, Unlink and the stream's quality (drawn by app.js) -->
           <div id="ps5-panel" hidden></div>
+          <div class="callout steam-setup">
+            <b data-i18n>Steam / PC game setup</b>
+            <ol class="setup-steps">
+              <li data-i18n>Start the game in Steam or on this PC, then press Refresh and pick its window.</li>
+              <li data-i18n>For a capture card, pick the card or its OBS source; turn Preview on and use Snapshot to test one frame.</li>
+              <li data-i18n>Choose a game profile, set its read areas, and pick the translation tone in that profile.</li>
+            </ol>
+          </div>
           <p id="obs-card-hint" class="muted small" data-i18n-html>Capture card already used by OBS? OBS keeps it to itself — pick the card's <b>OBS source</b> instead.</p>
           <!-- a window that shows the game with other things around it: only its game part is read -->
           <div id="source-part" class="part-row">
@@ -306,6 +328,14 @@
         </div>
 
         <div class="tab hidden" id="tab-translator">
+          <div class="card ai-setup-banner" id="ai-setup-banner">
+            <div class="ai-setup-icon" aria-hidden="true">✦</div>
+            <div class="grow">
+              <b data-i18n>AI provider setup</b>
+              <p class="muted small" data-i18n>Set up a Claude or OpenAI-compatible API key and URL below first. The key stays on this PC. Test the line before you start playing.</p>
+            </div>
+            <button id="ai-setup-jump" class="btn" data-i18n>Open provider fields</button>
+          </div>
           <h3 data-i18n>Language</h3>
           <div class="field"><select id="target-lang"></select></div>
           <p class="muted small" id="lang-note"></p>

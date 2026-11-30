@@ -3,7 +3,7 @@
 // `Snap.show` opens it full screen (Translated / Original, save, close).
 window.Snap = (() => {
   const RTL = new Set(["ar", "ur", "fa"]);
-  const SCRIPT = { hi: '"Nirmala UI", ', bn: '"Nirmala UI", ', ta: '"Nirmala UI", ', te: '"Nirmala UI", ', mr: '"Nirmala UI", ', th: '"Leelawadee UI", ' };
+  const SCRIPT = { fa: '"Vazirmatn", ', hi: '"Nirmala UI", ', bn: '"Nirmala UI", ', ta: '"Nirmala UI", ', te: '"Nirmala UI", ', mr: '"Nirmala UI", ', th: '"Leelawadee UI", ' };
   const family = (lang) => `"Tajawal", ${SCRIPT[lang] || ""}"Segoe UI", "Noto Sans", Tahoma, sans-serif`;
 
   const load = (src) =>
@@ -71,7 +71,7 @@ window.Snap = (() => {
     const font = family(snap.lang);
     const rtl = RTL.has(snap.lang);
     try {
-      await document.fonts.load(`600 24px Tajawal`);
+      await document.fonts.load(`600 24px ${snap.lang === "fa" ? "Vazirmatn" : "Tajawal"}`);
     } catch {}
     for (const b of snap.blocks || []) {
       const list = words(b);

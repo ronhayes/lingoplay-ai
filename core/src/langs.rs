@@ -33,7 +33,7 @@ macro_rules! lang {
     };
 }
 
-pub const LANGS: [Lang; 20] = [
+pub const LANGS: [Lang; 21] = [
     lang!("ar", "Arabic", "العربية", true, "ar", "ar", "AR", "ar", Some("Xenova/opus-mt-en-ar"), ARABIC),
     lang!("hi", "Hindi", "हिन्दी", false, "hi", "hi", "HI", "hi", Some("Xenova/opus-mt-en-hi"), INDIC),
     lang!("bn", "Bengali", "বাংলা", false, "bn", "bn", "BN", "bn", None, INDIC),
@@ -54,6 +54,8 @@ pub const LANGS: [Lang; 20] = [
     lang!("ro", "Romanian", "Română", false, "ro", "ro", "RO", "ro", Some("Xenova/opus-mt-en-ro"), LATIN),
     lang!("el", "Greek", "Ελληνικά", false, "el", "el", "EL", "el", None, LATIN),
     lang!("cs", "Czech", "Čeština", false, "cs", "cs", "CS", "cs", Some("Xenova/opus-mt-en-cs"), LATIN),
+    // Kept for hand-edited configs / the FFI API; not shown in the desktop language picker.
+    lang!("fr", "French", "Français", false, "fr", "fr", "FR", "fr", None, LATIN),
 ];
 
 /// The language for a code (Arabic for an unknown one).

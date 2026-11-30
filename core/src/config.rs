@@ -1197,6 +1197,11 @@ impl Config {
     ///    that profile's: a built-in one exactly as it is (it can't be changed), one of the
     ///    player's as they last saved it.
     pub fn normalize(&mut self) {
+        // An unknown code would silently become Arabic inside langs::get(), sending Arabic (or a
+        // glossary generated for it) into a Persian session. Heal the saved value instead.
+        if !crate::langs::LANGS.iter().any(|l| l.code == self.target_lang) {
+            self.target_lang = "fa".into();
+        }
         // Timing the player never chose is the app's current default (shown so on the Timing page too)
         if self.timing_custom != Some(true) {
             let d = &DEFAULT_TIMING;
@@ -1380,6 +1385,15 @@ impl Config {
 #[cfg(test)]
 mod profile_tests {
     use super::*;
+
+    #[test]
+    fn an_unknown_target_language_falls_back_to_persian() {
+        // langs::get() silently maps an unknown code to Arabic, which can put Arabic (or an
+        // English glossary generated for it) into a Persian profile. The saved config must heal.
+        let mut c = Config { target_lang: "xx".into(), ..Config::default() };
+        c.normalize();
+        assert_eq!(c.target_lang, "fa");
+    }
 
     #[test]
     fn the_fade_in_is_off_unless_chosen_and_150_saved_before_v7_is_let_go() {

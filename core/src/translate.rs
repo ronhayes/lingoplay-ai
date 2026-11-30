@@ -419,6 +419,12 @@ fn english_leak(line: &str, out: &str, native: &str) -> bool {
     if native.chars().any(|c| c.is_ascii_alphabetic()) {
         return false;
     }
+    // A verbatim echo of the English line contains no "new" words at all, so the rule below
+    // cannot see it. This is the most common way an English answer reaches Persian subtitles.
+    let normalized = |t: &str| t.trim().to_ascii_lowercase();
+    if !out.trim().is_empty() && normalized(line) == normalized(out) {
+        return true;
+    }
     let words = |t: &str| -> Vec<String> {
         t.split(|c: char| !c.is_ascii_alphabetic()).filter(|w| w.len() >= 2).map(|w| w.to_ascii_lowercase()).collect()
     };
@@ -589,7 +595,9 @@ impl Translator {
     pub fn new(model_dir: PathBuf) -> Self {
         let http = crate::net::http_client()
             .user_agent("vi-translator/0.1")
-            .timeout(Duration::from_secs(20))
+            // One subtitle line must never hold the single translation queue for 40 s. Heavy
+            // calls (glossary/vision) override this explicitly; live lines fail fast instead.
+            .timeout(Duration::from_secs(12))
             .build()
             .expect("http client");
         Self { http, model_dir, local: None, cache: HashMap::new(), phrase_words: HashMap::new(), lang: String::new(), history: VecDeque::new(), cost_usd: 0.0, lines: 0, local_failed: None }
@@ -900,24 +908,44 @@ impl Translator {
         }
     }
 
+    /// Only transient gateway/rate-limit answers are worth another request; a 4xx bug in the
+    /// request or a 500 from the provider would just stall the subtitle queue again.
+    fn is_retryable_status(code: reqwest::StatusCode) -> bool {
+        matches!(code.as_u16(), 429 | 502 | 503 | 504)
+    }
+
+    /// Backoff grows so a struggling provider is not hammered twice in 350 ms.
+    fn retry_backoff_ms(attempt: usize) -> u64 {
+        350u64 << attempt.min(3)
+    }
+
     fn post_json(&self, req: reqwest::blocking::RequestBuilder) -> Result<Value> {
-        let retry = req.try_clone();
+        let mut first = Some(req);
+        let mut retry = first.as_ref().and_then(|r| r.try_clone());
         let send_once = |r: reqwest::blocking::RequestBuilder| -> Result<(reqwest::StatusCode, String)> {
             let resp = r.send().context("network error")?;
             let code = resp.status();
             let text = resp.text().unwrap_or_default();
             Ok((code, text))
         };
-        let (code, text) = match send_once(req) {
-            Ok((c, t)) if !matches!(c.as_u16(), 429 | 502 | 503 | 504) => (c, t),
-            first => {
-                if let Some(r2) = retry {
-                    std::thread::sleep(Duration::from_millis(350));
-                    send_once(r2)?
-                } else {
-                    first?
-                }
+        let mut attempt = 0usize;
+        let (code, text) = loop {
+            let r = if attempt == 0 {
+                first.take().ok_or_else(|| anyhow!("request already sent"))?
+            } else {
+                retry.take().ok_or_else(|| anyhow!("request cannot be retried"))?
+            };
+            let result = send_once(r);
+            let try_again = match &result {
+                Ok((c, _)) => attempt == 0 && Self::is_retryable_status(*c),
+                Err(_) => attempt == 0,
+            };
+            if try_again {
+                std::thread::sleep(Duration::from_millis(Self::retry_backoff_ms(attempt)));
+                attempt += 1;
+                continue;
             }
+            break result?;
         };
         if !code.is_success() {
             let snippet: String = text.chars().take(200).collect();
@@ -1928,6 +1956,30 @@ mod openai_tests {
         assert!(!super::english_leak("Go to TSS", "اذهب إلى TSS office", "العربية"));
         // a language written in Latin letters: English words are its own
         assert!(!super::english_leak("Go home", "Ga naar huis", "Nederlands"));
+    }
+
+    #[test]
+    fn an_echoed_english_line_is_not_a_translation() {
+        // The model sometimes returns the source unchanged. Every word is "kept from the line",
+        // so the old >=2-new-words rule let English through into Persian subtitles.
+        assert!(super::english_leak("Press E to interact", "Press E to interact", "فارسی"));
+        assert!(super::english_leak("  Cover me!  ", "cover me!", "فارسی"));
+        // A genuine Persian translation of the same line is still accepted.
+        assert!(!super::english_leak("Press E to interact", "برای تعامل، E رو فشار بده", "فارسی"));
+    }
+
+    #[test]
+    fn retries_only_transient_http_failures_with_backoff() {
+        let code = |n: u16| reqwest::StatusCode::from_u16(n).unwrap();
+        assert!(super::Translator::is_retryable_status(code(429)));
+        assert!(super::Translator::is_retryable_status(code(502)));
+        assert!(super::Translator::is_retryable_status(code(503)));
+        assert!(super::Translator::is_retryable_status(code(504)));
+        assert!(!super::Translator::is_retryable_status(code(400)));
+        assert!(!super::Translator::is_retryable_status(code(401)));
+        assert!(!super::Translator::is_retryable_status(code(500)));
+        assert_eq!(super::Translator::retry_backoff_ms(0), 350);
+        assert_eq!(super::Translator::retry_backoff_ms(1), 700);
     }
 
     #[test]

@@ -9,6 +9,10 @@ window.AS = (() => {
   const rtl = () => RTL.has(lang);
   const dir = () => (rtl() ? "rtl" : "ltr");
   const fonts = () => `${SCRIPT_FONTS[lang] ? SCRIPT_FONTS[lang] + ", " : ""}"Segoe UI", Tahoma, sans-serif`;
+  // Phone/chat/game-page text used to put an Arabic face FIRST for every language, so fa
+  // never reached Vazirmatn. Only Arabic/Urdu should get that prefix.
+  const arabicFont = () => (lang === "fa" ? "" : '"Noto Sans Arabic Medium", ');
+  const arabicCondensed = () => (lang === "fa" ? "" : '"Noto Sans Arabic", ');
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -332,7 +336,7 @@ window.AS = (() => {
       // (square where the tail joins it, as the game's)
       borderBottomLeftRadius: "0",
       direction: dir(),
-      fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`,
+      fontFamily: `${arabicFont()}${fonts()}`,
       fontSize: `${fs}px`,
       lineHeight: "1.5",
       color: C.fg || "#1e1f24",
@@ -665,7 +669,7 @@ window.AS = (() => {
         gap: `${capH * 0.45}px`,
         whiteSpace: "nowrap",
         direction: dir(),
-        fontFamily: `"Noto Sans Arabic", ${fonts()}`,
+        fontFamily: `${arabicCondensed()}${fonts()}`,
         fontWeight: "700",
         fontSize: `${capH * 1.3}px`,
         lineHeight: "1",
@@ -835,7 +839,7 @@ window.AS = (() => {
         // (each row's card as tall as the phone's: nearly all of the rows' spacing)
         const rowH = pitch ? Math.max(pitch * 0.9, 2.6 * fs) : 3.4 * fs;
         const cy = (p.rect[1] + p.rect[3] / 2) * H;
-        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: "ltr", fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3" });
+        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: "ltr", fontFamily: `${arabicFont()}${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3" });
         let bx;
         if (p.name || p.avatar) {
           // (placed by its name's line, which sits as high in every row — a row whose message is only an emoji has
@@ -876,7 +880,7 @@ window.AS = (() => {
         // line, cut), the chosen row outlined; the section headers ("Suggested", "Messages") plain grey
         const d = document.createElement("div");
         const rowW = colW - 2 * pad;
-        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: dir(), fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3", width: `${rowW}px` });
+        Object.assign(d.style, { position: "absolute", boxSizing: "border-box", direction: dir(), fontFamily: `${arabicFont()}${fonts()}`, fontSize: `${fs}px`, lineHeight: "1.3", width: `${rowW}px` });
         if (p.name || p.avatar) {
           const av = 2.9 * fs;
           Object.assign(d.style, {
@@ -923,7 +927,7 @@ window.AS = (() => {
           position: "absolute", left: "0", top: "0", width: `${colW}px`, height: `${bh}px`, boxSizing: "border-box",
           display: "flex", alignItems: "center", justifyContent: "space-between", padding: `0 ${pad}px`,
           background: p.bg || "#f4f4f7", borderBottom: "1px solid rgba(0,0,0,0.08)", direction: "ltr",
-          fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontSize: `${fs}px`, color: p.fg || "#26272d",
+          fontFamily: `${arabicFont()}${fonts()}`, fontSize: `${fs}px`, color: p.fg || "#26272d",
         });
         const pic = p.avatar ? `<img src="${p.avatar}" style="width:${(1.9 * fs).toFixed(1)}px;height:${(1.9 * fs).toFixed(1)}px;border-radius:50%;object-fit:cover;flex:none">` : `<span style="width:${(1.9 * fs).toFixed(1)}px;flex:none"></span>`;
         // (laid out as the game's phone is, whatever the language: its back arrow on the left, the contact's picture
@@ -945,7 +949,7 @@ window.AS = (() => {
         direction: dir(),
         unicodeBidi: "plaintext",
         textAlign: rtl() ? "right" : "left",
-        fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`,
+        fontFamily: `${arabicFont()}${fonts()}`,
         fontSize: `${fs * 0.94}px`,
         lineHeight: "1.4",
         whiteSpace: "pre-wrap",
@@ -1098,7 +1102,7 @@ window.AS = (() => {
         position: "absolute", boxSizing: "border-box", width: `${cb[2]}px`, height: `${cb[3]}px`,
         display: "flex", alignItems: "center", padding: `0 ${0.7 * fs}px`, direction: "ltr",
         borderRadius: `${0.3 * fs}px`, background: "rgba(0,0,0,0.045)", border: "1px solid rgba(0,0,0,0.07)",
-        fontFamily: `"Noto Sans Arabic Medium", ${fonts()}`, fontWeight: "700", fontSize: `${0.95 * fs}px`, color: "#2b2d34",
+        fontFamily: `${arabicFont()}${fonts()}`, fontWeight: "700", fontSize: `${0.95 * fs}px`, color: "#2b2d34",
         whiteSpace: "nowrap", overflow: "hidden",
       });
       // (its icon before its name, as on the phone: the picture found beside the name on the card's line)
@@ -1390,7 +1394,7 @@ window.AS = (() => {
           top: `${p.rect.y * H - lh * 0.25}px`,
           textAlign: "right",
           // condensed thin sans, like the game's narrow capitals (Noto Sans Arabic, extra-condensed light)
-          fontFamily: `"Noto Sans Arabic", ${fonts()}`,
+          fontFamily: `${arabicCondensed()}${fonts()}`,
           fontStretch: "62.5%",
           fontWeight: "300",
           fontSize: `${lh * 1.25}px`,

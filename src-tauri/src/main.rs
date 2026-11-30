@@ -827,6 +827,9 @@ fn list_fonts() -> Vec<fonts::FontInfo> {
 /// The live preview: turns small preview frames into JPEG (only while the preview is watched; the
 /// app's picture asks for them one by one at http://127.0.0.1:<port>/preview), and tells the main window
 /// twice a second whether a picture is coming in, its size and the capture status.
+/// q85 made a 1920px preview look soft once the browser scaled it to the window.
+const PREVIEW_JPEG_QUALITY: u8 = 92;
+
 fn preview_loop(app: AppHandle, cfg: Arc<Mutex<Config>>, shared: Arc<Shared>) {
     let mut last_raw: Option<Arc<capture::FrameData>> = None;
     let mut last_status = Instant::now() - Duration::from_secs(5);
@@ -849,7 +852,7 @@ fn preview_loop(app: AppHandle, cfg: Arc<Mutex<Config>>, shared: Arc<Shared>) {
             // a fast (SIMD) encoder straight from RGBA: a full 1080p picture in a few ms, so the
             // preview can be full size without falling behind
             let mut jpeg = Vec::with_capacity(f.rgba.len() / 10);
-            let enc = jpeg_encoder::Encoder::new(&mut jpeg, 85);
+            let enc = jpeg_encoder::Encoder::new(&mut jpeg, PREVIEW_JPEG_QUALITY);
             if enc.encode(&f.rgba, f.w as u16, f.h as u16, jpeg_encoder::ColorType::Rgba).is_ok() {
                 shared.put_preview_jpeg(jpeg);
             }
@@ -2043,5 +2046,15 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running LingoPlay AI");
 
+}
+
+#[cfg(test)]
+mod preview_quality_tests {
+    use super::*;
+
+    #[test]
+    fn preview_jpeg_is_high_quality() {
+        assert!(PREVIEW_JPEG_QUALITY >= 90, "a scaled 1080p preview needs q90+");
+    }
 }
 

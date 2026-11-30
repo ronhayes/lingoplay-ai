@@ -865,3 +865,68 @@ header::after {
 .glance:hover {
   border-color: rgba(0, 212, 255, 0.4);
 }
+
+/* ------------------------------------------------------------------ 2.0.2 gaming HUD pass */
+
+/* A quiet scanline on the stage only: the preview and the translated text stay untouched. */
+.viewport::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, 0.06) 3px 4px);
+  opacity: 0.35;
+}
+
+/* Play mode gives the game picture more room and keeps the HUD cards readable. */
+body[data-mode="play"] main { grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 12px; }
+body[data-mode="play"] .log-wrap { height: 180px; }
+body[data-mode="play"] .fps-badge { color: var(--accent); }
+
+/* Quick controls: compact, uniform, out of the way of the picture. */
+.quick-bar { gap: 18px; }
+.qb-label { letter-spacing: 0; }
+.qb-select { min-width: 118px; max-width: 180px; }
+#qb-output { min-width: 160px; }
+
+/* Setup checklist in the Source tab. */
+.setup-steps { margin: 8px 0 0; padding-inline-start: 22px; color: var(--muted); font-size: 12.5px; }
+.setup-steps li + li { margin-top: 4px; }
+.callout.steam-setup { border-color: rgba(0, 212, 255, 0.35); }
+
+/* AI provider banner: one obvious first action in the Translator tab. */
+.ai-setup-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  background: linear-gradient(120deg, rgba(0, 212, 255, 0.09), rgba(139, 92, 246, 0.07));
+}
+.ai-setup-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--sunset);
+  color: #fff;
+  font-size: 18px;
+}
+.ai-setup-banner p { margin: 3px 0 0; }
+
+/* Per-profile tone, not just a global switch. */
+.profile-tone { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.profile-tone select { min-width: 220px; }
+.profile-tone p { margin-top: 5px; }
+
+/* Persian chrome never gets Latin letter-spacing. */
+html[lang="fa"] body, html[lang="fa"] .qb-label, html[lang="fa"] .log-head { letter-spacing: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport::after { display: none; }
+  .ai-setup-banner, .glance { transition: none !important; }
+}

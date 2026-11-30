@@ -6,9 +6,7 @@
   <meta name="description" content="LingoPlay AI — live game subtitle translation, Persian-first fork of VI Translator Desktop.">
   <meta name="theme-color" content="#05070f">
   <link rel="icon" href="icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/Vazirmatn.ttf" as="font" type="font/ttf" crossorigin>
   <meta property="og:image" content="https://ronhayes.github.io/lingoplay-ai/icon.png">
   <meta property="og:title" content="LingoPlay AI">
   <meta property="og:description" content="Live subtitles in your language, read straight from the screen.">
@@ -16,6 +14,12 @@
   <title>LingoPlay AI — live subtitle translation</title>
   <script>document.documentElement.classList.add('js');</script>
   <style>
+    @font-face {
+      font-family: "Vazirmatn";
+      src: url("fonts/Vazirmatn.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
     :root {
       --bg: #05070f;
       --panel: rgba(13, 19, 38, .78);
@@ -313,8 +317,8 @@
       </div>
       <div class="steps-grid">
         <article class="step reveal"><span class="num">01</span><div class="icon" aria-hidden="true">⌖</div><h3 data-i18n="s1t">منبع را انتخاب کنید</h3><p data-i18n="s1d">پنجرهٔ بازی، کارت تصویر، OBS یا PS5.</p></article>
-        <article class="step reveal"><span class="num">02</span><div class="icon" aria-hidden="true">⚙</div><h3 data-i18n="s2t">زبان و موتور را تنظیم کنید</h3><p data-i18n="s2d">فارسی و مدل آفلاین، یا یکی از سرویس‌های آنلاین.</p></article>
-        <article class="step reveal"><span class="num">03</span><div class="icon" aria-hidden="true">▶</div><h3 data-i18n="s3t">پروفایل GTA VI</h3><p data-i18n="s3d">پروفایل بازی را برگزینید و ترجمه‌ها را ببینید.</p></article>
+        <article class="step reveal"><span class="num">02</span><div class="icon" aria-hidden="true">⚙</div><h3 data-i18n="s2t">زبان، لحن و هوش مصنوعی</h3><p data-i18n="s2d">زبان خروجی، لحن پروفایل و کلید API را تنظیم کنید.</p></article>
+        <article class="step reveal"><span class="num">03</span><div class="icon" aria-hidden="true">▶</div><h3 data-i18n="s3t">پروفایل بازی</h3><p data-i18n="s3d">استیم یا کپچرکارت را انتخاب کنید، ناحیه‌ها و لحن پروفایل را تنظیم کنید.</p></article>
       </div>
       <div class="stats" id="stats">
         <div class="stat reveal"><strong data-count="191">0</strong><span data-i18n="stat1">تست موفق</span></div>
@@ -392,8 +396,8 @@
         f6t: "حریم خصوصی", f6d: "نه آنالیتیکس، نه تله‌متری. متن روی دستگاه شما می‌ماند مگر سرویسی که خودتان انتخاب کنید.",
         stepsKicker: "شروع سریع", stepsTitle: "سه قدم تا روبینه",
         s1t: "منبع را انتخاب کنید", s1d: "پنجرهٔ بازی، کارت تصویر، OBS یا PS5.",
-        s2t: "زبان و موتور را تنظیم کنید", s2d: "فارسی و مدل آفلاین، یا یکی از سرویس‌های آنلاین.",
-        s3t: "پروفایل GTA VI", s3d: "پروفایل بازی را برگزینید و ترجمه‌ها را ببینید.",
+        s2t: "زبان، لحن و هوش مصنوعی", s2d: "زبان خروجی، لحن پروفایل و کلید API را تنظیم کنید.",
+        s3t: "پروفایل بازی", s3d: "استیم یا کپچرکارت را انتخاب کنید، ناحیه‌ها و لحن پروفایل را تنظیم کنید.",
         stat1: "تست موفق", stat2: "پلتفرم", stat3: "آنالیتیکس", stat4: "زبان سایت",
         downloadKicker: "دانلود", downloadTitle: "نسخهٔ 2.0.1 را بگیرید",
         downloadLead: "نصب‌کننده و فایل قابل‌حمل ویندوز، به همراه اپ مک برای Apple Silicon و مک یونیورسال. امضای مک ad-hoc است.",
@@ -429,8 +433,8 @@
         f6t: "Privacy", f6d: "No analytics, no telemetry. Text stays on your device unless you pick a translation service.",
         stepsKicker: "Quick start", stepsTitle: "Three steps to the overlay",
         s1t: "Pick a source", s1d: "Game window, capture card, OBS source or PS5.",
-        s2t: "Set language and engine", s2d: "Persian with the offline model, or one of the online services.",
-        s3t: "Choose GTA VI", s3d: "Select the game profile and watch the translations appear.",
+        s2t: "Language, tone and AI", s2d: "Set the output language, profile tone and API key.",
+        s3t: "Pick your game profile", s3d: "Choose Steam or a capture card, then set read areas and tone.",
         stat1: "passing tests", stat2: "platforms", stat3: "analytics", stat4: "site languages",
         downloadKicker: "Download", downloadTitle: "Get version 2.0.1",
         downloadLead: "Windows installer and portable build, plus macOS apps for Apple silicon and Intel. The macOS build is ad-hoc signed.",
@@ -466,8 +470,8 @@
         f6t: "الخصوصية", f6d: "لا تحليلات ولا قياس عن بعد. يبقى النص على جهازك إلا إذا اخترت خدمة ترجمة.",
         stepsKicker: "بدء سريع", stepsTitle: "ثلاث خطوات إلى الطبقة",
         s1t: "اختر المصدر", s1d: "نافذة اللعبة أو بطاقة الالتقاط أو OBS أو PS5.",
-        s2t: "اضبط اللغة والمحرك", s2d: "الفارسية مع النموذج دون اتصال، أو إحدى الخدمات عبر الإنترنت.",
-        s3t: "اختر GTA VI", s3d: "حدد ملف اللعبة وشاهد الترجمات تظهر.",
+        s2t: "اللغة والنبرة والذكاء الاصطناعي", s2d: "اضبط لغة الإخراج ونبرة الملف ومفتاح API.",
+        s3t: "اختر ملف اللعبة", s3d: "اختر ستيم أو بطاقة الالتقاط، ثم اضبط مناطق القراءة والنبرة.",
         stat1: "اختبار ناجح", stat2: "منصات", stat3: "تحليلات", stat4: "لغات الموقع",
         downloadKicker: "تحميل", downloadTitle: "احصل على الإصدار 2.0.1",
         downloadLead: "مثبت ونسخة محمولة لويندوز، وتطبيقات ماك لـ Apple Silicon وIntel. توقيع ماك ad-hoc.",

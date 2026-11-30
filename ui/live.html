@@ -145,7 +145,10 @@
           $("snap").hidden = d.snap !== true;
           showControls(d.control || null);
           const rtl = !!(d.lang && d.lang.rtl);
-          if (d.lang && d.lang.code) document.documentElement.lang = d.lang.code;
+          if (d.lang && d.lang.code) {
+            document.documentElement.lang = d.lang.code;
+            AS.setLang(d.lang.code); // fa must draw with Vazirmatn, not the Arabic fallback
+          }
           if (d.lines.length) {
             const stick = atBottom();
             $("empty")?.remove();

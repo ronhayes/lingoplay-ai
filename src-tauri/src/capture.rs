@@ -468,46 +468,33 @@ pub fn overlay_rect(shared: &Shared, front_only: bool) -> Option<(i32, i32, i32,
     Some(crop_screen_rect(r, *shared.overlay_crop.lock().unwrap()))
 }
 
-/// Shrink a 4-byte-per-pixel image (rows `pitch` bytes apart) to ≤ PREVIEW_W wide, averaging 2×2
-/// samples per output pixel. `bgr`: the source is BGRA/BGRX (output is always RGBA).
+/// Shrink a 4-byte-per-pixel image (rows `pitch` bytes apart) to at most `preview_w()` wide.
+/// `bgr`: the source is BGRA/BGRX (output is always RGBA).
+///
+/// The target is an exact width, not an integer divisor of the source. The old `w / (w / target)`
+/// step turned 2560→1280 and 1920→960, then the browser stretched it back: a soft preview even
+/// though the FPS badge showed 60.
 pub fn shrink(src: &[u8], w: u32, h: u32, pitch: usize, bgr: bool) -> FrameData {
-    let f = w.div_ceil(preview_w()).max(1);
-    if f == 1 {
-        // already small enough: copy the rows as they are (RGBA out)
-        let row = (w * 4) as usize;
-        let mut out = Vec::with_capacity(row * h as usize);
-        for y in 0..h as usize {
-            out.extend_from_slice(&src[y * pitch..y * pitch + row]);
-        }
-        for p in out.chunks_exact_mut(4) {
-            if bgr {
-                p.swap(0, 2);
-            }
+    let row = (w * 4) as usize;
+    let mut rgba = Vec::with_capacity(row * h as usize);
+    for y in 0..h as usize {
+        let start = y * pitch;
+        rgba.extend_from_slice(&src[start..start + row]);
+    }
+    if bgr {
+        for p in rgba.chunks_exact_mut(4) {
+            p.swap(0, 2);
             p[3] = 255;
         }
-        return FrameData { w, h, rgba: out, seq: 0 };
     }
-    let (ow, oh) = (w / f, h / f);
-    let mut out = vec![255u8; (ow * oh * 4) as usize];
-    let half = (f / 2) as usize;
-    let (r, b) = if bgr { (2, 0) } else { (0, 2) };
-    for y in 0..oh as usize {
-        let y0 = y * f as usize;
-        let y1 = (y0 + half).min(h as usize - 1);
-        for x in 0..ow as usize {
-            let x0 = x * f as usize * 4;
-            let x1 = ((x * f as usize + half).min(w as usize - 1)) * 4;
-            let o = (y * ow as usize + x) * 4;
-            for (c, sc) in [(0, r), (1, 1), (2, b)] {
-                let sum = src[y0 * pitch + x0 + sc] as u32
-                    + src[y0 * pitch + x1 + sc] as u32
-                    + src[y1 * pitch + x0 + sc] as u32
-                    + src[y1 * pitch + x1 + sc] as u32;
-                out[o + c] = (sum / 4) as u8;
-            }
-        }
+    let target = preview_w().min(w).max(1);
+    if target == w {
+        return FrameData { w, h, rgba, seq: 0 };
     }
-    FrameData { w: ow, h: oh, rgba: out, seq: 0 }
+    let oh = ((h as u64 * target as u64) / w as u64).max(1) as u32;
+    let full = image::RgbaImage::from_raw(w, h, rgba).expect("raw preview frame");
+    let small = image::imageops::resize(&full, target, oh, image::imageops::FilterType::Triangle);
+    FrameData { w: target, h: oh, rgba: small.into_raw(), seq: 0 }
 }
 
 /// Save a frame as PNG.
@@ -800,6 +787,9 @@ mod yuv_tests {
 mod preview_size_tests {
     use super::*;
 
+    // These tests change the process-wide PREVIEW_MAX, so they cannot run in parallel.
+    static PREVIEW_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn half_floats() {
         for (bits, v) in [(0x0000u16, 0.0f32), (0x3c00, 1.0), (0x3800, 0.5), (0x4100, 2.5), (0x4500, 5.0), (0xbc00, -1.0), (0x0001, 5.960_464_5e-8)] {
@@ -831,6 +821,7 @@ mod preview_size_tests {
 
     #[test]
     fn the_4k_picture_lifts_the_preview_to_3840_wide() {
+        let _guard = PREVIEW_LOCK.lock().unwrap();
         let px = |w: u32, h: u32| vec![0u8; (w * h * 4) as usize];
         PREVIEW_MAX.store(PREVIEW_W, Ordering::Relaxed);
         let f = shrink(&px(3840, 2160), 3840, 2160, 3840 * 4, false);
@@ -840,6 +831,21 @@ mod preview_size_tests {
         assert_eq!((f.w, f.h), (3840, 2160), "4K at full size with it");
         let f = shrink(&px(1920, 1080), 1920, 1080, 1920 * 4, false);
         assert_eq!((f.w, f.h), (1920, 1080), "1080p as it is");
+        PREVIEW_MAX.store(PREVIEW_W, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn preview_width_is_the_exact_target_not_an_integer_divisor() {
+        let _guard = PREVIEW_LOCK.lock().unwrap();
+        // The old integer factor turned a 2560 source into 1280 and a 1920 source with a
+        // 1280 setting into 960, then CSS stretched it back up: visibly soft picture.
+        let px = |w: u32, h: u32| vec![0u8; (w * h * 4) as usize];
+        PREVIEW_MAX.store(1920, Ordering::Relaxed);
+        let f = shrink(&px(2560, 1440), 2560, 1440, 2560 * 4, false);
+        assert_eq!((f.w, f.h), (1920, 1080));
+        PREVIEW_MAX.store(1280, Ordering::Relaxed);
+        let f = shrink(&px(1920, 1080), 1920, 1080, 1920 * 4, false);
+        assert_eq!((f.w, f.h), (1280, 720));
         PREVIEW_MAX.store(PREVIEW_W, Ordering::Relaxed);
     }
 
