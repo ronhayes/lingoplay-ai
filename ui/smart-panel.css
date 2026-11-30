@@ -11,10 +11,10 @@
   --smart-text: #eef1fa;
   --smart-muted: #9aa6c2;
   --smart-line: rgba(255, 255, 255, .10);
-  --smart-brand: #a855f7;
-  --smart-brand-2: #7c3aed;
-  --smart-focus: rgba(168, 85, 247, .28);
-  --smart-shadow: 0 1px 3px rgba(0, 0, 0, .18), 0 10px 26px -18px rgba(0, 0, 0, .85);
+  --smart-brand: #8b74d1;
+  --smart-brand-2: #6556a8;
+  --smart-focus: rgba(139, 116, 209, .22);
+  --smart-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 10px 22px -18px rgba(0, 0, 0, .55);
 }
 html[data-theme="light"] {
   --smart-bg: #f3f4f8;
@@ -23,10 +23,10 @@ html[data-theme="light"] {
   --smart-text: #171c2e;
   --smart-muted: #667085;
   --smart-line: #e4e7ee;
-  --smart-brand: #8b2fd0;
-  --smart-brand-2: #b65ef0;
-  --smart-focus: rgba(139, 47, 208, .18);
-  --smart-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 24px -18px rgba(16, 24, 40, .35);
+  --smart-brand: #7450ad;
+  --smart-brand-2: #9a7bd1;
+  --smart-focus: rgba(116, 80, 173, .14);
+  --smart-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 22px -18px rgba(16, 24, 40, .22);
 }
 
 /* The section list becomes the gradient sidebar of the smart dashboard. */
@@ -219,3 +219,69 @@ body[data-mode="setup"][data-page="settings"] .tab input[type="range"] {
   height: 10px;
   border-radius: 999px;
 }
+
+/* --- Calmer shell, with a few useful extras ---------------------------------------- */
+body[data-mode="setup"] .deck-nav { padding: 16px 12px; gap: 4px; }
+body[data-mode="setup"] .deck-nav button { min-height: 38px; margin-bottom: 0; }
+body[data-mode="setup"] .deck-nav .deck-nav-hint {
+  margin: -4px 12px 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .72);
+}
+body[data-mode="setup"] .deck-nav-tip {
+  margin: 8px 4px 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .11);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, .9);
+}
+body[data-mode="setup"] .deck-nav-tip span:first-child {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .8;
+}
+html[lang="fa"] .deck-nav-tip span:first-child,
+html[lang="ar"] .deck-nav-tip span:first-child { letter-spacing: 0; text-transform: none; }
+/* The decorative signal bars are noise next to the real status in the header. */
+body[data-mode="setup"] .deck-signal { display: none; }
+
+/* The header stays informative but no longer shouts: one line, then the tooltip. */
+#status-text {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hd-end { gap: 10px; }
+.hd-avatar {
+  width: 30px; height: 30px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--smart-brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--smart-shadow);
+}
+
+/* More breathing room in the cards, plus a quiet save note at the end. */
+body[data-mode="setup"][data-page="settings"] .tab { padding: 22px; }
+body[data-mode="setup"][data-page="settings"] .tab > h3:not(:first-child) { margin-top: 20px; }
+body[data-mode="setup"][data-page="settings"] .panel-note {
+  margin: 0 22px 18px;
+  font-size: 11px;
+  color: var(--smart-muted);
+  text-align: center;
+}
+body[data-mode="setup"][data-page="deck"] .panel-note { display: none; }

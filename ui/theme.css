@@ -108,23 +108,23 @@ main {
   gap: 14px;
 }
 body[data-mode="setup"] main {
-  grid-template-columns: 52px 186px minmax(0, 1fr) 250px;
+  grid-template-columns: 186px minmax(0, 1fr) 250px;
   grid-template-rows: 126px minmax(0, 1fr);
   grid-template-areas:
-    "rail nav hero side"
-    "rail nav stage side";
+    "nav hero side"
+    "nav stage side";
 }
 /* Clicking a section turns its settings into the page; "Preview" brings the deck back. */
 body[data-mode="setup"][data-page="settings"] main {
-  grid-template-columns: 52px 186px minmax(0, 1fr);
+  grid-template-columns: 186px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: "rail nav panel";
+  grid-template-areas: "nav panel";
 }
 body[data-mode="setup"][data-page="settings"] :is(.deck-hero, .stage, .deck-side) { display: none; }
 /* Read areas are edited on the picture, so keep the stage beside them. */
 body[data-mode="setup"][data-page="settings"][data-tab="areas"] main {
-  grid-template-columns: 52px 186px minmax(280px, 1fr) minmax(280px, 1fr);
-  grid-template-areas: "rail nav panel stage";
+  grid-template-columns: 186px minmax(280px, 1fr) minmax(280px, 1fr);
+  grid-template-areas: "nav panel stage";
 }
 body[data-mode="setup"][data-page="settings"][data-tab="areas"] .stage { display: flex; }
 body[data-mode="setup"][data-page="deck"] aside { display: none; }
@@ -137,7 +137,6 @@ body[data-mode="play"] main {
 }
 body[data-mode="play"] .deck-nav,
 body[data-mode="play"] aside,
-body[data-mode="play"] .rail,
 body[data-mode="play"] .toolbar,
 body[data-mode="play"] .split,
 body[data-mode="play"] .play-side { display: none; }
@@ -145,34 +144,7 @@ body[data-mode="play"] .play-side { display: none; }
 body[data-mode="play"] .stage { grid-area: auto; display: contents; }
 body[data-mode="play"] .deck-hero { display: none; }
 
-/* Left icon rail */
-.rail {
-  grid-area: rail;
-  align-items: center;
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
-  border: 1px solid var(--line);
-  padding: 12px 4px;
-  gap: 6px;
-  overflow: auto;
-}
-.rail button {
-  width: 36px; height: 44px; padding: 0;
-  border-radius: 14px; color: var(--muted);
-  background: rgba(255,255,255,.035);
-  font-size: 0;
-}
-.rail button svg { width: 22px; height: 22px; }
-.rail button:hover { color: var(--text); background: rgba(255,255,255,.09); }
-.rail button.active {
-  color: #06121c;
-  background: var(--sunset);
-  box-shadow: 0 0 0 3px rgba(53,220,255,.18), 0 8px 22px -8px var(--cyan);
-}
-.rail button.active::before { display: none; }
-.rail-group { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 4px 0; padding: 0; border: 0; }
-
-/* Secondary navigation: the "Explore" column */
+/* The "Explore" column: the only settings navigation now. */
 .deck-nav {
   grid-area: nav;
   display: flex;
@@ -343,11 +315,11 @@ html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align:
 }
 @media (max-width: 1080px) {
   body[data-mode="setup"] main {
-    grid-template-columns: 52px 180px 270px minmax(0, 1fr);
+    grid-template-columns: 180px 270px minmax(0, 1fr);
     grid-template-rows: 112px minmax(0, 1fr);
     grid-template-areas:
-      "rail nav panel hero"
-      "rail nav panel stage";
+      "nav panel hero"
+      "nav panel stage";
   }
   body[data-mode="play"] main { grid-template-columns: minmax(0, 1fr) 220px; }
   .deck-side { display: none; }
@@ -357,8 +329,8 @@ html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align:
 @media (max-width: 900px) {
   body { padding: 8px; }
   body[data-mode="setup"] main {
-    grid-template-columns: 50px 150px minmax(0, 1fr);
-    grid-template-areas: "rail nav hero" "rail nav stage";
+    grid-template-columns: 150px minmax(0, 1fr);
+    grid-template-areas: "nav hero" "nav stage";
   }
   body > header { gap: 6px; padding: 0 10px; }
   .hd-mid { display: none; }
@@ -371,5 +343,5 @@ html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align:
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deck-signal i, .modes button, .rail button, .deck-nav button { transition: none !important; }
+  .deck-signal i, .modes button, .deck-nav button { transition: none !important; }
 }
