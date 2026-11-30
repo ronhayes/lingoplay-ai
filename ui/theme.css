@@ -215,6 +215,13 @@ aside {
 }
 .tab { padding: 16px; }
 .tab > h3:first-child { font-size: 18px; }
+/* Keep long setting rows (notably read areas) inside the narrow panel. */
+.tab, .tab .card, .tab .row, .tab .form, .tab .grid4 { min-width: 0; max-width: 100%; }
+.tab input, .tab select { min-width: 0; max-width: 100%; }
+.tab .row.field.inline-label > label { width: 76px; }
+.tab .grid4 { gap: 5px; }
+.tab .grid4 input { width: 100%; padding: 0 4px; font-size: 12px; }
+.tab .card .nm.grow { width: 0; flex: 1 1 auto; }
 
 /* Center stage */
 .stage {
