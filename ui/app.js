@@ -3056,12 +3056,14 @@ function lockControls() {
         psel.add(new Option(t(p.name), p.id));
       }
       psel.value = cfg.profile || "";
-      const avatar = $("hd-avatar");
-      if (avatar) {
-        const label = psel.selectedOptions[0]?.text.trim() || "";
-        avatar.textContent = (label[0] || "L").toUpperCase();
-        avatar.title = label;
-      }
+    }
+    const avatar = $("hd-avatar");
+    if (avatar) {
+      const all = [...(cfg.builtins || []), ...(cfg.profiles || [])];
+      const cur = all.find((p) => p.id === cfg.profile);
+      const label = cur ? t(cur.name) : "";
+      avatar.textContent = (label[0] || "L").toUpperCase();
+      avatar.title = label;
     }
     const tw = $("qb-tone-wrap");
     const tsel = $("qb-tone");

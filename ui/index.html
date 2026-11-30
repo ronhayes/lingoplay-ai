@@ -62,44 +62,6 @@
         </button>
       </div>
     </header>
-    <div id="quick-sub-bar" class="quick-bar">
-      <div class="qb-item">
-        <span class="qb-label" data-i18n>Profile</span>
-        <select id="qb-profile" class="qb-select"></select>
-      </div>
-      <div class="qb-item" id="qb-tone-wrap">
-        <span class="qb-label" data-i18n>Persian tone</span>
-        <select id="qb-tone" class="qb-select">
-          <option value="natural">محاوره‌ای (بازی و فیلم)</option>
-          <option value="cinematic">سینمایی و استاندارد</option>
-          <option value="formal">رسمی و دقیق</option>
-        </select>
-      </div>
-      <div class="qb-item">
-        <span class="qb-label" data-i18n>Subtitle size</span>
-        <input type="range" id="qb-size" min="70" max="180" step="5" value="108" class="qb-range" />
-        <span id="qb-size-val" class="qb-val">108%</span>
-      </div>
-      <div class="qb-item">
-        <span class="qb-label" data-i18n>Box opacity</span>
-        <input type="range" id="qb-opacity" min="0" max="100" step="5" value="80" class="qb-range" />
-        <span id="qb-opacity-val" class="qb-val">80%</span>
-      </div>
-      <div class="qb-item">
-        <label class="qb-label" for="qb-output" data-i18n>Output language</label>
-        <select id="qb-output" class="qb-select" aria-label="Output language"></select>
-      </div>
-      <div class="qb-item">
-        <label class="qb-label" for="qb-fps" data-i18n>Target FPS</label>
-        <select id="qb-fps" class="qb-select">
-          <option value="30">30 fps</option>
-          <option value="60">60 fps</option>
-          <option value="90">90 fps</option>
-          <option value="120">120 fps</option>
-          <option value="144">144 fps</option>
-        </select>
-      </div>
-    </div>
     <div id="update-bar" class="update-bar hidden">
       <span id="update-text"></span>
       <button id="update-now" class="btn" data-i18n>Update now</button>
@@ -327,6 +289,21 @@
           <h3 data-i18n>Game profile</h3>
           <p class="muted" data-i18n>A profile holds a game's read areas, how its translations look, and the game's own pages it translates. Built-in profiles can't be changed: make a copy to adjust one.</p>
           <div id="profile-form"></div>
+
+          <h3 data-i18n>Subtitle look</h3>
+          <p class="muted small" data-i18n>Size and darkness of the subtitle box on the picture.</p>
+          <div class="row subtitle-look">
+            <div class="field grow">
+              <label for="qb-size" data-i18n>Subtitle size</label>
+              <input type="range" id="qb-size" min="70" max="180" step="5" value="108" />
+              <span id="qb-size-val" class="qb-val">108%</span>
+            </div>
+            <div class="field grow">
+              <label for="qb-opacity" data-i18n>Box opacity</label>
+              <input type="range" id="qb-opacity" min="0" max="100" step="5" value="80" />
+              <span id="qb-opacity-val" class="qb-val">80%</span>
+            </div>
+          </div>
         </div>
 
         <div class="tab hidden" id="tab-pages">

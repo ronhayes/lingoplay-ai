@@ -416,6 +416,8 @@ I18N.add("fa", {
   "Cover and completely hide the original English subtitle with a solid dark box": "متن انگلیسی اصلی را کامل با کادر تیره می‌پوشاند تا فقط زیرنویس فارسی دیده شود",
   "Profile": "پروفایل",
   "Persian tone": "لحن فارسی",
+  "Subtitle look": "ظاهر زیرنویس",
+  "Size and darkness of the subtitle box on the picture.": "اندازه و تیرگی کادر زیرنویس روی تصویر.",
   "Subtitle size": "اندازه زیرنویس",
   "Box opacity": "تیرگی کادر",
   "Universal (All Games & Movies)": "عمومی (همه بازی‌ها و فیلم‌ها)",

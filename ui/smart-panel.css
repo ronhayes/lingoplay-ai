@@ -285,3 +285,9 @@ body[data-mode="setup"][data-page="settings"] .panel-note {
   text-align: center;
 }
 body[data-mode="setup"][data-page="deck"] .panel-note { display: none; }
+
+/* Subtitle look now lives in the profile page instead of a permanent top bar. */
+.subtitle-look { align-items: stretch; }
+.subtitle-look .field { display: flex; flex-direction: column; gap: 7px; }
+.subtitle-look input[type="range"] { width: 100%; accent-color: var(--smart-brand); }
+.subtitle-look .qb-val { font-size: 11px; color: var(--smart-muted); }
