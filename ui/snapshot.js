@@ -4,7 +4,8 @@
 window.Snap = (() => {
   const RTL = new Set(["ar", "ur", "fa"]);
   const SCRIPT = { fa: '"Vazirmatn", ', hi: '"Nirmala UI", ', bn: '"Nirmala UI", ', ta: '"Nirmala UI", ', te: '"Nirmala UI", ', mr: '"Nirmala UI", ', th: '"Leelawadee UI", ' };
-  const family = (lang) => `"Tajawal", ${SCRIPT[lang] || ""}"Segoe UI", "Noto Sans", Tahoma, sans-serif`;
+  // The script's own font first: Persian draws with Vazirmatn, not the Arabic fallback.
+  const family = (lang) => `${SCRIPT[lang] || ""}"Tajawal", "Segoe UI", "Noto Sans", Tahoma, sans-serif`;
 
   const load = (src) =>
     new Promise((ok, fail) => {
@@ -139,7 +140,7 @@ window.Snap = (() => {
     const view = document.createElement("div");
     view.id = "snap-view";
     view.setAttribute("role", "dialog");
-    view.style.cssText = "position:fixed;inset:0;z-index:1000;background:rgba(8,6,16,.94);display:flex;flex-direction:column;font-family:'Segoe UI',system-ui,sans-serif";
+    view.style.cssText = `position:fixed;inset:0;z-index:1000;background:rgba(8,6,16,.94);display:flex;flex-direction:column;font-family:${family(snap?.lang || document.documentElement.lang || "")}`;
     const btn = "border:1px solid #3a3063;background:#1d1733;color:#f3eefe;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer";
     view.innerHTML = `
       <div style="display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap">

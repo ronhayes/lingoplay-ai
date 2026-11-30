@@ -11,6 +11,9 @@
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
         font-family: "Tajawal", "Segoe UI", "Noto Sans", system-ui, sans-serif; }
+      html[lang="fa"] body { font-family: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", sans-serif; letter-spacing: 0; }
+      html[lang="ar"] body { font-family: "Tajawal", "Segoe UI", sans-serif; }
+      html[lang="fa"] .ctl h4 { letter-spacing: 0; }
       body { display: flex; flex-direction: column; }
       header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
         position: sticky; top: 0; border-bottom: 1px solid #2c2450; }
@@ -18,7 +21,7 @@
       header select { background: #2a2147; color: var(--text); border: 1px solid #3a3063; border-radius: 10px; height: 38px;
         padding: 0 6px; font-size: 14px; max-width: 9.5em; }
       .ctl { padding: 10px 14px 4px; background: var(--panel); border-bottom: 1px solid #3a3063;
-        font-family: "Segoe UI", system-ui, sans-serif; font-size: 15px; }
+        font-family: inherit; font-size: 15px; }
       .ctl h4 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
       .ctl label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; cursor: pointer; }
       .ctl input { width: 20px; height: 20px; accent-color: var(--accent); }
@@ -38,7 +41,7 @@
       .empty { color: var(--muted); text-align: center; margin-top: 30vh; font-size: 16px; }
       /* "Live translations" switched off in the app */
       .paused { padding: 10px 14px; background: #2a2147; color: var(--accent); font-size: 14px; text-align: center;
-        border-bottom: 1px solid #3a3063; font-family: "Segoe UI", system-ui, sans-serif; }
+        border-bottom: 1px solid #3a3063; font-family: inherit; }
       .paused[hidden] { display: none; }
     </style>
   </head>
@@ -147,6 +150,7 @@
           const rtl = !!(d.lang && d.lang.rtl);
           if (d.lang && d.lang.code) {
             document.documentElement.lang = d.lang.code;
+            document.documentElement.dir = rtl ? "rtl" : "ltr";
             AS.setLang(d.lang.code); // fa must draw with Vazirmatn, not the Arabic fallback
           }
           if (d.lines.length) {

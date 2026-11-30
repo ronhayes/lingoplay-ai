@@ -360,13 +360,7 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                     if preview {
                         // A card at 4K sends 16 MB per frame: show it at the chosen preview width so
                         // the window can keep up (text still reads the untouched full frame).
-                        let factor = w.div_ceil(crate::capture::preview_w()).max(1);
-                        let (pw, ph, pdata) = if factor > 1 {
-                            let (d, ow, oh) = crate::capture::shrink_yuy2(&px, w, h, factor);
-                            (ow, oh, d)
-                        } else {
-                            (w, h, px)
-                        };
+                        let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(&px, w, h, crate::capture::preview_w());
                         // A game running slower than the console's 60 Hz output (30 fps) arrives as
                         // each frame twice: an exact copy of the last one sent isn't sent again (the
                         // window has it already). The next frame is looked at right away.
@@ -388,13 +382,7 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         // (a card that sends MJPEG, decoded by Windows) as YUY2 for the window's GPU, full
                         // size: no JPEG on the way. An exact copy of the last frame isn't sent again.
                         let yuy2 = crate::capture::bgrx_to_yuy2(&px, w, h);
-                        let factor = w.div_ceil(crate::capture::preview_w()).max(1);
-                        let (pw, ph, pdata) = if factor > 1 {
-                            let (d, ow, oh) = crate::capture::shrink_yuy2(&yuy2, w, h, factor);
-                            (ow, oh, d)
-                        } else {
-                            (w, h, yuy2)
-                        };
+                        let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(&yuy2, w, h, crate::capture::preview_w());
                         let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == pw && f.h == ph && f.data == pdata);
                         if copy {
                             if debug {

@@ -603,15 +603,6 @@ dialog.part .part-msg { font-size: 13px; color: var(--muted); min-height: 18px; 
 html.fullscreen .quick-bar { display: none; }
 .qb-item { display: flex; align-items: center; gap: 8px; }
 .qb-label { color: var(--muted); font-weight: 500; white-space: nowrap; }
-.qb-select {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 4px 10px;
-  font: inherit;
-  cursor: pointer;
-}
 .qb-range { width: 92px; accent-color: var(--accent, #58a6ff); cursor: pointer; }
 .qb-val { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 
@@ -786,20 +777,6 @@ header::after {
   border-bottom: 1px solid var(--line);
   padding: 8px 16px;
 }
-.qb-select {
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 5px 11px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.qb-select:hover, .qb-select:focus {
-  border-color: var(--accent-ui);
-  box-shadow: 0 0 0 2px var(--accent-soft);
-}
-.qb-range {
-  accent-color: var(--pink);
-}
 .cover-chip {
   padding: 4px 10px;
   border-radius: 999px;
@@ -887,8 +864,6 @@ body[data-mode="play"] .fps-badge { color: var(--accent); }
 /* Quick controls: compact, uniform, out of the way of the picture. */
 .quick-bar { gap: 18px; }
 .qb-label { letter-spacing: 0; }
-.qb-select { min-width: 118px; max-width: 180px; }
-#qb-output { min-width: 160px; }
 
 /* Setup checklist in the Source tab. */
 .setup-steps { margin: 8px 0 0; padding-inline-start: 22px; color: var(--muted); font-size: 12.5px; }

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to stamp into the app (e.g. 2.0.1)"
+        description: "Version to stamp into the app (e.g. 2.0.2)"
         required: true
-        default: "2.0.1"
+        default: "2.0.2"
       publish:
         description: "Create a GitHub Release with the artifacts"
         type: boolean
@@ -156,6 +156,8 @@ jobs:
           # the runner; only the public key is built into the app.
           if [ -n "$SIGNING_KEY" ]; then
             key="$(mktemp)"
+            message="$(mktemp)"
+            trap 'rm -f "$key" "$message"' EXIT
             printf '%s\n' "$SIGNING_KEY" > "$key"
             chmod 600 "$key"
             for f in out/*; do
@@ -163,13 +165,14 @@ jobs:
               case "$f" in *.sig) continue;; esac
               asset="$(basename "$f")"
               sha="$(sha256sum "$f" | cut -d' ' -f1)"
-              printf 'vi-translator-update-v1\n%s\n%s\n%s\n' "$asset" "$V" "$sha" \
-                | openssl pkeyutl -sign -inkey "$key" \
+              printf 'vi-translator-update-v1\n%s\n%s\n%s\n' "$asset" "$V" "$sha" > "$message"
+              openssl pkeyutl -sign -rawin -inkey "$key" -in "$message" \
                 | base64 -w0 > "$f.sig"
             done
             rm -f "$key"
           else
-            echo "::warning::UPDATE_SIGNING_KEY is missing: publishing unsigned assets"
+            echo "::error::UPDATE_SIGNING_KEY is missing"
+            exit 1
           fi
           TAG="v$V"
           TITLE="LingoPlay AI $V"

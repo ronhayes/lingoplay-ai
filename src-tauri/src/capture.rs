@@ -77,9 +77,9 @@ pub struct Shared {
     pub preview_pulled_ms: AtomicU64,
     /// the app window is minimised or hidden: no preview frames
     pub preview_paused: std::sync::atomic::AtomicBool,
-    /// ms between full frames (for reading text) and between preview frames (0 = default)
-    pub capture_ms: AtomicU64,
-    pub preview_ms: AtomicU64,
+    /// ns between full frames (for reading text) and between preview frames
+    pub capture_ns: AtomicU64,
+    pub preview_ns: AtomicU64,
 }
 
 impl std::ops::Deref for Shared {
@@ -95,6 +95,12 @@ pub const PREVIEW_W: u32 = 1920;
 /// The 4K picture's limit (Config::picture_4k).
 pub const PREVIEW_W_4K: u32 = 3840;
 static PREVIEW_MAX: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(PREVIEW_W);
+
+/// Convert target FPS to a frame interval in ns. 60 fps -> 16_666_666 ns, not 16 ms.
+fn fps_to_ns(fps: u32) -> u64 {
+    let fps = fps.clamp(1, 144) as u64;
+    (1_000_000_000u64 / fps).max(6_944_444)
+}
 
 /// How wide the app's picture may be now (Config::preview_width, or PREVIEW_W/PREVIEW_W_4K).
 pub fn preview_w() -> u32 {
@@ -259,56 +265,51 @@ pub fn scrgb_to_rgba(src: &[u8], w: u32, h: u32, pitch: usize, white: f32) -> Ve
     out
 }
 
-/// Shrink a YUY2 frame by an integer factor (a box filter over f×f pixels), keeping the two-pixel
-/// Y0 U Y1 V pairs. The live preview uses this: a 4K card's raw frame is 16 MB, a 1080p one a quarter
-/// of that, and the window draws it much more smoothly. Text is always read from the full frame.
-pub fn shrink_yuy2(src: &[u8], w: u32, h: u32, f: u32) -> (Vec<u8>, u32, u32) {
-    let f = f.max(1) as usize;
-    if f == 1 || w == 0 || h == 0 {
+/// Shrink a YUY2 frame to an exact even width, averaging source samples over each output pixel's
+/// rectangle. The old integer-factor step turned a 1920-wide card into 960 when 1280 was chosen,
+/// then the browser stretched it back: a soft preview even though the FPS badge showed 60.
+/// Only the preview uses this; the text still reads the untouched full frame.
+pub fn shrink_yuy2_to(src: &[u8], w: u32, h: u32, target: u32) -> (Vec<u8>, u32, u32) {
+    let need = (w as usize).saturating_mul(h as usize).saturating_mul(2);
+    if w == 0 || h == 0 || target == 0 || src.len() < need {
         return (src.to_vec(), w, h);
     }
-    let mut ow = (w as usize) / f;
+    let mut ow = target.min(w);
     if ow % 2 != 0 { ow -= 1; } // YUY2 works in pairs
-    let oh = (h as usize) / f;
-    if ow == 0 || oh == 0 {
+    if ow == 0 || ow >= w {
         return (src.to_vec(), w, h);
     }
-    // An output pair covers f source pixels per output pixel, i.e. f consecutive source pairs
-    // starting at `ox * f`. Walk pairs (not pixels): no divisions or parity tests per sample.
-    let pairs_per_row = (w as usize) / 2;
-    let area = (f * f) as u32;
-    let src_ptr = src.as_ptr();
-    // Every byte is written below: don't zero the buffer first.
-    let mut out: Vec<u8> = Vec::with_capacity(ow * oh * 2);
-    unsafe { out.set_len(ow * oh * 2); }
-    let out_ptr = out.as_mut_ptr();
-    for oy in 0..oh {
-        for ox in 0..(ow / 2) {
-            let (mut sy, mut su, mut sv) = (0u32, 0u32, 0u32);
-            let first = ox * f;
-            for dy in 0..f {
-                let base = (oy * f + dy) * pairs_per_row * 4;
-                for sp in first..first + f {
-                    let p = base + sp * 4;
-                    // every index is inside `src`: sp < pairs_per_row, dy < h/f
-                    unsafe {
-                        sy += *src_ptr.add(p) as u32 + *src_ptr.add(p + 2) as u32;
-                        su += *src_ptr.add(p + 1) as u32;
-                        sv += *src_ptr.add(p + 3) as u32;
-                    }
+    let oh = ((h as u64 * ow as u64) / w as u64).max(1) as u32;
+    let (ws, hs, os, ohs) = (w as usize, h as usize, ow as usize, oh as usize);
+    let pairs_per_row = ws / 2;
+    let out_pairs = os / 2;
+    let mut out = vec![0u8; os * ohs * 2];
+    for oy in 0..ohs {
+        let y0 = oy * hs / ohs;
+        let y1 = ((oy + 1) * hs / ohs).max(y0 + 1).min(hs);
+        for ox in 0..out_pairs {
+            let p0 = ox * pairs_per_row / out_pairs;
+            let p1 = (ox + 1) * pairs_per_row / out_pairs;
+            let (mut sy, mut su, mut sv) = (0u64, 0u64, 0u64);
+            for y in y0..y1 {
+                let base = y * pairs_per_row * 4;
+                for p in p0..p1 {
+                    let i = base + p * 4;
+                    sy += src[i] as u64 + src[i + 2] as u64;
+                    su += src[i + 1] as u64;
+                    sv += src[i + 3] as u64;
                 }
             }
-            let o = (oy * (ow / 2) + ox) * 4;
-            let y = (sy / (2 * area)) as u8;
-            unsafe {
-                *out_ptr.add(o) = y;
-                *out_ptr.add(o + 1) = (su / area) as u8;
-                *out_ptr.add(o + 2) = y;
-                *out_ptr.add(o + 3) = (sv / area) as u8;
-            }
+            let pairs = ((y1 - y0) * (p1 - p0)) as u64;
+            let o = (oy * out_pairs + ox) * 4;
+            let y = (sy / (pairs * 2)) as u8;
+            out[o] = y;
+            out[o + 1] = (su / pairs) as u8;
+            out[o + 2] = y;
+            out[o + 3] = (sv / pairs) as u8;
         }
     }
-    (out, ow as u32, oh as u32)
+    (out, ow, oh)
 }
 
 /// BGRX (rows `w * 4` bytes) → YUY2 in BT.709 video range, the colour `yuy2_to_rgba` and the preview's
@@ -356,7 +357,7 @@ impl Shared {
     }
     /// Time for the next full frame (the one text is read from)?
     pub fn full_due(&self, last: Instant) -> bool {
-        last.elapsed() >= Duration::from_millis(self.capture_ms.load(Ordering::Relaxed).max(6))
+        last.elapsed() >= Duration::from_nanos(self.capture_ns.load(Ordering::Relaxed).max(6_944_444))
     }
     /// Is anyone watching the preview: an open stream, or the window asked for a frame in the last 2 s?
     pub fn watching(&self) -> bool {
@@ -370,15 +371,16 @@ impl Shared {
     }
     /// Time for the next preview frame — and is anyone watching?
     pub fn preview_due(&self, last: Instant) -> bool {
+        let preview_ns = self.preview_ns.load(Ordering::Relaxed).max(6_944_444);
         self.watching()
             && !self.preview_paused.load(Ordering::Relaxed)
             // ¾ of the interval: frames arrive every ~16.7 ms, and a strict 33 ms test would often just
             // miss one and wait a whole extra frame (30 fps would become ~20)
-            && last.elapsed() >= Duration::from_millis(self.preview_ms.load(Ordering::Relaxed).max(6) * 3 / 4)
+            && last.elapsed().as_nanos() as u64 >= preview_ns.saturating_mul(3) / 4
     }
     /// The preview interval exactly (for sources we pull from, like OBS, rather than ones that push frames).
     pub fn preview_interval(&self) -> Duration {
-        Duration::from_millis(self.preview_ms.load(Ordering::Relaxed).max(6))
+        Duration::from_nanos(self.preview_ns.load(Ordering::Relaxed).max(6_944_444))
     }
     /// Store a full frame (only the game's part of it, when the window shows more than the game).
     pub fn put_full(&self, w: u32, h: u32, rgba: Vec<u8>) {
@@ -493,7 +495,7 @@ pub fn shrink(src: &[u8], w: u32, h: u32, pitch: usize, bgr: bool) -> FrameData 
     }
     let oh = ((h as u64 * target as u64) / w as u64).max(1) as u32;
     let full = image::RgbaImage::from_raw(w, h, rgba).expect("raw preview frame");
-    let small = image::imageops::resize(&full, target, oh, image::imageops::FilterType::Triangle);
+    let small = image::imageops::resize(&full, target, oh, image::imageops::FilterType::Lanczos3);
     FrameData { w: target, h: oh, rgba: small.into_raw(), seq: 0 }
 }
 
@@ -535,8 +537,8 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
     loop {
         let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, want_big) = {
             let c = cfg.lock().unwrap();
-            shared.capture_ms.store(1000 / c.capture_fps.clamp(1, 144) as u64, Ordering::Relaxed);
-            shared.preview_ms.store(1000 / c.preview_fps.clamp(1, 144) as u64, Ordering::Relaxed);
+            shared.capture_ns.store(fps_to_ns(c.capture_fps), Ordering::Relaxed);
+            shared.preview_ns.store(fps_to_ns(c.preview_fps), Ordering::Relaxed);
             let preview_width = preview_width_of(c.preview_width, c.picture_4k);
             PREVIEW_MAX.store(preview_width, Ordering::Relaxed);
             // Ask the card only for the size we actually show. A 4K card output cut down to 1080p
@@ -850,6 +852,18 @@ mod preview_size_tests {
     }
 
     #[test]
+    fn preview_yuy2_width_is_the_exact_target_not_an_integer_divisor() {
+        let src = vec![128u8; (1920 * 1080 * 2) as usize];
+        let (out, w, h) = shrink_yuy2_to(&src, 1920, 1080, 1280);
+        assert_eq!((w, h), (1280, 720), "1920 to 1280, not 960");
+        assert_eq!(out.len(), (1280 * 720 * 2) as usize);
+        let (_, w, h) = shrink_yuy2_to(&src, 1920, 1080, 1920);
+        assert_eq!((w, h), (1920, 1080), "no shrink above the source");
+        let (_, w, h) = shrink_yuy2_to(&src, 1920, 1080, 960);
+        assert_eq!((w, h), (960, 540));
+    }
+
+    #[test]
     #[ignore = "manual: print the cost of one 4K frame on this machine"]
     fn bench_4k_frame_stages() {
         let (w, h) = (3840u32, 2160u32);
@@ -857,7 +871,7 @@ mod preview_size_tests {
         let c = YuvColor { bt709: true, full_range: false };
         for _ in 0..3 {
             let t = std::time::Instant::now();
-            let (d, _, _) = shrink_yuy2(&yuy2, w, h, 2);
+            let (d, _, _) = shrink_yuy2_to(&yuy2, w, h, w / 2);
             let shrink = t.elapsed();
             let t = std::time::Instant::now();
             let rgba = yuy2_to_rgba(&yuy2, w, h, c);
@@ -883,7 +897,7 @@ mod preview_size_tests {
             20, 101, 40, 200, 60, 101, 80, 200,
             100, 101, 120, 200, 140, 101, 160, 200,
         ];
-        let (out, w, h) = shrink_yuy2(&src, 4, 2, 2);
+        let (out, w, h) = shrink_yuy2_to(&src, 4, 2, 2);
         assert_eq!((w, h, out.len()), (2, 1, 4));
         assert_eq!(out.len(), (w * h * 2) as usize);
         assert_eq!(out[1], 101, "U is averaged");
@@ -891,8 +905,8 @@ mod preview_size_tests {
         assert_eq!(out[0], out[2], "both lumas of a pair are the same");
         assert!((out[0] as i32 - 90).abs() <= 1, "Y = all four source pairs averaged");
         // no shrink below the limit, and an odd width stays even
-        assert_eq!(shrink_yuy2(&src, 4, 2, 1).1, 4);
-        let one_pair = shrink_yuy2(&[0u8; 6 * 4 * 2], 6, 4, 3);
+        assert_eq!(shrink_yuy2_to(&src, 4, 2, 4).1, 4);
+        let one_pair = shrink_yuy2_to(&[0u8; 6 * 4 * 2], 6, 4, 2);
         assert_eq!((one_pair.1, one_pair.2, one_pair.0.len()), (2, 1, 4));
     }
 }

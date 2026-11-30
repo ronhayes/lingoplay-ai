@@ -11,6 +11,75 @@
     <link rel="icon" href="logo.png" />
   </head>
   <body data-page="deck">
+    <!-- First run: personal PC/Steam setup. OBS/capture is for streaming and stays in Source tab. -->
+    <div id="setup-wizard" class="wizard hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+      <div class="wizard-card">
+        <div class="wizard-head">
+          <div class="wizard-mark" aria-hidden="true">✦</div>
+          <div class="grow">
+            <div class="wizard-kicker" data-i18n>Personal setup</div>
+            <h2 id="wizard-title" data-i18n>Get your PC game ready for translation</h2>
+          </div>
+          <button id="wizard-skip" class="link" data-i18n>Skip for now</button>
+        </div>
+        <div class="wizard-steps" aria-hidden="true">
+          <span class="active" data-wstep="1">1 · <span data-i18n>Game</span></span>
+          <span data-wstep="2">2 · <span data-i18n>AI</span></span>
+          <span data-wstep="3">3 · <span data-i18n>Profile</span></span>
+        </div>
+        <div class="wizard-body">
+          <section class="wizard-pane" data-wpane="1">
+            <h3 data-i18n>Pick the game running on this PC</h3>
+            <p class="muted small" data-i18n>LingoPlay AI reads the game window directly on your PC — no OBS or extra app needed. Start the game, refresh, and pick it.</p>
+            <div class="wizard-choices">
+              <button type="button" class="wiz-choice active" data-wfilter="window">🎮 <span data-i18n>Games &amp; windows</span></button>
+              <button type="button" class="wiz-choice" data-wfilter="screen">🖥 <span data-i18n>Full screen</span></button>
+              <button type="button" class="wiz-choice" data-wfilter="advanced">⚙ <span data-i18n>Advanced / stream</span></button>
+            </div>
+            <div class="row">
+              <select id="setup-source" class="grow" dir="auto"></select>
+              <button type="button" id="setup-refresh" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
+            </div>
+            <p class="muted small" id="setup-source-hint" data-i18n>Tip: for Steam games, pick the game window. OBS/capture card is only for streaming setups.</p>
+          </section>
+          <section class="wizard-pane hidden" data-wpane="2">
+            <h3 data-i18n>Set up the AI translator</h3>
+            <p class="muted small" data-i18n>Choose the service, add the key/URL, and test one line. Your key stays on this PC.</p>
+            <div class="field"><label for="setup-lang" data-i18n>Output language</label><select id="setup-lang"></select></div>
+            <div id="setup-engines" class="engines"></div>
+            <div id="setup-engine-fields"></div>
+          </section>
+          <section class="wizard-pane hidden" data-wpane="3">
+            <h3 data-i18n>Create a profile and reading area</h3>
+            <p class="muted small" data-i18n>This saves a profile for your game with a default subtitle area. You can fine-tune areas later.</p>
+            <div class="field"><label for="setup-profile-name" data-i18n>Profile name</label><input id="setup-profile-name" dir="auto" type="text" placeholder="My game profile" /></div>
+            <div class="field"><label for="setup-tone" data-i18n>Translation tone</label>
+              <select id="setup-tone">
+                <option value="natural" data-i18n>Natural & conversational (games/series)</option>
+                <option value="cinematic" data-i18n>Cinematic & story style (movies/series)</option>
+                <option value="formal" data-i18n>Formal & clear (menus/tutorials)</option>
+              </select>
+            </div>
+            <div class="field"><label for="setup-area-preset" data-i18n>Default reading area</label>
+              <select id="setup-area-preset">
+                <option value="subtitle" data-i18n>Subtitle / dialogue (bottom)</option>
+                <option value="center" data-i18n>Center text</option>
+                <option value="full" data-i18n>Full screen text</option>
+                <option value="none" data-i18n>No area now (I will add it later)</option>
+              </select>
+            </div>
+            <label class="check"><input type="checkbox" id="setup-live" checked /><span data-i18n>Turn on live translation and overlay</span></label>
+            <p class="muted small" data-i18n>The image is always read in full quality; the area only controls where translation appears.</p>
+          </section>
+        </div>
+        <div class="wizard-foot">
+          <button type="button" id="wizard-prev" class="btn hidden" data-i18n>Back</button>
+          <span class="grow"></span>
+          <button type="button" id="wizard-next" class="btn primary" data-i18n>Next</button>
+          <button type="button" id="wizard-done" class="btn primary hidden" data-i18n>Finish setup</button>
+        </div>
+      </div>
+    </div>
     <header>
       <!-- left: who we are, and Play / Setup -->
       <div class="hd-start">
@@ -28,7 +97,7 @@
         <div id="status" class="pill"><span class="dot"></span><span id="status-text" data-i18n dir="auto">Starting…</span></div>
         <button id="tv-pill" class="pill tv-pill hidden"><span class="dot"></span><span id="tv-pill-text" dir="ltr"></span></button>
       </div>
-      <!-- Play mode only: the same four switches, one tap away while playing -->
+      <!-- Play mode only: the same switches as their own settings sections, one tap away -->
       <div class="play-quick" role="group" aria-label="Quick switches" data-i18n-title title="The same switches as Show on">
         <button class="pq" data-quick="overlays_enabled" aria-pressed="false"><span data-i18n>Overlays</span></button>
         <button class="pq" data-quick="cover_english" aria-pressed="false"><span data-i18n>Hide English</span></button>
@@ -141,20 +210,26 @@
 
       <nav class="deck-nav tabs" aria-label="Settings sections">
         <button id="back-to-deck" class="deck-nav-back" data-i18n-title title="Back to the live preview"><span aria-hidden="true">↩</span><span data-i18n>Preview</span></button>
-        <div class="deck-nav-title" data-i18n>Explore</div>
-        <p class="deck-nav-hint" data-i18n>Picture and translation settings.</p>
+        <div class="deck-nav-title" data-i18n>Capture</div>
+        <p class="deck-nav-hint" data-i18n>Source, image and timing — each in its own place.</p>
         <button data-tab="source" class="active"><span aria-hidden="true">⌖</span><span data-i18n>Source</span></button>
         <button data-tab="image"><span aria-hidden="true">◈</span><span data-i18n>Image</span></button>
-        <button data-tab="show"><span aria-hidden="true">▣</span><span data-i18n>Show on</span></button>
+        <button data-tab="timing"><span aria-hidden="true">⏱</span><span data-i18n>Timing</span></button>
+        <button data-tab="obs"><span aria-hidden="true">◎</span><span data-i18n>OBS</span></button>
+        <div class="deck-nav-sep"></div>
+        <div class="deck-nav-title" data-i18n>Translation</div>
+        <p class="deck-nav-hint" data-i18n>AI, subtitles and where they appear.</p>
+        <button data-tab="translator"><span aria-hidden="true">✦</span><span data-i18n>AI translator</span></button>
+        <button data-tab="subtitle"><span aria-hidden="true">▤</span><span data-i18n>Subtitles</span></button>
+        <button data-tab="show"><span aria-hidden="true">▣</span><span data-i18n>Display &amp; network</span></button>
         <button data-tab="snapshot"><span aria-hidden="true">▧</span><span data-i18n>Snapshot</span></button>
-        <button data-tab="translator"><span aria-hidden="true">✦</span><span data-i18n>Translator</span></button>
         <div class="deck-nav-sep"></div>
         <div class="deck-nav-title" data-i18n>Game profile</div>
         <p class="deck-nav-hint" data-i18n>Profile, read areas and game pages.</p>
         <button data-tab="profile"><span aria-hidden="true">◆</span><span data-i18n>Game profile</span></button>
         <button data-tab="areas"><span aria-hidden="true">▦</span><span data-i18n>Read areas</span></button>
-        <button data-tab="pages"><span aria-hidden="true">▤</span><span data-i18n>Game pages</span></button>
-        <div class="deck-nav-tip"><span data-i18n>Quick access</span><span data-i18n>Click a section to open its settings.</span></div>
+        <button data-tab="pages"><span aria-hidden="true">▥</span><span data-i18n>Game pages</span></button>
+        <div class="deck-nav-tip"><span data-i18n>Quick access</span><span data-i18n>Every setting has its own section.</span></div>
         <div class="deck-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </nav>
 
@@ -162,117 +237,38 @@
 
         <div class="tab" id="tab-source">
           <h3 data-i18n>Picture source</h3>
-          <p class="muted" data-i18n>A window (only that window is read, even when covered), a capture card, or a source in OBS.</p>
+          <p class="muted" data-i18n>Pick the game window on this PC. Capture cards and OBS are available in Advanced / stream sources.</p>
           <div class="row">
             <select id="window_title" class="grow"></select>
             <button id="refresh-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
           </div>
-          <!-- Xbox remote play in a window of the app (Microsoft's web player) -->
           <div id="xbox-row" class="callout" hidden>
             <p data-i18n>Sign in with your Microsoft account in the player's window, choose your console and play there. A controller connected to this PC plays in it.</p>
             <button id="xbox-open" class="btn" data-i18n>Open the Xbox player</button>
           </div>
-          <!-- PS5 remote play in the app (chiaki-ng): linked once in three steps (PSN, the PS5, its PIN),
-               then the linked PS5 with Wake, Unlink and the stream's quality (drawn by app.js) -->
           <div id="ps5-panel" hidden></div>
-          <div class="callout steam-setup">
-            <b data-i18n>Steam / PC game setup</b>
-            <ol class="setup-steps">
-              <li data-i18n>Start the game in Steam or on this PC, then press Refresh and pick its window.</li>
-              <li data-i18n>For a capture card, pick the card or its OBS source; turn Preview on and use Snapshot to test one frame.</li>
-              <li data-i18n>Choose a game profile, set its read areas, and pick the translation tone in that profile.</li>
-            </ol>
-          </div>
-          <p id="obs-card-hint" class="muted small" data-i18n-html>Capture card already used by OBS? OBS keeps it to itself — pick the card's <b>OBS source</b> instead.</p>
-          <!-- a window that shows the game with other things around it: only its game part is read -->
           <div id="source-part" class="part-row">
             <div class="part-text"><b data-i18n>Part of the window</b> <span id="source-part-state" class="muted small"></span></div>
             <button id="source-part-choose" class="btn" data-i18n>Choose the game's part</button>
             <button id="source-part-clear" class="link" data-i18n>Whole window</button>
           </div>
-          <p id="source-part-hint" class="muted small" data-i18n>For an app that shows the game with its own panels and buttons around it (a streaming or upscaling app): read only the game.</p>
-          <!-- a capture card: its sound on this PC's speakers (the app reads only its picture) -->
-          <div id="card-sound" hidden>
-            <label class="check"><input type="checkbox" id="card_sound" /> <span data-i18n>Play the card's sound on this PC</span></label>
-            <div class="row" id="card-sound-opts">
-              <select id="card_sound_input" class="grow"></select>
-              <input type="range" id="card_sound_volume" min="0" max="100" step="5" data-i18n-title title="Volume" style="width:110px" />
-            </div>
-            <div id="card-sound-status" class="muted small"></div>
-          </div>
+          <p id="source-part-hint" class="muted small" data-i18n>For an app that shows the game with its own panels around it, read only the game area.</p>
           <div id="source-status" class="callout"></div>
           <button id="camera-settings" class="link" hidden data-i18n>Open Windows camera settings</button>
-
-          <h3>OBS</h3>
-          <p class="muted small" data-i18n-html>To read OBS sources, turn on <b>Tools → WebSocket Server Settings → Enable WebSocket server</b> in OBS, then enter its port and password below and press <b>Connect</b>.</p>
-          <div class="row bottom">
-            <div class="field port"><label for="obs_port" data-i18n>Port</label><input type="number" id="obs_port" min="1" max="65535" /></div>
-            <div class="field grow"><label for="obs_password" data-i18n>Password</label><input type="password" id="obs_password" autocomplete="off" /></div>
-            <button id="obs-connect" class="btn" data-i18n>Connect</button>
+          <h3 data-i18n>Live source test</h3>
+          <p class="muted small" data-i18n>Use this box to confirm the selected source is sending a picture.</p>
+          <div class="source-test-box">
+            <img id="source-test-frame" alt="" />
+            <div id="source-test-empty" class="muted small" data-i18n>No live picture yet.</div>
           </div>
-          <div id="obs-status" class="callout" data-i18n>Not connected yet.</div>
-
-          <h3 data-i18n>Timing</h3>
-          <div class="form" id="timing-form"></div>
         </div>
 
-        <!-- the picture itself: how sharp and smooth it is, and its colours -->
         <div class="tab hidden" id="tab-image">
           <h3 data-i18n>Image</h3>
-          <p class="muted small" data-i18n>These change only the picture you watch. Reading text always uses the untouched full-size frame, so translation is not affected.</p>
+          <p class="muted small" data-i18n>Image quality settings. OCR always reads the full untouched frame.</p>
           <div class="form" id="image-form"></div>
-        </div>
-
-        <!-- where the translations are shown besides the PC: a TV, other devices, OBS -->
-        <div class="tab hidden" id="tab-show">
-          <h3 data-i18n>Quick switches</h3>
-          <p class="muted small" data-i18n>What the app shows over the game, in this window and on your other devices.</p>
-          <div class="form switch-grid">
-            <label class="check" data-i18n-title title="Show the translation on top of the game window"><input type="checkbox" id="overlays_enabled" /> <span data-i18n>Overlays</span></label>
-            <label class="check" data-i18n-title title="Cover and completely hide the original English subtitle with a solid dark box"><input type="checkbox" id="cover_english" /> <span data-i18n>Hide English</span></label>
-            <label class="check" data-i18n-title title="Keep listing every translation here and on the home-network page, even with the overlays off"><input type="checkbox" id="live_translations" /> <span data-i18n>Live translations</span></label>
-            <label class="check" data-i18n-title title="Show the live picture in this window"><input type="checkbox" id="preview-on" /> <span data-i18n>Preview</span></label>
-          </div>
-
-          <h3 data-i18n>Overlays on this PC</h3>
-          <p class="hint" data-i18n>The translations are drawn over the game's window. Pick another window when you read the picture from a capture card, OBS or another app's camera, but watch the game in this window.</p>
-          <div class="row">
-            <select id="overlay_window" class="grow"></select>
-            <button id="refresh-overlay-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
-          </div>
-          <div id="overlay-part" class="part-row">
-            <div class="part-text"><b data-i18n>Part of the window</b> <span id="overlay-part-state" class="muted small"></span></div>
-            <button id="overlay-part-choose" class="btn" data-i18n>Choose the game's part</button>
-            <button id="overlay-part-clear" class="link" data-i18n>Whole window</button>
-          </div>
-          <div id="overlay-status" class="callout"></div>
-
-          <h3 data-i18n>Virtual camera</h3>
-          <p class="hint" data-i18n>Send the game with its translations as a webcam to other apps (Discord, Zoom, a streaming app): pick "OBS Virtual Camera" as the camera there. It uses the camera OBS Studio installs; OBS itself needn't be open, but its own Start Virtual Camera must be off.</p>
-          <label class="check"><input type="checkbox" id="virtual_camera" /> <span data-i18n>Send as a camera</span></label>
-          <div id="vcam-status" class="callout"></div>
-
-          <h3 data-i18n>Show on a TV</h3>
-          <p class="hint" data-i18n>The translations over the game on a Google TV, Android TV, LG or Samsung TV, with the LingoPlay AI app. Open the app on the TV, then connect it here with the code it shows.</p>
-          <button id="tv-find" class="btn wide" data-i18n>Connect a TV</button>
-          <div id="tv-found" class="tv-list"></div>
-          <div id="tv-connected" class="tv-list"></div>
-
-          <h3 data-i18n>Live translations on other devices</h3>
-          <label class="check"><input type="checkbox" id="lan-on" /> <span data-i18n>Share on my home network</span></label>
-          <div id="lan-info" class="callout"></div>
-          <label class="check"><input type="checkbox" id="lan-control" /> <span data-i18n>Allow changes from that page</span></label>
-          <p class="muted small" data-i18n>Lets the page switch the overlays and the live translations, and show or hide read areas and game pages.</p>
-
-          <h3>OBS</h3>
-          <p class="muted small" data-i18n-html>Show the translation in OBS: add a <b>Browser Source</b> above your capture card source with this URL, width and height the same as your canvas (e.g. 1920 × 1080):</p>
-          <div class="row">
-            <input type="text" id="obs-url" class="grow" readonly dir="ltr" />
-            <button id="obs-url-copy" class="btn" data-i18n>Copy</button>
-          </div>
-          <div id="obs-canvas" class="canvas-size"></div>
-
-          <h3 data-i18n>Preview</h3>
+          <h3 data-i18n>Preview overlay</h3>
+          <p class="muted small" data-i18n>Show FPS and other preview-only overlays.</p>
           <div class="form" id="preview-form"></div>
           <div id="debug-section" hidden>
             <h3 data-i18n>Debugging</h3>
@@ -281,13 +277,42 @@
           </div>
         </div>
 
-        <div class="tab hidden" id="tab-profile">
-          <h3 data-i18n>Game profile</h3>
-          <p class="muted" data-i18n>A profile holds a game's read areas, how its translations look, and the game's own pages it translates. Built-in profiles can't be changed: make a copy to adjust one.</p>
-          <div id="profile-form"></div>
+        <div class="tab hidden" id="tab-timing">
+          <h3 data-i18n>Timing</h3>
+          <p class="muted small" data-i18n>Capture and OCR timing for reading text reliably.</p>
+          <div class="form" id="timing-form"></div>
+        </div>
 
-          <h3 data-i18n>Subtitle look</h3>
-          <p class="muted small" data-i18n>Size and darkness of the subtitle box on the picture.</p>
+        <div class="tab hidden" id="tab-obs">
+          <h3 data-i18n>OBS connection</h3>
+          <p class="muted small" data-i18n-html>Only for streaming. Turn on <b>Tools → WebSocket Server Settings → Enable WebSocket server</b> in OBS, then connect here.</p>
+          <div class="row bottom">
+            <div class="field port"><label for="obs_port" data-i18n>Port</label><input type="number" id="obs_port" min="1" max="65535" /></div>
+            <div class="field grow"><label for="obs_password" data-i18n>Password</label><input type="password" id="obs_password" autocomplete="off" /></div>
+            <button id="obs-connect" class="btn" data-i18n>Connect</button>
+          </div>
+          <div id="obs-status" class="callout" data-i18n>Not connected yet.</div>
+          <h3 data-i18n>OBS Browser Source</h3>
+          <p class="muted small" data-i18n-html>Add a <b>Browser Source</b> above your capture card source with this URL and your canvas size.</p>
+          <div class="row">
+            <input type="text" id="obs-url" class="grow" readonly dir="ltr" />
+            <button id="obs-url-copy" class="btn" data-i18n>Copy</button>
+          </div>
+          <div id="obs-canvas" class="canvas-size"></div>
+          <div id="card-sound" hidden>
+            <h3 data-i18n>Capture card sound</h3>
+            <label class="check"><input type="checkbox" id="card_sound" /> <span data-i18n>Play the card's sound on this PC</span></label>
+            <div class="row" id="card-sound-opts">
+              <select id="card_sound_input" class="grow"></select>
+              <input type="range" id="card_sound_volume" min="0" max="100" step="5" data-i18n-title title="Volume" style="width:110px" />
+            </div>
+            <div id="card-sound-status" class="muted small"></div>
+          </div>
+        </div>
+
+        <div class="tab hidden" id="tab-subtitle">
+          <h3 data-i18n>Subtitle appearance</h3>
+          <p class="muted small" data-i18n>Subtitle box size and opacity. Text style details are in the profile.</p>
           <div class="row subtitle-look">
             <div class="field grow">
               <label for="qb-size" data-i18n>Subtitle size</label>
@@ -300,6 +325,47 @@
               <span id="qb-opacity-val" class="qb-val">80%</span>
             </div>
           </div>
+          <h3 data-i18n>Quick switches</h3>
+          <div class="form switch-grid">
+            <label class="check"><input type="checkbox" id="overlays_enabled" /> <span data-i18n>Overlays</span></label>
+            <label class="check"><input type="checkbox" id="cover_english" /> <span data-i18n>Hide English</span></label>
+            <label class="check"><input type="checkbox" id="live_translations" /> <span data-i18n>Live translations</span></label>
+            <label class="check"><input type="checkbox" id="preview-on" /> <span data-i18n>Preview</span></label>
+          </div>
+        </div>
+
+        <div class="tab hidden" id="tab-show">
+          <h3 data-i18n>Overlay on this PC</h3>
+          <p class="hint" data-i18n>Draw translations over the game window. Use another window only for advanced capture/stream setups.</p>
+          <div class="row">
+            <select id="overlay_window" class="grow"></select>
+            <button id="refresh-overlay-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
+          </div>
+          <div id="overlay-part" class="part-row">
+            <div class="part-text"><b data-i18n>Part of the window</b> <span id="overlay-part-state" class="muted small"></span></div>
+            <button id="overlay-part-choose" class="btn" data-i18n>Choose the game's part</button>
+            <button id="overlay-part-clear" class="link" data-i18n>Whole window</button>
+          </div>
+          <div id="overlay-status" class="callout"></div>
+
+          <h3 data-i18n>Virtual camera</h3>
+          <label class="check"><input type="checkbox" id="virtual_camera" /> <span data-i18n>Send as a camera</span></label>
+          <div id="vcam-status" class="callout"></div>
+
+          <h3 data-i18n>TV &amp; network</h3>
+          <p class="hint" data-i18n>Show translations on TV or other devices on your home network.</p>
+          <button id="tv-find" class="btn wide" data-i18n>Connect a TV</button>
+          <div id="tv-found" class="tv-list"></div>
+          <div id="tv-connected" class="tv-list"></div>
+          <label class="check"><input type="checkbox" id="lan-on" /> <span data-i18n>Share on my home network</span></label>
+          <div id="lan-info" class="callout"></div>
+          <label class="check"><input type="checkbox" id="lan-control" /> <span data-i18n>Allow changes from that page</span></label>
+        </div>
+
+        <div class="tab hidden" id="tab-profile">
+          <h3 data-i18n>Game profile</h3>
+          <p class="muted" data-i18n>A profile holds a game's read areas, how its translations look, and the game's own pages it translates. Built-in profiles can't be changed: make a copy to adjust one.</p>
+          <div id="profile-form"></div>
         </div>
 
         <div class="tab hidden" id="tab-pages">
@@ -324,11 +390,12 @@
             <div class="ai-setup-icon" aria-hidden="true">✦</div>
             <div class="grow">
               <b data-i18n>AI provider setup</b>
-              <p class="muted small" data-i18n>Set up a Claude or OpenAI-compatible API key and URL below first. The key stays on this PC. Test the line before you start playing.</p>
+              <p class="muted small" data-i18n>Set up a provider below: a Claude or OpenAI-compatible API key and URL, or Local AI (Ollama / LM Studio). Keys stay on this PC. Test the line before you start playing.</p>
             </div>
             <button id="ai-setup-jump" class="btn" data-i18n>Open provider fields</button>
           </div>
-          <h3 data-i18n>Language</h3>
+          <h3 data-i18n>Output language</h3>
+          <p class="muted small" data-i18n>The game's English text becomes this language. English (Original) shows the text as it is, without translation.</p>
           <div class="field"><select id="target-lang"></select></div>
           <p class="muted small" id="lang-note"></p>
           <h3 data-i18n>Translation service</h3>

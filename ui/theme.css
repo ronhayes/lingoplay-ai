@@ -127,12 +127,15 @@ body[data-mode="setup"][data-page="settings"][data-tab="areas"] main {
 body[data-mode="setup"][data-page="settings"][data-tab="areas"] .stage { display: flex; }
 body[data-mode="setup"][data-page="deck"] aside { display: none; }
 body[data-mode="play"] main {
-  grid-template-columns: minmax(0, 1fr) 250px;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 24%, 360px);
+  grid-template-rows: minmax(0, 1fr) fit-content(45%);
   grid-template-areas:
-    "log preview"
-    "log side";
+    "preview log"
+    "preview side";
 }
+body[data-mode="play"] .viewport { aspect-ratio: auto; min-width: 0; }
+body[data-mode="play"] .deck-avatar,
+body[data-mode="play"] .deck-side-block:has(#deck-recent) { display: none; }
 body[data-mode="play"] .deck-nav,
 body[data-mode="play"] aside,
 body[data-mode="play"] .toolbar,
@@ -298,9 +301,12 @@ html[lang="fa"] .deck-hero .kicker, html[lang="ar"] .deck-hero .kicker { letter-
 .deck-recent .ar { font-size: 13px; }
 .deck-side-foot { margin-top: auto; color: var(--muted); font-size: 11px; text-align: center; }
 
-/* Persian/Arabic text keeps its own rhythm */
-html[lang="fa"], html[lang="ar"] { --sans: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", sans-serif; }
-html[lang="fa"] body, html[lang="ar"] body { font-family: var(--sans); letter-spacing: 0; }
+/* Persian/Arabic text keeps its own rhythm (Arabic keeps its own font, not the Persian one) */
+html[lang="fa"] { --sans: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", sans-serif; }
+html[lang="ar"] { --sans: "Tajawal", "Segoe UI", sans-serif; }
+html[lang="fa"] body, html[lang="ar"] body { font-family: var(--sans); font-size: 15px; letter-spacing: 0; }
+html[lang="fa"] :is(.sub, .glance .k, .deck-nav-hint, .brand .name, .kicker, .ctl h4) { letter-spacing: 0; }
+html[lang="fa"] :is(#ai-pf-title, #ai-pf-ctx), html[lang="ar"] :is(#ai-pf-title, #ai-pf-ctx) { unicode-bidi: plaintext; }
 html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align: right; }
 
 @media (max-width: 1080px) {
@@ -311,9 +317,8 @@ html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align:
       "nav panel hero"
       "nav panel stage";
   }
-  body[data-mode="play"] main { grid-template-columns: minmax(0, 1fr) 220px; }
   .deck-side { display: none; }
-  body[data-mode="play"] main { grid-template-areas: "log preview"; grid-template-rows: minmax(0, 1fr); }
+  body[data-mode="play"] main { grid-template-areas: "preview log"; grid-template-rows: minmax(0, 1fr); }
   .deck-hero-sub { display: none; }
 }
 @media (max-width: 900px) {
@@ -324,6 +329,14 @@ html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align:
   }
   body > header { gap: 6px; padding: 0 10px; }
   .hd-mid { display: none; }
+}
+
+@media (max-width: 760px) {
+  body[data-mode="play"] main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 30%);
+    grid-template-areas: "preview" "log";
+  }
 }
 
 @media (max-height: 760px) {

@@ -650,16 +650,19 @@ impl Translator {
             }
         }
         let segs = polite(&cfg.target_lang, segs);
-        // An answer in English instead (a model's note on a licence plate or a jumble of letters: "the
-        // line can't be translated") is never drawn over the game.
         let lang = crate::langs::get(&cfg.target_lang);
         let out: String = segs.iter().map(|s| s.0.as_str()).collect();
-        if english_leak(line, &out, lang.native) {
-            bail!("the translation came back in English, not shown: {out}");
+        // "English (Original)" output is intentional passthrough/debug output.
+        if cfg.target_lang != "en" {
+            // An answer in English instead (a model's note on a licence plate or a jumble of letters: "the
+            // line can't be translated") is never drawn over the game.
+            if english_leak(line, &out, lang.native) {
+                bail!("the translation came back in English, not shown: {out}");
+            }
         }
         // The offline model makes up a whole sentence for a few stray letters (a licence plate's edge
         // read as "I.JGO" -> a heading about an anti-corruption expert group): far longer than the line.
-        if cfg.engine == "local" && made_up(line, &out) {
+        if cfg.engine == "local" && cfg.target_lang != "en" && made_up(line, &out) {
             bail!("the translation is far longer than the line, not shown: {out}");
         }
         Ok(segs)
@@ -673,6 +676,11 @@ impl Translator {
         icons: &[String],
         status: &dyn Fn(String),
     ) -> Result<Segments> {
+        if crate::langs::is_english_output(&cfg.target_lang) {
+            let segs = passthrough_icon_segments(line, icons);
+            self.lines += 1;
+            return Ok(segs);
+        }
         // Slang machine translators mistake for a name ("C'mon" -> "سيد (كومون)"): give them plain words.
         let expanded = expand_slang(line);
         let line = expanded.as_str();
@@ -680,6 +688,7 @@ impl Translator {
         let model_tag = match cfg.engine.as_str() {
             "claude" => cfg.claude_model.as_str(),
             "openai" => cfg.openai_model.as_str(),
+            "ollama" => cfg.ollama_model.as_str(),
             _ => "",
         };
         let style_tag = if cfg.target_lang == "fa" { cfg.persian_style.as_str() } else { cfg.dialect.as_str() };
@@ -695,7 +704,7 @@ impl Translator {
         }
         let segs = if cfg.engine == "claude" {
             self.claude(cfg, line, phrases, icons)?
-        } else if cfg.engine == "openai" {
+        } else if cfg.engine == "openai" || cfg.engine == "ollama" {
             self.openai(cfg, line, phrases, icons)?
         } else {
             // Machine translators can't be trusted to keep markers, so translate the line without
@@ -1072,14 +1081,19 @@ impl Translator {
         Ok(self.llm_reply(&out, &colors, icons, line))
     }
 
-    /// OpenAI and OpenAI-compatible APIs (ChatGPT, DeepSeek, OpenRouter, Groq, AvalAI, GapGPT, Ollama...).
+    /// OpenAI and OpenAI-compatible APIs (ChatGPT, DeepSeek, OpenRouter, Groq, AvalAI, GapGPT, Ollama/LM Studio).
     fn openai(&mut self, cfg: &Config, line: &str, phrases: &[(String, String)], icons: &[String]) -> Result<Segments> {
-        let url = openai_chat_url(&cfg.openai_base_url);
-        if !is_local_url(&url) {
-            need(&cfg.openai_key, "OpenAI / API key")?;
+        let is_ollama = cfg.engine == "ollama";
+        let base_url = if is_ollama { &cfg.ollama_url } else { &cfg.openai_base_url };
+        let key = if is_ollama { "" } else { cfg.openai_key.trim() };
+        let model = if is_ollama {
+            if cfg.ollama_model.trim().is_empty() { "qwen2.5:7b" } else { cfg.ollama_model.trim() }
+        } else if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
+        let url = openai_chat_url(base_url);
+        if !is_ollama && !is_local_url(&url) {
+            need(key, "OpenAI / API key")?;
         }
         let (system, prompt, colors) = self.llm_prompt(cfg, line, phrases, icons);
-        let model = if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
         let body = json!({
             "model": model,
             "messages": [
@@ -1090,16 +1104,18 @@ impl Translator {
             "temperature": 0.2,
         });
         let mut req = self.http.post(&url);
-        if !cfg.openai_key.trim().is_empty() {
-            req = req.bearer_auth(cfg.openai_key.trim());
+        if !key.is_empty() {
+            req = req.bearer_auth(key);
         }
         let v = self.post_json(req.json(&body))?;
 
-        let (pin, pout) = openai_price(model);
-        let usage = &v["usage"];
-        let in_tok = usage["prompt_tokens"].as_f64().or_else(|| usage["input_tokens"].as_f64()).unwrap_or(0.0);
-        let out_tok = usage["completion_tokens"].as_f64().or_else(|| usage["output_tokens"].as_f64()).unwrap_or(0.0);
-        self.cost_usd += (in_tok * pin + out_tok * pout) / 1e6;
+        if !is_ollama {
+            let (pin, pout) = openai_price(model);
+            let usage = &v["usage"];
+            let in_tok = usage["prompt_tokens"].as_f64().or_else(|| usage["input_tokens"].as_f64()).unwrap_or(0.0);
+            let out_tok = usage["completion_tokens"].as_f64().or_else(|| usage["output_tokens"].as_f64()).unwrap_or(0.0);
+            self.cost_usd += (in_tok * pin + out_tok * pout) / 1e6;
+        }
         let Some(raw) = openai_chat_text(&v) else { return Ok(Vec::new()) };
         let out = if cfg.target_lang == "fa" { persian_normalize(&raw) } else { raw };
         Ok(self.llm_reply(&out, &colors, icons, line))
@@ -1144,12 +1160,17 @@ impl Translator {
         }
         let list: Vec<String> = blocks.iter().map(|(n, en)| format!("{n}: {en}")).collect();
         let prompt = format!("Text blocks:\n{}", list.join("\n"));
-        let text = if cfg.engine == "openai" {
-            let url = openai_chat_url(&cfg.openai_base_url);
-            if !is_local_url(&url) {
-                need(&cfg.openai_key, "OpenAI / API key")?;
+        let text = if cfg.engine == "openai" || cfg.engine == "ollama" {
+            let is_ollama = cfg.engine == "ollama";
+            let base_url = if is_ollama { &cfg.ollama_url } else { &cfg.openai_base_url };
+            let key = if is_ollama { "" } else { cfg.openai_key.trim() };
+            let model = if is_ollama {
+                if cfg.ollama_model.trim().is_empty() { "qwen2.5:7b" } else { cfg.ollama_model.trim() }
+            } else if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
+            let url = openai_chat_url(base_url);
+            if !is_ollama && !is_local_url(&url) {
+                need(key, "OpenAI / API key")?;
             }
-            let model = if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
             let body = json!({
                 "model": model,
                 "messages": [
@@ -1163,14 +1184,16 @@ impl Translator {
                 "temperature": 0.2,
             });
             let mut req = self.http.post(&url);
-            if !cfg.openai_key.trim().is_empty() {
-                req = req.bearer_auth(cfg.openai_key.trim());
+            if !key.is_empty() {
+                req = req.bearer_auth(key);
             }
             let v = self.post_json(req.json(&body))?;
-            let (pin, pout) = openai_price(model);
-            let in_tok = v["usage"]["prompt_tokens"].as_f64().or_else(|| v["usage"]["input_tokens"].as_f64()).unwrap_or(0.0);
-            let out_tok = v["usage"]["completion_tokens"].as_f64().or_else(|| v["usage"]["output_tokens"].as_f64()).unwrap_or(0.0);
-            self.cost_usd += (in_tok * pin + out_tok * pout) / 1e6;
+            if !is_ollama {
+                let (pin, pout) = openai_price(model);
+                let in_tok = v["usage"]["prompt_tokens"].as_f64().or_else(|| v["usage"]["input_tokens"].as_f64()).unwrap_or(0.0);
+                let out_tok = v["usage"]["completion_tokens"].as_f64().or_else(|| v["usage"]["output_tokens"].as_f64()).unwrap_or(0.0);
+                self.cost_usd += (in_tok * pin + out_tok * pout) / 1e6;
+            }
             openai_chat_text(&v).unwrap_or_default()
         } else {
             let url = claude_messages_url(&cfg.claude_base_url);
@@ -1216,7 +1239,7 @@ impl Translator {
     /// back redrawn (the Interactions API).
     /// Ask the configured AI model (Claude or OpenAI-compatible) to build a smart profile for a game,
     /// movie or series title: returns `(detected_tone, context_summary, Vec<(english_term, target_translation)>)`.
-    pub fn generate_profile_glossary(&mut self, cfg: &Config, title: &str) -> Result<(String, String, Vec<(String, String)>)> {
+    pub fn generate_profile_glossary(&mut self, cfg: &Config, title: &str, provider: &str) -> Result<(String, String, Vec<(String, String)>)> {
         let title = title.trim();
         if title.is_empty() {
             bail!("Enter a game, movie, or series name first.");
@@ -1247,27 +1270,33 @@ impl Translator {
         );
         let prompt = format!("Create the localization context and glossary JSON for: {title}");
 
-        // Pick whichever AI provider is active or configured (Claude or OpenAI-compatible).
-        let use_openai = match cfg.engine.as_str() {
-            "openai" => true,
-            "claude" => false,
-            _ => {
-                if !cfg.openai_key.trim().is_empty() || is_local_url(&openai_chat_url(&cfg.openai_base_url)) {
-                    true
-                } else if !cfg.claude_key.trim().is_empty() || is_local_url(&claude_messages_url(&cfg.claude_base_url)) {
-                    false
-                } else {
-                    bail!("Set up Claude or OpenAI-compatible API key & URL in the Translator tab first.");
-                }
-            }
-        };
+        if !matches!(provider, "ollama" | "openai" | "claude") {
+            bail!("Choose a profile generation service.");
+        }
 
-        let raw = if use_openai {
-            let url = openai_chat_url(&cfg.openai_base_url);
-            if !is_local_url(&url) {
-                need(&cfg.openai_key, "OpenAI / API key")?;
+        let profile_request = |req| self.post_json(req).map_err(|error| {
+            if error.to_string().starts_with("HTTP 401 ") {
+                let name = match provider {
+                    "ollama" => "Ollama / LM Studio",
+                    "openai" => "OpenAI / API",
+                    _ => "Claude",
+                };
+                anyhow::anyhow!("Profile authentication failed: {name}")
+            } else {
+                error
             }
-            let model = if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
+        });
+        let raw = if provider == "openai" || provider == "ollama" {
+            let is_ollama = provider == "ollama";
+            let base_url = if is_ollama { &cfg.ollama_url } else { &cfg.openai_base_url };
+            let key = if is_ollama { "" } else { cfg.openai_key.trim() };
+            let model = if is_ollama {
+                if cfg.ollama_model.trim().is_empty() { "qwen2.5:7b" } else { cfg.ollama_model.trim() }
+            } else if cfg.openai_model.trim().is_empty() { "gpt-4o-mini" } else { cfg.openai_model.trim() };
+            let url = openai_chat_url(base_url);
+            if !is_ollama && !is_local_url(&url) {
+                need(key, "OpenAI / API key")?;
+            }
             let body = json!({
                 "model": model,
                 "messages": [
@@ -1278,10 +1307,10 @@ impl Translator {
                 "temperature": 0.3,
             });
             let mut req = self.http.post(&url).timeout(Duration::from_secs(45));
-            if !cfg.openai_key.trim().is_empty() {
-                req = req.bearer_auth(cfg.openai_key.trim());
+            if !key.is_empty() {
+                req = req.bearer_auth(key);
             }
-            let v = self.post_json(req.json(&body))?;
+            let v = profile_request(req.json(&body))?;
             openai_chat_text(&v).unwrap_or_default()
         } else {
             let url = claude_messages_url(&cfg.claude_base_url);
@@ -1301,9 +1330,9 @@ impl Translator {
                 .post(&url)
                 .timeout(Duration::from_secs(45))
                 .header("x-api-key", cfg.claude_key.trim())
-            .header("Authorization", format!("Bearer {}", cfg.claude_key.trim()))
+                .header("Authorization", format!("Bearer {}", cfg.claude_key.trim()))
                 .header("anthropic-version", "2023-06-01");
-            let v = self.post_json(req.json(&body))?;
+            let v = profile_request(req.json(&body))?;
             v["content"]
                 .as_array()
                 .map(|b| b.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect())
@@ -1639,6 +1668,42 @@ fn color_tokens(sentence: &str, targets: &[(Vec<String>, String)]) -> Segments {
 
 
 // ------------------------------------------------------------------------------------- button icons
+
+/// Keep original English text but turn "⟦n⟧" placeholders into icon segments.
+fn passthrough_icon_segments(line: &str, icons: &[String]) -> Segments {
+    let mut segs: Segments = Vec::new();
+    let mut text = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '⟦' {
+            let mut num = String::new();
+            while let Some(&d) = chars.peek() {
+                chars.next();
+                if d == '⟧' { break; }
+                num.push(d);
+                if num.len() > 3 { num.clear(); break; }
+            }
+            if let Ok(n) = num.parse::<usize>() {
+                if let Some(icon) = icons.get(n.saturating_sub(1)) {
+                    if !text.is_empty() {
+                        segs.push((std::mem::take(&mut text), None));
+                    }
+                    segs.push((String::new(), Some(format!("icon:{icon}"))));
+                    continue;
+                }
+            }
+            text.push('⟦');
+            text.push_str(&num);
+            text.push('⟧');
+            continue;
+        }
+        text.push(c);
+    }
+    if !text.is_empty() || segs.is_empty() {
+        segs.push((text, None));
+    }
+    segs
+}
 
 /// Where an icon sat in the English line.
 pub struct IconAnchor {

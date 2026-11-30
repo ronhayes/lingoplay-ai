@@ -126,7 +126,7 @@ pub fn make(frame: &FrameData, private: &[[f64; 4]], tools: Tools, id: String) -
     let lang = crate::langs::get(&cfg.target_lang);
     // the private parts covered (dark) in the picture that is shown, sent and saved
     let frame = covered(frame, private);
-    let image = jpeg_data_url(&frame, 1920, 88)?;
+    let image = jpeg_data_url(&frame, 2560, 92)?;
 
     if service == "azure-image" || service == "gemini-image" {
         let (bytes, mime) = if service == "gemini-image" {
@@ -463,7 +463,7 @@ fn scaled(frame: &FrameData, max_w: u32) -> image::RgbImage {
     let img = image::RgbImage::from_raw(frame.w, frame.h, rgb).unwrap_or_default();
     if frame.w > max_w {
         let h = (frame.h as f64 * max_w as f64 / frame.w as f64).round() as u32;
-        image::imageops::resize(&img, max_w, h.max(1), image::imageops::FilterType::Triangle)
+        image::imageops::resize(&img, max_w, h.max(1), image::imageops::FilterType::Lanczos3)
     } else {
         img
     }

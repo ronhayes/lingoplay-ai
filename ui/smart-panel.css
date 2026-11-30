@@ -295,3 +295,112 @@ body[data-mode="setup"][data-page="deck"] .panel-note { display: none; }
   color: var(--smart-text);
 }
 .switch-grid .check input[type="checkbox"] { order: 2; margin-inline-start: auto; }
+
+/* First-run setup: one compact dialog over the deck, styled like the settings cards. */
+.wizard {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 8, 18, .72);
+  backdrop-filter: blur(6px);
+}
+.wizard.hidden, .wizard-pane.hidden { display: none; }
+.wizard-card {
+  width: min(720px, 100%);
+  max-height: min(86vh, 860px);
+  overflow: auto;
+  padding: 20px 22px;
+  border: 1px solid var(--smart-line);
+  border-radius: 18px;
+  background: var(--smart-surface);
+  color: var(--smart-text);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .45);
+}
+.wizard-head { display: flex; align-items: center; gap: 12px; }
+.wizard-head .grow { min-width: 0; }
+.wizard-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  background: linear-gradient(140deg, var(--smart-brand-2), var(--smart-brand));
+  color: #fff;
+  font-size: 21px;
+}
+.wizard-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--smart-brand); }
+html[lang="fa"] .wizard-kicker, html[lang="ar"] .wizard-kicker { letter-spacing: 0; }
+.wizard-head h2 { margin: 2px 0 0; font-size: 18px; line-height: 1.35; }
+.wizard-head .link { white-space: nowrap; }
+.wizard-steps { display: flex; gap: 8px; margin: 16px 0 12px; flex-wrap: wrap; }
+.wizard-steps span {
+  padding: 6px 11px;
+  border: 1px solid var(--smart-line);
+  border-radius: 999px;
+  background: var(--smart-surface-2);
+  color: var(--smart-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wizard-steps span.active { border-color: var(--smart-brand); background: var(--smart-focus); color: var(--smart-text); }
+.wizard-body { min-height: 260px; }
+.wizard-pane h3 { margin: 0 0 4px; font-size: 15px; }
+.wizard-pane .muted { color: var(--smart-muted); }
+.wizard-pane .field { margin: 12px 0 10px; }
+.wizard-pane .field label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--smart-muted); }
+.wizard-pane select, .wizard-pane input[type="text"], .wizard-pane input[type="password"] {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--smart-line);
+  border-radius: 10px;
+  background: var(--smart-surface-2);
+  color: var(--smart-text);
+  font: inherit;
+}
+.wizard-pane .engines { margin: 10px 0; }
+.wizard-choices { display: flex; gap: 8px; margin: 12px 0 10px; flex-wrap: wrap; }
+.wiz-choice {
+  padding: 9px 12px;
+  border: 1px solid var(--smart-line);
+  border-radius: 10px;
+  background: var(--smart-surface-2);
+  color: var(--smart-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wiz-choice.active { border-color: var(--smart-brand); background: var(--smart-focus); }
+.wizard-check { display: flex; align-items: center; gap: 9px; margin: 12px 0; font-size: 13px; }
+.wizard-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--smart-line); }
+.wizard-foot .grow { flex: 1; }
+
+.source-test-box {
+  margin-top: 10px;
+  border: 1px solid var(--smart-line);
+  border-radius: 14px;
+  background: #0b1220;
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+}
+.source-test-box img {
+  width: 100%;
+  height: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  display: block;
+}
+.source-test-box img:not([src]), .source-test-box img[src=""] { display: none; }
+.source-test-box .muted.small {
+  position: absolute;
+  color: #94a3b8;
+}

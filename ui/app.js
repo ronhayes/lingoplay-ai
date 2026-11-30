@@ -22,6 +22,7 @@ function save(redraw = true) {
   clearTimeout(saveTimer);
   $("saved").textContent = "…";
   saveTimer = setTimeout(async () => {
+    saveTimer = null;
     try {
       await invoke("save_config", { config: cfg });
       $("saved").textContent = t("Saved ✓");
@@ -30,10 +31,14 @@ function save(redraw = true) {
       log({ error: String(e) });
     }
   }, 150);
-// Flush any pending edit when the window is closing, so the last change isn't lost.
-window.addEventListener("pagehide", () => { try { invoke("save_config", { config: cfg }); } catch {} });
-window.addEventListener("beforeunload", () => { try { invoke("save_config", { config: cfg }); } catch {} });
 }
+// Flush any pending edit when the window is closing, so the last change isn't lost.
+window.addEventListener("pagehide", () => {
+  if (saveTimer === null) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  invoke("save_config", { config: cfg }).catch(() => {});
+});
 
 // ------------------------------------------------------------------------------------- tabs
 
@@ -44,7 +49,8 @@ function openTab(name) {
   // A tab opens its settings as a full page; the deck button returns to the live preview.
   document.body.dataset.page = "settings";
   editingChanged();
-  if (name === "show" && cfg) { updateLan(); updateTvs(); } // (at once, not at the next 3-second refresh)
+  if ((name === "show" || name === "obs") && cfg) { updateLan(); updateTvs(); }
+  if (name === "obs") renderObs();
   // (the look previews are measured, so drawn once their tab shows: the language or style may have changed)
   if (name === "profile" && cfg) drawLookPreviews($("profile-form"));
 }
@@ -398,11 +404,13 @@ async function loadWindows() {
   ps5Value = ps5;
   if (xbox || ps5) {
     const g = group(t("Remote Play in LingoPlay AI"));
+    g.dataset.kind = "remote";
     if (ps5) add(g, `🎮 ${t("PS5 (in LingoPlay AI)")}`, ps5);
     if (xbox) add(g, `🎮 ${t("Xbox (in LingoPlay AI)")}`, xbox);
   }
   if (devices.length) {
     const g = group(t("Capture cards and cameras"));
+    g.dataset.kind = "device";
     for (const d of devices) add(g, `🎥 ${iso(short(d))}`, `device:${d}`, d);
   }
   const st = $("obs-status");
@@ -418,13 +426,16 @@ async function loadWindows() {
     cv.innerHTML = `<span class="muted small">${AS.esc(t("Connect to OBS in the Source tab to see your canvas size here."))}</span>`;
   }
   const og = group(obs.ok ? t("OBS sources") : t("OBS sources (not connected)"));
+  og.dataset.kind = "obs";
   if (obs.ok) for (const s of obs.sources) add(og, `📺 ${iso(`${short(s.name, 36)}  —  ${s.kind}`)}`, `obs:${s.name}`, `${s.name}  —  ${s.kind}`);
   else og.appendChild(Object.assign(opt(short(String(obs.error), 56), "", obs.error), { disabled: true }));
   if (screens.length) {
     const sg = group(t("Screens"));
+    sg.dataset.kind = "screen";
     for (const s of screens) add(sg, `🖥 ${iso(screenLabel(s))}`, `screen:${s.id}`, screenLabel(s));
   }
   const wg = group(t("Windows"));
+  wg.dataset.kind = "window";
   for (const w of windows) {
     const full = w.process ? `${w.title}  —  ${w.process}` : w.title;
     add(wg, iso(w.process ? `${short(w.title)}  —  ${short(w.process, 24)}` : short(w.title)), w.title, full);
@@ -1130,17 +1141,18 @@ setInterval(() => { if (cfg && document.body.dataset.tab === "show") updateVcam(
 let hasOffline = true;
 const ENGINES = [
   { id: "local", name: "Local (offline)", badge: "Free", d: "Runs on this PC. No account or internet after a one-time ~110 MB download per language. Basic, literal quality. Not every language has one." },
+  { id: "ollama", name: "Local AI (Ollama / LM Studio)", badge: "Free / Local", d: "Runs on your own PC with Ollama or LM Studio. Free, private, no cloud API key. Needs a local model installed and the local server running." },
   { id: "deepl", name: "DeepL", badge: "Free tier", d: "Very good quality. The free API plan includes 500,000 characters a month." },
   { id: "azure", name: "Microsoft Azure Translator", badge: "Free tier", d: "Good quality. The free tier includes 2 million characters a month." },
   { id: "google", name: "Google Cloud Translation", badge: "Free tier", d: "Good quality. Around 500,000 free characters a month." },
   { id: "libre", name: "LibreTranslate", badge: "Free / self-hosted", d: "Open source. Use your own server or a hosted one." },
   { id: "claude", name: "Claude (Anthropic / Custom URL)", badge: "API Key + URL", d: "Best Persian translation quality with slang, idioms and context. Works with official Anthropic API or any Claude-compatible relay/site." },
-  { id: "openai", name: "OpenAI / Compatible (DeepSeek, OpenRouter, Groq, Ollama)", badge: "API Key + URL", d: "Works with ChatGPT, DeepSeek, OpenRouter, Groq, AvalAI, GapGPT, or local Ollama. Enter your Base URL, API key and Model name." },
+  { id: "openai", name: "OpenAI / Compatible (DeepSeek, OpenRouter, Groq)", badge: "API Key + URL", d: "Works with ChatGPT, DeepSeek, OpenRouter, Groq, AvalAI, GapGPT, or any OpenAI-compatible cloud API. Enter your Base URL, API key and Model name." },
 ];
 const PERSIAN_STYLES_UI = [
-  ["natural", "محاوره‌ای و روان (مناسب بازی و فیلم)"],
-  ["cinematic", "سینمایی و استاندارد (مناسب فیلم و سریال)"],
-  ["formal", "رسمی و دقیق (مناسب منو و آموزش)"],
+  ["natural", "محاوره‌ای و روان (بازی/سریال)"],
+  ["cinematic", "سینمایی و داستانی (فیلم/سریال)"],
+  ["formal", "رسمی و دقیق (منو/آموزش)"],
 ];
 const ARABIC_DIALECTS_UI = [
   ["msa", "Modern Standard (الفصحى)"],
@@ -1150,6 +1162,17 @@ const ARABIC_DIALECTS_UI = [
 ];
 const ENGINE_FIELDS = {
   local: [],
+  ollama: [
+    ["ollama_url", "Local server URL", "text", "Ollama default: http://localhost:11434/v1 — LM Studio: http://localhost:1234/v1. The local server must be running."],
+    ["ollama_model", "Local model name", "combo", "Pick a common local model or type the exact model name installed on your PC.", [
+      ["qwen2.5:7b", "Qwen 2.5 7B — good multilingual/local balance"],
+      ["qwen2.5:14b", "Qwen 2.5 14B — better quality, needs stronger PC"],
+      ["llama3.1:8b", "Llama 3.1 8B — solid general local model"],
+      ["gemma2:9b", "Gemma 2 9B — good quality"],
+      ["mistral:7b", "Mistral 7B — fast"],
+    ]],
+    ["dialect", "Arabic variety", "select", null, ARABIC_DIALECTS_UI],
+  ],
   deepl: [["deepl_key", "DeepL API key", "password", "Free keys end in :fx"]],
   azure: [["azure_key", "Azure Translator key", "password"], ["azure_region", "Region (e.g. westeurope)", "text", "Leave empty for a global resource"]],
   google: [["google_key", "Google Cloud API key", "password"]],
@@ -1165,12 +1188,11 @@ const ENGINE_FIELDS = {
       ["claude-3-5-haiku-latest", "Claude 3.5 Haiku"],
       ["claude-3-5-sonnet-latest", "Claude 3.5 Sonnet"],
     ]],
-    ["persian_style", "لحن ترجمه فارسی (Persian tone)", "select", null, PERSIAN_STYLES_UI],
     ["dialect", "Arabic variety", "select", null, ARABIC_DIALECTS_UI],
   ],
   openai: [
-    ["openai_base_url", "API Base URL (optional)", "text", "Empty = OpenAI. Examples: https://api.deepseek.com/v1 | https://openrouter.ai/api/v1 | https://api.groq.com/openai/v1 | http://localhost:11434/v1"],
-    ["openai_key", "API key", "password", "Not required for local servers like Ollama (localhost)"],
+    ["openai_base_url", "API Base URL (optional)", "text", "Empty = OpenAI. Examples: https://api.deepseek.com/v1 | https://openrouter.ai/api/v1 | https://api.groq.com/openai/v1"],
+    ["openai_key", "API key", "password", "Required for cloud providers. Not needed for local servers that don't require auth."],
     ["openai_model", "Model name", "combo", "Pick a preset or type any exact model name offered by your site", [
       ["gpt-4o-mini", "GPT-4o mini — fast & cheap"],
       ["gpt-4.1-mini", "GPT-4.1 mini — great accuracy"],
@@ -1178,9 +1200,7 @@ const ENGINE_FIELDS = {
       ["gemini-2.5-flash", "Gemini 2.5 Flash (via OpenRouter / relay)"],
       ["claude-sonnet-4-5", "Claude Sonnet 4.5 (via OpenRouter / relay)"],
       ["llama-3.3-70b-versatile", "Llama 3.3 70B (Groq ultra-fast)"],
-      ["qwen2.5:7b", "Qwen 2.5 7B (Local Ollama)"],
     ]],
-    ["persian_style", "لحن ترجمه فارسی (Persian tone)", "select", null, PERSIAN_STYLES_UI],
     ["dialect", "Arabic variety", "select", null, ARABIC_DIALECTS_UI],
   ],
 };
@@ -1213,12 +1233,12 @@ function renderLang() {
     : t("{name} has no free offline model: choose DeepL, Azure, Google, LibreTranslate, Claude or OpenAI-compatible API.", { name: l.name });
 }
 
-function renderEngines() {
-  $("engines").innerHTML = "";
+function renderEngineCards(box, group) {
+  box.innerHTML = "";
   for (const e of ENGINES) {
     const el = document.createElement("label");
     el.className = `engine${cfg.engine === e.id ? " active" : ""}`;
-    el.innerHTML = `<input type="radio" name="engine" ${cfg.engine === e.id ? "checked" : ""} />
+    el.innerHTML = `<input type="radio" name="${group}" ${cfg.engine === e.id ? "checked" : ""} />
       <div><b>${t(e.name)}</b><span class="badge">${t(e.badge)}</span></div><div class="d">${t(e.d)}</div>`;
     el.querySelector("input").addEventListener("change", () => {
       cfg.engine = e.id;
@@ -1226,16 +1246,37 @@ function renderEngines() {
       renderSnapForm();
       save(false);
     });
-    $("engines").appendChild(el);
+    box.appendChild(el);
   }
-  const box = $("engine-fields");
+}
+
+function engineNeedsKey(engine = cfg.engine) {
+  if (engine === "claude") return !String(cfg.claude_key || "").trim() && !isLocalUrl(cfg.claude_base_url);
+  if (engine === "openai") return !String(cfg.openai_key || "").trim() && !isLocalUrl(cfg.openai_base_url);
+  if (engine === "ollama") return false; // local server, no cloud key
+  if (engine === "deepl") return !String(cfg.deepl_key || "").trim();
+  if (engine === "azure") return !String(cfg.azure_key || "").trim();
+  if (engine === "google") return !String(cfg.google_key || "").trim();
+  if (engine === "libre") return !String(cfg.libre_url || "").trim();
+  return false;
+}
+function isLocalUrl(url) {
+  try { const u = new URL(String(url || "").trim()); return ["localhost", "127.0.0.1", "::1"].includes(u.hostname); } catch { return false; }
+}
+function updateAiSetupBanner() {
+  const b = $("ai-setup-banner");
+  if (!b) return;
+  const needs = ["claude", "openai", "deepl", "azure", "google", "libre"].includes(cfg.engine) ? engineNeedsKey(cfg.engine) : false;
+  b.classList.toggle("hidden", !needs);
+}
+
+function renderEngineFields(box, prefix = "") {
   box.innerHTML = "";
   const form = document.createElement("div");
   form.className = "form";
   const curLang = cfg.target_lang || "fa";
   const visibleFields = (ENGINE_FIELDS[cfg.engine] || []).filter((f) => {
     if (f[0] === "dialect") return curLang === "ar";
-    if (f[0] === "persian_style") return curLang === "fa";
     return true;
   });
   for (const [key, label, type, help, options] of visibleFields) {
@@ -1247,7 +1288,7 @@ function renderEngines() {
       input = document.createElement("select");
       for (const [v, txt] of options) input.add(new Option(t(txt), v));
     } else if (type === "combo") {
-      const listId = `dl-${key}`;
+      const listId = `dl-${prefix}${key}`;
       input = document.createElement("input");
       input.type = "text";
       input.spellcheck = false;
@@ -1277,14 +1318,14 @@ function renderEngines() {
   testBox.className = "test-tr-box";
   testBox.innerHTML = `
     <div class="test-tr-row">
-      <input type="text" id="test-tr-in" dir="ltr" value="Hey, back off, man!" placeholder="English test line..." />
-      <button type="button" class="btn" id="test-tr-btn">${t("Test translation")}</button>
+      <input type="text" id="${prefix}test-tr-in" dir="ltr" value="Hey, back off, man!" placeholder="English test line..." />
+      <button type="button" class="btn" id="${prefix}test-tr-btn">${t("Test translation")}</button>
     </div>
-    <div id="test-tr-out" class="test-tr-out muted small"></div>`;
-  testBox.querySelector("#test-tr-btn").addEventListener("click", async () => {
-    const out = testBox.querySelector("#test-tr-out");
-    const btn = testBox.querySelector("#test-tr-btn");
-    const sample = testBox.querySelector("#test-tr-in").value;
+    <div id="${prefix}test-tr-out" class="test-tr-out muted small"></div>`;
+  testBox.querySelector(`#${prefix}test-tr-btn`).addEventListener("click", async () => {
+    const out = testBox.querySelector(`#${prefix}test-tr-out`);
+    const btn = testBox.querySelector(`#${prefix}test-tr-btn`);
+    const sample = testBox.querySelector(`#${prefix}test-tr-in`).value;
     btn.disabled = true;
     out.className = "test-tr-out muted small";
     out.textContent = t("Translating…");
@@ -1301,6 +1342,17 @@ function renderEngines() {
     }
   });
   box.appendChild(testBox);
+}
+
+/** The same cards and fields are shown in the Translator tab and in the first-run dialog. */
+function renderEngines() {
+  renderEngineCards($("engines"), "engine");
+  renderEngineFields($("engine-fields"), "");
+  if ($("setup-engines")) {
+    renderEngineCards($("setup-engines"), "setup-engine");
+    renderEngineFields($("setup-engine-fields"), "setup-");
+  }
+  updateAiSetupBanner();
 }
 
 // ------------------------------------------------------------------------------------- areas
@@ -1678,12 +1730,19 @@ function renderImageForm() {
   const form = $("image-form");
   if (!form) return;
   form.innerHTML = "";
+  const k4 = document.createElement("div");
+  k4.className = "field";
+  k4.innerHTML = `<label class="check" style="display:flex;color:var(--text);font-weight:600"><input type="checkbox" ${cfg.picture_4k === true ? "checked" : ""}/> ${t("4K picture")}</label>
+    <div class="muted small" style="margin:4px 0 0">${t("A 4K capture card runs at 4K, and the picture in this app is shown in 4K. For playing on a 4K screen. Needs a strong PC; OCR always reads the full frame either way.")}</div>`;
+  k4.querySelector("input").addEventListener("change", (e) => { cfg.picture_4k = e.target.checked; save(false); });
+  form.appendChild(k4);
+
   const quality = document.createElement("div");
   quality.className = "field";
   const widths = [[0, "Auto (follow the 4K picture switch)"], [3840, "Native 4K — sharpest, heaviest"], [1920, "1080p — sharp on a normal screen"], [1280, "720p — smoothest"], [960, "540p — slowest PC"]];
   quality.innerHTML = `<label for="preview_width">${t("Preview quality")}</label>
     <select id="preview_width">${widths.map(([v, label]) => `<option value="${v}" ${(cfg.preview_width ?? 0) === v ? "selected" : ""}>${t(label)}</option>`).join("")}</select>
-    <div class="muted small" style="margin:4px 0 0">${t("A smaller picture is sent to the window faster, so the game looks smoother. Text is still read at full size, so translation is unchanged. Needs a moment to take effect on a capture card.")}</div>`;
+    <div class="muted small" style="margin:4px 0 0">${t("Preview quality only affects what you see in this window, not OCR. A smaller picture is smoother on slower PCs.")}</div>`;
   quality.querySelector("select").addEventListener("change", (e) => { cfg.preview_width = Number(e.target.value); save(false); });
   form.appendChild(quality);
 
@@ -1706,6 +1765,17 @@ function renderImageForm() {
     form.appendChild(f);
   }
 
+  // Live preview frame rate: a list (dropdown) of FPS values, not a slider.
+  {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const cur = Number(cfg.preview_fps) || 60;
+    const values = [...new Set([30, 58, 59, 60, 61, 75, 90, 120, 144, cur])].sort((a, b) => a - b);
+    wrap.innerHTML = `<label for="preview_fps">${t("Live preview frame rate (per second)")}</label><select id="preview_fps">${values.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${v}</option>`).join("")}</select><div class="muted small" style="margin:4px 0 0">${t("Only the picture in this app (small frames, made only while it's visible). Doesn't change how text is read. 58-61 fps is useful for smooth capture-card preview; higher values use more CPU/GPU.")}</div>`;
+    wrap.querySelector("select").addEventListener("change", (e) => { cfg.preview_fps = Number(e.target.value) || 60; save(false); });
+    form.appendChild(wrap);
+  }
+
   const choices = [
     ["image_matrix", "Color standard", [["auto", "Auto (from the source)"], ["709", "BT.709 (HD, consoles)"], ["601", "BT.601 (older/SD)"]], "Wrong colours or a green/pink tint? Fix the standard here."],
     ["image_range", "Color range", [["auto", "Auto (from the source)"], ["limited", "Limited (video 16–235)"], ["full", "Full (PC 0–255)"]], "A grey, washed-out picture usually means this should be Full."],
@@ -1723,7 +1793,7 @@ function renderImageForm() {
   reset.className = "btn";
   reset.textContent = t("Reset image settings");
   reset.addEventListener("click", () => {
-    Object.assign(cfg, { preview_width: 0, image_brightness: 0, image_contrast: 0, image_saturation: 100, image_sharpness: 0, image_matrix: "auto", image_range: "auto" });
+    Object.assign(cfg, { picture_4k: false, preview_width: 0, preview_fps: 60, image_brightness: 0, image_contrast: 0, image_saturation: 100, image_sharpness: 0, image_matrix: "auto", image_range: "auto" });
     save(false);
     renderImageForm();
   });
@@ -1733,17 +1803,8 @@ function renderImageForm() {
 function renderTiming() {
   const form = $("timing-form");
   form.innerHTML = "";
-  // the 4K picture: a 4K capture card runs at 4K, and the app's picture is shown at up to 3840 wide
-  const k4 = document.createElement("div");
-  k4.className = "field";
-  // (flex: a form's labels are blocks, which would leave the box at the top of the line, above the words)
-  k4.innerHTML = `<label class="check" style="display:flex;color:var(--text);font-weight:600"><input type="checkbox" ${cfg.picture_4k === true ? "checked" : ""}/> ${t("4K picture")}</label>
-    <div class="muted small" style="margin:4px 0 0">${t("A 4K capture card runs at 4K, and the picture in this app is shown in 4K (also a 4K game window). For playing on this app's picture on a 4K screen. Needs a strong PC; text is read either way.")}</div>`;
-  k4.querySelector("input").addEventListener("change", (e) => { cfg.picture_4k = e.target.checked; save(false); });
-  form.appendChild(k4);
   const fields = [
     ["capture_fps", "Frames captured for reading text (per second)", 1, 144, 1, "Full-size frames used for reading text, game pages and saved frames. Also how often the pause menu checks whether its text changed. 12 is plenty; more costs CPU, especially at 4K. From OBS, about 12 is the most it can deliver."],
-    ["preview_fps", "Live preview frame rate (per second)", 5, 144, 5, "Only the picture in this app (small frames, made only while it's visible). Doesn't change how text is read."],
     ["interval_ms", "How often areas are read (ms)", 16, 1000, 2, "Lower = faster reaction, more CPU."],
     ["stable_ms", "Wait for text to settle before translating (ms)", 0, 1500, 10, "Avoids translating half-faded lines."],
     ["clear_after_ms", "Treat the English as gone after (ms)", 50, 3000, 10, "Ignores short OCR blinks. The translation then stays as long as the English was on screen, and switches to the next line as soon as it is ready."],
@@ -2375,6 +2436,11 @@ async function pullPreview(url, run) {
           frameShown();
           canvas.hidden = false;
           img.hidden = true;
+          const testImg = $("source-test-frame");
+          const testEmpty = $("source-test-empty");
+          if (testImg && (!testImg.dataset.next || Date.now() > +testImg.dataset.next)) {
+            try { testImg.src = canvas.toDataURL("image/jpeg", 0.72); if (testEmpty) testEmpty.hidden = true; testImg.dataset.next = String(Date.now() + 700); } catch {}
+          }
           if (first) { first = false; fitFrame(); }
         }
         continue;
@@ -2385,6 +2451,10 @@ async function pullPreview(url, run) {
       await next.decode().catch(() => {}); // decoded off-screen first: no flicker when it's swapped in
       if (run !== pullRun) { URL.revokeObjectURL(blobUrl); break; }
       img.src = blobUrl;
+      const testImg = $("source-test-frame");
+      if (testImg) testImg.src = blobUrl;
+      const testEmpty = $("source-test-empty");
+      if (testEmpty) testEmpty.hidden = true;
       frameShown();
       img.hidden = false;
       canvas.hidden = true;
@@ -2423,6 +2493,8 @@ listen("frame", (e) => {
     $("frame").removeAttribute("src");
     $("frame").style.width = $("frame").style.height = "0";
     $("frame-gl").hidden = true; // no picture: hide the card's last frame too
+    $("source-test-frame")?.removeAttribute("src");
+    if ($("source-test-empty")) $("source-test-empty").hidden = false;
     $("layer").innerHTML = "";
     $("empty").style.display = "";
     $("empty-msg").textContent = f.status || t("Pick the window to capture in Source.");
@@ -2683,9 +2755,9 @@ function renderProfile() {
   const toneSlot = $("profile-tone-slot");
   if (toneSlot) {
     const labels = {
-      natural: t("محاوره\u200Cای (بازی و فیلم)"),
-      cinematic: t("سینمایی و استاندارد"),
-      formal: t("رسمی و دقیق")
+      natural: t("Natural & conversational (games/series)"),
+      cinematic: t("Cinematic & story style (movies/series)"),
+      formal: t("Formal & clear (menus/tutorials)")
     };
     const cur = p.tone || "natural";
     toneSlot.innerHTML = `<div class="field profile-tone">
@@ -2693,7 +2765,7 @@ function renderProfile() {
       <select id="pf-tone" ${isBuiltin(p) ? "disabled" : ""}>
         ${Object.entries(labels).map(([v, l]) => `<option value="${v}" ${v === cur ? "selected" : ""}>${AS.esc(l)}</option>`).join("")}
       </select>
-      <p class="muted small">${isBuiltin(p) ? t("Built-in tone. Make a copy to change it.") : t("Game dialogue or series/dub style for this profile.")}</p>
+      <p class="muted small">${isBuiltin(p) ? t("Built-in tone. Make a copy to change it.") : t("Set the tone for this game/series profile. This tone is used for AI translation in this profile.")}</p>
     </div>`;
     $("pf-tone")?.addEventListener("change", (e) => {
       const mineNow = (cfg.profiles || []).find((x) => x.id === cfg.profile);
@@ -2718,7 +2790,11 @@ function renderProfile() {
   aiCard.className = "card ai-pf-card";
   const curGlossary = Array.isArray(p.glossary) ? p.glossary : [];
   const curCtx = p.ai_context || "";
-  const toneLabels = { natural: "محاوره‌ای (بازی و فیلم)", cinematic: "سینمایی و استاندارد", formal: "رسمی و حماسی" };
+  const toneLabels = {
+    natural: t("Natural & conversational (games/series)"),
+    cinematic: t("Cinematic & story style (movies/series)"),
+    formal: t("Formal & clear (menus/tutorials)")
+  };
   const curToneLabel = p.tone && toneLabels[p.tone] ? toneLabels[p.tone] : "";
   aiCard.innerHTML = `
     <div class="ai-pf-head">
@@ -2726,8 +2802,17 @@ function renderProfile() {
       <span class="badge">${t("Automatic")}</span>
     </div>
     <p class="muted small" style="margin:6px 0 10px">${t("Type any game, movie, or series name — AI automatically understands its world, tone, characters, and key terms and saves them in this profile's memory.")}</p>
+    <div class="field">
+      <label for="ai-pf-provider">${t("Profile generation service")}</label>
+      <select id="ai-pf-provider">
+        <option value="">${t("Choose a profile generation service.")}</option>
+        ${ENGINES.filter(e => ["openai", "claude", "ollama"].includes(e.id)).map(e =>
+          `<option value="${e.id}" ${cfg.engine === e.id ? "selected" : ""}>${AS.esc(t(e.name))}</option>`).join("")}
+      </select>
+      <small class="muted">${t("This service builds the glossary. Your live translator stays selected.")}</small>
+    </div>
     <div class="ai-pf-row">
-      <input type="text" id="ai-pf-title" placeholder="${AS.esc(t("e.g. Red Dead Redemption 2, Breaking Bad, Elden Ring..."))}" value="${isBuiltin(p) ? "" : AS.esc(p.name)}" />
+      <input type="text" id="ai-pf-title" dir="auto" placeholder="${AS.esc(t("e.g. Red Dead Redemption 2, Breaking Bad, Elden Ring..."))}" value="${isBuiltin(p) ? "" : AS.esc(p.name)}" />
       <select id="ai-pf-base" title="${AS.esc(t("Base template"))}">
         <option value="universal">${t("Game (Universal)")}</option>
         <option value="movies">${t("Movie / Series")}</option>
@@ -2749,7 +2834,7 @@ function renderProfile() {
       <div class="ai-pf-mem">
         <div class="field" style="margin-top:10px">
           <label>${t("AI World & Tone Context")}</label>
-          <textarea id="ai-pf-ctx" rows="2" ${isBuiltin(p) ? "disabled" : ""} placeholder="${AS.esc(t("AI-generated genre and dialogue tone..."))}">${AS.esc(curCtx)}</textarea>
+          <textarea id="ai-pf-ctx" dir="auto" rows="2" ${isBuiltin(p) ? "disabled" : ""} placeholder="${AS.esc(t("AI-generated genre and dialogue tone..."))}">${AS.esc(curCtx)}</textarea>
         </div>
         <div class="ai-pf-gloss-head">
           <span class="small"><b>${t("Saved Glossary")}</b> (${curGlossary.length})${curToneLabel ? ` <span class="badge">🎭 ${AS.esc(curToneLabel)}</span>` : ""}</span>
@@ -2826,12 +2911,20 @@ function renderProfile() {
       titleEl.focus();
       return;
     }
+    const provider = aiCard.querySelector("#ai-pf-provider");
+    if (!provider.value) {
+      st.className = "ai-pf-status err small";
+      st.textContent = t("Choose a profile generation service.");
+      provider.focus();
+      return;
+    }
+    const selectedProvider = provider.value;
     btn.disabled = true;
     st.className = "ai-pf-status muted small";
     st.textContent = t("AI is analyzing \"{title}\" and building its glossary…", { title });
     try {
       await invoke("save_config", { config: cfg });
-      const res = await invoke("ai_build_profile", { title });
+      const res = await invoke("ai_build_profile", { title, provider: selectedProvider });
       let target = !isBuiltin(p) && p.name.trim().toLowerCase() === title.toLowerCase()
         ? cfg.profiles.find((x) => x.id === p.id)
         : null;
@@ -2870,7 +2963,10 @@ function renderProfile() {
       log({ info: t("AI profile \"{title}\" ready: {n} terms saved ({ms} ms)", { title, n: res.count, ms: res.ms }) });
     } catch (e) {
       st.className = "ai-pf-status err small";
-      st.textContent = String(e);
+      const auth = /^Profile authentication failed: (.+)$/.exec(String(e));
+      st.textContent = auth
+        ? t("{provider} rejected the profile request (401). In AI translator, check the server address and authentication settings for this provider, then try again.", { provider: auth[1] })
+        : String(e);
     } finally {
       btn.disabled = false;
     }
@@ -3017,6 +3113,151 @@ function lockControls() {
   $("drag-hint").hidden = on;
 }
 
+// ------------------------------------------------------------------------------------- first run
+
+const WIZARD_DONE = "setup-wizard-done-v2";
+const WIZARD_DONE_LEGACY = "setup-wizard-done";
+let wizardStep = 1;
+const rememberSetupDone = () => { try { localStorage.setItem(WIZARD_DONE, "1"); localStorage.setItem(WIZARD_DONE_LEGACY, "1"); } catch {} };
+const wizardWasDone = () => { try { return localStorage.getItem(WIZARD_DONE) === "1" || localStorage.getItem(WIZARD_DONE_LEGACY) === "1"; } catch { return true; } };
+
+function filterSetupSources(kind) {
+  const sel = $("setup-source");
+  if (!sel) return;
+  const show = kind === "advanced" ? null
+    : kind === "screen" ? ["screen"]
+    : ["window", "remote"]; // personal PC/Steam: windows first, no OBS/capture card by default
+  for (const g of sel.querySelectorAll("optgroup")) g.style.display = !show || show.includes(g.dataset.kind || "") ? "" : "none";
+  const chosen = sel.options[sel.selectedIndex];
+  if (!chosen || chosen.parentElement.style.display === "none") {
+    const first = [...sel.options].find((o) => o.value && !o.disabled && o.parentElement.style.display !== "none");
+    if (first) sel.value = first.value;
+  }
+  const hint = $("setup-source-hint");
+  if (hint) hint.textContent = kind === "advanced"
+    ? t("Advanced/streaming sources include capture cards and OBS. For normal PC/Steam play, use Games & windows.")
+    : t("Tip: for Steam games, pick the game window. OBS/capture card is only for streaming setups.");
+}
+
+function syncSetupSource() {
+  const src = $("window_title"), sel = $("setup-source");
+  if (!src || !sel) return;
+  sel.innerHTML = src.innerHTML;
+  sel.value = src.value;
+  filterSetupSources(document.querySelector("#setup-wizard .wiz-choice.active")?.dataset.wfilter || "window");
+}
+
+function syncSetupLang() {
+  const src = $("target-lang"), sel = $("setup-lang");
+  if (!src || !sel) return;
+  if (!sel.options.length) sel.innerHTML = src.innerHTML;
+  sel.value = src.value || "fa";
+}
+
+function setupAreaPreset(preset) {
+  const stamp = Date.now().toString(36);
+  const base = { enabled: true, placement: "above", font_scale: 1, font_family: "" };
+  if (preset === "center") return [{ id: `area_${stamp}`, name: t("Center text"), ...base, x: 0.18, y: 0.35, w: 0.64, h: 0.2, out_x: 0.18, out_y: 0.18, out_w: 0.64, out_h: 0.18, out_valign: "bottom", out_halign: "center" }];
+  if (preset === "full") return [{ id: `area_${stamp}`, name: t("Full screen"), ...base, x: 0.04, y: 0.08, w: 0.92, h: 0.84, out_x: 0.04, out_y: 0.08, out_w: 0.92, out_h: 0.84, out_valign: "top", out_halign: "center" }];
+  if (preset === "none") return [];
+  return [{ id: `area_${stamp}`, name: t("Subtitles / dialogue"), ...base, x: 0.08, y: 0.72, w: 0.84, h: 0.16, out_x: 0.08, out_y: 0.5, out_w: 0.84, out_h: 0.16, out_valign: "bottom", out_halign: "center" }];
+}
+
+/** The first-run dialog creates a personal PC profile with a default read area. */
+function createInitialProfile(name, tone, preset, liveOn) {
+  syncProfile();
+  const base = activeProfile() || { game: "gta6", areas: [], style: {}, pages: {}, timing: {}, glossary: [] };
+  const areas = setupAreaPreset(preset);
+  const id = `custom-${Date.now().toString(36)}`;
+  const profile = {
+    id, name: (name || "").trim() || t("My game profile"), game: base.game || "gta6",
+    areas, style: clone(base.style || cfg.style || {}), pages: clone(base.pages || cfg.profile_opts || {}),
+    timing: clone(base.timing || {}), ai_context: "", tone, glossary: clone(base.glossary || []),
+  };
+  cfg.profiles = cfg.profiles || [];
+  cfg.profiles.push(profile);
+  cfg.profile = id;
+  cfg.areas = clone(areas);
+  cfg.style = clone(profile.style);
+  cfg.profile_opts = clone(profile.pages);
+  cfg.persian_style = tone;
+  cfg.live_translations = !!liveOn;
+  cfg.overlays_enabled = !!liveOn;
+  selected = cfg.areas[0]?.id ?? null;
+  for (const k of Object.keys(lastSegs)) delete lastSegs[k];
+  renderAll();
+  renderEngines();
+  save();
+}
+
+function wizardGo(n) {
+  wizardStep = Math.max(1, Math.min(3, n));
+  document.querySelectorAll("#setup-wizard .wizard-pane").forEach((p) => p.classList.toggle("hidden", Number(p.dataset.wpane) !== wizardStep));
+  document.querySelectorAll("#setup-wizard [data-wstep]").forEach((s) => s.classList.toggle("active", Number(s.dataset.wstep) === wizardStep));
+  $("wizard-prev").classList.toggle("hidden", wizardStep === 1);
+  $("wizard-next").classList.toggle("hidden", wizardStep === 3);
+  $("wizard-done").classList.toggle("hidden", wizardStep !== 3);
+  if (wizardStep === 2) { syncSetupLang(); renderEngines(); }
+  if (wizardStep === 3) {
+    const src = $("setup-source")?.selectedOptions[0]?.text?.trim();
+    if (src && !$("setup-profile-name").value.trim()) $("setup-profile-name").value = src.slice(0, 48);
+    I18N.apply($("setup-wizard")); // dynamic wizard labels stay translated
+  }
+  I18N.apply($("setup-wizard"));
+  $("setup-wizard").querySelector(".wizard-card").scrollTop = 0;
+}
+
+function wizardOpen() {
+  syncSetupSource();
+  syncSetupLang();
+  renderEngines();
+  wizardGo(1);
+  $("setup-wizard").classList.remove("hidden");
+}
+
+document.querySelectorAll("#setup-wizard .wiz-choice").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#setup-wizard .wiz-choice").forEach((x) => x.classList.toggle("active", x === b));
+  filterSetupSources(b.dataset.wfilter);
+}));
+$("setup-refresh")?.addEventListener("click", async () => {
+  clearTimeout(saveTimer);
+  try { await invoke("save_config", { config: cfg }); } catch {}
+  await loadWindows();
+  syncSetupSource();
+});
+$("setup-source")?.addEventListener("change", (e) => {
+  const w = $("window_title");
+  if (!w) return;
+  w.value = e.target.value;
+  w.dispatchEvent(new Event("change"));
+});
+$("setup-lang")?.addEventListener("change", (e) => {
+  const src = $("target-lang");
+  if (!src) return;
+  src.value = e.target.value;
+  src.dispatchEvent(new Event("change"));
+});
+$("wizard-prev")?.addEventListener("click", () => wizardGo(wizardStep - 1));
+$("wizard-next")?.addEventListener("click", () => wizardGo(wizardStep + 1));
+$("wizard-skip")?.addEventListener("click", () => { rememberSetupDone(); $("setup-wizard").classList.add("hidden"); });
+$("wizard-done")?.addEventListener("click", () => {
+  const src = $("setup-source");
+  if (src && src.value) {
+    const w = $("window_title");
+    if (w) { w.value = src.value; w.dispatchEvent(new Event("change")); }
+  }
+  createInitialProfile(
+    $("setup-profile-name").value,
+    $("setup-tone").value,
+    $("setup-area-preset")?.value || "subtitle",
+    $("setup-live")?.checked !== false,
+  );
+  rememberSetupDone();
+  $("setup-wizard").classList.add("hidden");
+  setMode("play");
+  $("log-paused").hidden = cfg.live_translations !== false;
+});
+
 (async function init() {
   cfg = await invoke("get_config");
   I18N.setLang(cfg.ui_lang || "en");  const uiSel = $("ui-lang");
@@ -3063,14 +3304,6 @@ function lockControls() {
       tw.hidden = (cfg.target_lang || "fa") !== "fa";
       tsel.value = cfg.persian_style || "natural";
     }
-    const out = $("qb-output");
-    if (out) {
-      out.innerHTML = "";
-      for (const l of LANGS) out.add(new Option(`${l.name} — ${l.native}`, l.code));
-      out.value = cfg.target_lang || "fa";
-    }
-    const fps = $("qb-fps");
-    if (fps) fps.value = String(cfg.preview_fps || 60);
     const sub = (cfg.areas && cfg.areas.find((a) => a.id === "subtitles")) || (cfg.areas && cfg.areas[0]);
     const sz = $("qb-size"), szv = $("qb-size-val");
     if (sz && szv && sub) {
@@ -3130,22 +3363,11 @@ function lockControls() {
     renderProfile();
     save(false);
   });
-  $("qb-output")?.addEventListener("change", (e) => {
-    cfg.target_lang = e.target.value;
-    AS.setLang(cfg.target_lang);
-    renderLang();
-    renderEngines();
-    updateGlance();
-    save();
-  });
-  $("qb-fps")?.addEventListener("change", (e) => {
-    cfg.preview_fps = Number(e.target.value) || 60;
-    save(false);
-  });
   $("ai-setup-jump")?.addEventListener("click", () => {
     $("engine-fields")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    $("engine-fields")?.querySelector("input")?.focus();
+    $("engine-fields")?.querySelector("input,select,textarea")?.focus();
   });
+  updateAiSetupBanner();
   $("deck-hero-source")?.addEventListener("click", () => {
     setMode("setup"); openTab("source"); $("window_title")?.focus();
   });
@@ -3237,4 +3459,7 @@ function lockControls() {
   updateVcam();
   renderCardSound(true);
   updateGlance();
+  syncSetupSource();
+  syncSetupLang();
+  if (!wizardWasDone()) wizardOpen();
 })();

@@ -1,6 +1,6 @@
-//! Target languages. The game's own languages (English, French, Italian, German, Russian,
-//! Japanese, Polish, Korean, Chinese, Spanish, Portuguese) are left out: players can switch the
-//! game to them. These are the most-spoken languages it doesn't have.
+//! Target languages. Most game-source languages are left out because players can switch the
+//! game to them, but English is included as a passthrough/original-text output for capture-card
+//! and debug workflows. The rest are languages the games don't ship with.
 
 use serde::Serialize;
 
@@ -33,7 +33,7 @@ macro_rules! lang {
     };
 }
 
-pub const LANGS: [Lang; 21] = [
+pub const LANGS: [Lang; 22] = [
     lang!("ar", "Arabic", "العربية", true, "ar", "ar", "AR", "ar", Some("Xenova/opus-mt-en-ar"), ARABIC),
     lang!("hi", "Hindi", "हिन्दी", false, "hi", "hi", "HI", "hi", Some("Xenova/opus-mt-en-hi"), INDIC),
     lang!("bn", "Bengali", "বাংলা", false, "bn", "bn", "BN", "bn", None, INDIC),
@@ -54,6 +54,8 @@ pub const LANGS: [Lang; 21] = [
     lang!("ro", "Romanian", "Română", false, "ro", "ro", "RO", "ro", Some("Xenova/opus-mt-en-ro"), LATIN),
     lang!("el", "Greek", "Ελληνικά", false, "el", "el", "EL", "el", None, LATIN),
     lang!("cs", "Czech", "Čeština", false, "cs", "cs", "CS", "cs", Some("Xenova/opus-mt-en-cs"), LATIN),
+    // Output/debug option: show the original English text without translation.
+    lang!("en", "English (Original)", "English", false, "en", "en", "EN", "en", None, LATIN),
     // Kept for hand-edited configs / the FFI API; not shown in the desktop language picker.
     lang!("fr", "French", "Français", false, "fr", "fr", "FR", "fr", None, LATIN),
 ];
@@ -61,6 +63,11 @@ pub const LANGS: [Lang; 21] = [
 /// The language for a code (Arabic for an unknown one).
 pub fn get(code: &str) -> &'static Lang {
     LANGS.iter().find(|l| l.code == code).unwrap_or(&LANGS[0])
+}
+
+/// True when the selected output should keep the original English text.
+pub fn is_english_output(code: &str) -> bool {
+    code == "en"
 }
 
 /// Letters each language needs (a font with all of them can write it).

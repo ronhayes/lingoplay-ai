@@ -255,13 +255,13 @@ async fn test_translate(app: AppHandle, state: tauri::State<'_, AppState>, text:
 
 /// Ask AI to generate a localization context & glossary for a game, movie, or series title.
 #[tauri::command]
-async fn ai_build_profile(state: tauri::State<'_, AppState>, title: String) -> Result<serde_json::Value, String> {
+async fn ai_build_profile(state: tauri::State<'_, AppState>, title: String, provider: String) -> Result<serde_json::Value, String> {
     let cfg = state.cfg.lock().unwrap().clone();
     let models = model_dir();
     tauri::async_runtime::spawn_blocking(move || {
         let t0 = Instant::now();
         let mut tr = Translator::new(models);
-        let (tone, context, glossary) = tr.generate_profile_glossary(&cfg, &title).map_err(|e| format!("{e:#}"))?;
+        let (tone, context, glossary) = tr.generate_profile_glossary(&cfg, &title, &provider).map_err(|e| format!("{e:#}"))?;
         let count = glossary.len();
         Ok(serde_json::json!({
             "tone": tone,
@@ -630,7 +630,7 @@ async fn window_still(webview: tauri::Webview, title: String) -> Result<serde_js
     main_only(&webview)?;
     tauri::async_runtime::spawn_blocking(move || {
         let f = capture::grab_once(&title).map_err(|e| format!("{e:#}"))?;
-        let img = snapshot::jpeg_data_url(&f, 1600, 80).map_err(|e| format!("{e:#}"))?;
+        let img = snapshot::jpeg_data_url(&f, 1920, 90).map_err(|e| format!("{e:#}"))?;
         Ok(serde_json::json!({ "w": f.w, "h": f.h, "img": img }))
     })
     .await
@@ -827,8 +827,8 @@ fn list_fonts() -> Vec<fonts::FontInfo> {
 /// The live preview: turns small preview frames into JPEG (only while the preview is watched; the
 /// app's picture asks for them one by one at http://127.0.0.1:<port>/preview), and tells the main window
 /// twice a second whether a picture is coming in, its size and the capture status.
-/// q85 made a 1920px preview look soft once the browser scaled it to the window.
-const PREVIEW_JPEG_QUALITY: u8 = 92;
+/// q85 made a 1920px preview look soft once the browser scaled it to the window; q95 keeps game text crisp.
+const PREVIEW_JPEG_QUALITY: u8 = 95;
 
 fn preview_loop(app: AppHandle, cfg: Arc<Mutex<Config>>, shared: Arc<Shared>) {
     let mut last_raw: Option<Arc<capture::FrameData>> = None;

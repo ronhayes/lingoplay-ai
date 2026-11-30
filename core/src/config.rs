@@ -245,6 +245,8 @@ impl Default for Style {
 
 fn image_saturation_default() -> i32 { 100 }
 fn image_auto_default() -> String { "auto".into() }
+fn ollama_url_default() -> String { "http://localhost:11434/v1".into() }
+fn ollama_model_default() -> String { "qwen2.5:7b".into() }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -296,6 +298,11 @@ pub struct Config {
     /// Custom base URL for OpenAI-compatible APIs (empty = https://api.openai.com/v1)
     pub openai_base_url: String,
     pub openai_model: String,
+    /// Local AI (Ollama / LM Studio / any OpenAI-compatible local server)
+    #[serde(default = "ollama_url_default")]
+    pub ollama_url: String,
+    #[serde(default = "ollama_model_default")]
+    pub ollama_model: String,
     /// Claude only: msa | egyptian | gulf | levantine
     pub dialect: String,
     /// Persian tone (LLM only): natural | cinematic | formal
@@ -927,6 +934,8 @@ impl Default for Config {
             openai_key: String::new(),
             openai_base_url: String::new(),
             openai_model: "gpt-4o-mini".into(),
+            ollama_url: "http://localhost:11434/v1".into(),
+            ollama_model: "qwen2.5:7b".into(),
             dialect: "msa".into(),
             persian_style: "natural".into(),
             interval_ms: DEFAULT_TIMING.interval_ms,
@@ -1207,6 +1216,9 @@ impl Config {
             let d = &DEFAULT_TIMING;
             (self.interval_ms, self.stable_ms, self.clear_after_ms) = (d.interval_ms, d.stable_ms, d.clear_after_ms);
         }
+        // Frame rates: keep within supported ranges; allow high preview FPS requested by capture-card users.
+        self.capture_fps = self.capture_fps.clamp(1, 144);
+        self.preview_fps = self.preview_fps.clamp(1, 144);
         // Image settings from a hand-edited file or an older version stay inside the sliders' ranges.
         self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 3840) };
         self.image_brightness = self.image_brightness.clamp(-100, 100);
