@@ -1,0 +1,221 @@
+/* LingoPlay AI — Smart Home style settings panel.
+   Visual language adapted from the Smart Home Dashboard Template (MIT, CodesCandy / ThemeWagon);
+   this file is original CSS — no template source code or assets are copied.
+   Loaded after theme.css. Only the settings shell is restyled; all Tauri behaviour,
+   i18n keys and the live preview are untouched. */
+
+:root {
+  --smart-bg: #121727;
+  --smart-surface: #1b2136;
+  --smart-surface-2: #232a44;
+  --smart-text: #eef1fa;
+  --smart-muted: #9aa6c2;
+  --smart-line: rgba(255, 255, 255, .10);
+  --smart-brand: #a855f7;
+  --smart-brand-2: #7c3aed;
+  --smart-focus: rgba(168, 85, 247, .28);
+  --smart-shadow: 0 1px 3px rgba(0, 0, 0, .18), 0 10px 26px -18px rgba(0, 0, 0, .85);
+}
+html[data-theme="light"] {
+  --smart-bg: #f3f4f8;
+  --smart-surface: #ffffff;
+  --smart-surface-2: #f7f7fb;
+  --smart-text: #171c2e;
+  --smart-muted: #667085;
+  --smart-line: #e4e7ee;
+  --smart-brand: #8b2fd0;
+  --smart-brand-2: #b65ef0;
+  --smart-focus: rgba(139, 47, 208, .18);
+  --smart-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 24px -18px rgba(16, 24, 40, .35);
+}
+
+/* The section list becomes the gradient sidebar of the smart dashboard. */
+body[data-mode="setup"] .deck-nav {
+  background: linear-gradient(180deg, var(--smart-brand-2), var(--smart-brand)) !important;
+  border: 0 !important;
+  color: #fff;
+  box-shadow: var(--smart-shadow);
+}
+body[data-mode="setup"] .deck-nav .deck-nav-title,
+body[data-mode="setup"] .deck-nav .deck-nav-sep { color: rgba(255, 255, 255, .72); }
+body[data-mode="setup"] .deck-nav .deck-nav-sep { background: rgba(255, 255, 255, .22); }
+body[data-mode="setup"] .deck-nav button {
+  color: rgba(255, 255, 255, .94);
+  border-radius: 12px;
+  font-weight: 650;
+}
+body[data-mode="setup"] .deck-nav button span:first-child {
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+body[data-mode="setup"] .deck-nav button:hover { background: rgba(255, 255, 255, .12); }
+body[data-mode="setup"] .deck-nav button.active {
+  background: #fff !important;
+  color: var(--smart-brand) !important;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .55);
+}
+body[data-mode="setup"] .deck-nav button.active span:first-child {
+  background: var(--smart-brand) !important;
+  color: #fff !important;
+}
+body[data-mode="setup"] .deck-nav #back-to-deck {
+  background: rgba(255, 255, 255, .14) !important;
+  border: 1px solid rgba(255, 255, 255, .28) !important;
+  color: #fff !important;
+}
+body[data-mode="setup"] .deck-nav #back-to-deck span:first-child { color: #fff; }
+body[data-mode="setup"] .deck-signal i { background: #fff; }
+
+/* The settings page is a soft canvas of small rounded cards. */
+body[data-mode="setup"][data-page="settings"] aside {
+  background: var(--smart-bg);
+  border-color: var(--smart-line);
+  box-shadow: var(--smart-shadow);
+}
+body[data-mode="setup"][data-page="settings"] .tab {
+  padding: 18px;
+  background: var(--smart-bg);
+  color: var(--smart-text);
+}
+body[data-mode="setup"][data-page="settings"] .tab > h3:first-child {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -.2px;
+  color: var(--smart-text);
+  margin: 2px 0 14px;
+}
+/* Every section title starts a card, with the paragraph right beneath it. */
+body[data-mode="setup"][data-page="settings"] .tab > h3:not(:first-child) {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: var(--smart-surface);
+  border: 1px solid var(--smart-line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: var(--smart-shadow);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--smart-text);
+}
+body[data-mode="setup"][data-page="settings"] .tab > h3:not(:first-child)::before {
+  content: "";
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-inline-end: 9px;
+  border-radius: 3px;
+  background: var(--smart-brand);
+  vertical-align: middle;
+}
+body[data-mode="setup"][data-page="settings"] .tab > h3:not(:first-child) + p,
+body[data-mode="setup"][data-page="settings"] .tab > h3:not(:first-child) + div {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  margin-top: 0;
+}
+body[data-mode="setup"][data-page="settings"] .tab > p,
+body[data-mode="setup"][data-page="settings"] .tab > .row,
+body[data-mode="setup"][data-page="settings"] .tab > .field,
+body[data-mode="setup"][data-page="settings"] .tab > .callout,
+body[data-mode="setup"][data-page="settings"] .tab > .form,
+body[data-mode="setup"][data-page="settings"] .tab > .card,
+body[data-mode="setup"][data-page="settings"] .tab > .part-row,
+body[data-mode="setup"][data-page="settings"] .tab > .engines,
+body[data-mode="setup"][data-page="settings"] .tab > .tv-list,
+body[data-mode="setup"][data-page="settings"] .tab > .canvas-size,
+body[data-mode="setup"][data-page="settings"] .tab > .snap-last {
+  background: var(--smart-surface);
+  border: 1px solid var(--smart-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--smart-shadow);
+  color: var(--smart-text);
+}
+body[data-mode="setup"][data-page="settings"] .tab > p.muted,
+body[data-mode="setup"][data-page="settings"] .tab > p.hint,
+body[data-mode="setup"][data-page="settings"] .tab > p.small,
+body[data-mode="setup"][data-page="settings"] .tab > .muted,
+body[data-mode="setup"][data-page="settings"] .tab > .hint,
+body[data-mode="setup"][data-page="settings"] .tab > small {
+  color: var(--smart-muted);
+}
+body[data-mode="setup"][data-page="settings"] .tab .card,
+body[data-mode="setup"][data-page="settings"] .tab .engines .engine {
+  background: var(--smart-surface);
+  border: 1px solid var(--smart-line);
+  border-radius: 14px;
+  box-shadow: var(--smart-shadow);
+  padding: 12px;
+}
+
+/* Pill inputs and brand buttons, as in the smart dashboard's controls. */
+body[data-mode="setup"][data-page="settings"] .tab input:not([type="checkbox"]):not([type="range"]),
+body[data-mode="setup"][data-page="settings"] .tab select {
+  background: var(--smart-surface-2);
+  border: 1px solid var(--smart-line);
+  border-radius: 10px;
+  color: var(--smart-text);
+  padding: 8px 11px;
+}
+body[data-mode="setup"][data-page="settings"] .tab input:focus,
+body[data-mode="setup"][data-page="settings"] .tab select:focus {
+  border-color: var(--smart-brand);
+  box-shadow: 0 0 0 3px var(--smart-focus);
+  outline: none;
+}
+body[data-mode="setup"][data-page="settings"] .tab .btn {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 700;
+  border: 1px solid var(--smart-line);
+  background: var(--smart-surface-2);
+  color: var(--smart-text);
+}
+body[data-mode="setup"][data-page="settings"] .tab .btn.primary,
+body[data-mode="setup"][data-page="settings"] .tab .btn:hover {
+  background: var(--smart-brand);
+  border-color: var(--smart-brand);
+  color: #fff;
+}
+body[data-mode="setup"][data-page="settings"] .tab .link { color: var(--smart-brand); }
+
+/* Native checkboxes become the dashboard's toggles. */
+body[data-mode="setup"][data-page="settings"] .tab input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px; height: 25px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--smart-line);
+  background: var(--smart-surface-2);
+  cursor: pointer;
+  transition: background .18s ease;
+}
+body[data-mode="setup"][data-page="settings"] .tab input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 19px; height: 19px;
+  border-radius: 50%;
+  background: var(--smart-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  transition: transform .18s ease;
+}
+body[data-mode="setup"][data-page="settings"] .tab input[type="checkbox"]:checked {
+  background: var(--smart-brand);
+  border-color: var(--smart-brand);
+}
+body[data-mode="setup"][data-page="settings"] .tab input[type="checkbox"]:checked::after {
+  transform: translateX(19px);
+  background: #fff;
+}
+body[data-mode="setup"][data-page="settings"] .tab input[type="checkbox"]:dir(rtl)::after { left: auto; right: 2px; }
+body[data-mode="setup"][data-page="settings"] .tab input[type="checkbox"]:dir(rtl):checked::after { transform: translateX(-19px); }
+
+/* Sliders use the brand colour for the filled part. */
+body[data-mode="setup"][data-page="settings"] .tab input[type="range"] {
+  accent-color: var(--smart-brand);
+  height: 10px;
+  border-radius: 999px;
+}

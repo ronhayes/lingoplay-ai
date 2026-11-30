@@ -7,9 +7,10 @@
     <link rel="stylesheet" href="fonts.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="smart-panel.css" />
     <link rel="icon" href="logo.png" />
   </head>
-  <body>
+  <body data-page="deck">
     <header>
       <!-- left: who we are, and Play / Setup -->
       <div class="hd-start">
@@ -203,6 +204,7 @@
       </nav>
 
       <nav class="deck-nav tabs" aria-label="Settings sections">
+        <button id="back-to-deck" class="deck-nav-back" data-i18n-title title="Back to the live preview"><span aria-hidden="true">↩</span><span data-i18n>Preview</span></button>
         <div class="deck-nav-title" data-i18n>Explore</div>
         <button data-tab="source" class="active"><span aria-hidden="true">⌖</span><span data-i18n>Source</span></button>
         <button data-tab="image"><span aria-hidden="true">◈</span><span data-i18n>Image</span></button>

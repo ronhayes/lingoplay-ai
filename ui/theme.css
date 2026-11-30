@@ -108,12 +108,26 @@ main {
   gap: 14px;
 }
 body[data-mode="setup"] main {
-  grid-template-columns: 52px 186px 280px minmax(0, 1fr) 250px;
+  grid-template-columns: 52px 186px minmax(0, 1fr) 250px;
   grid-template-rows: 126px minmax(0, 1fr);
   grid-template-areas:
-    "rail nav panel hero side"
-    "rail nav panel stage side";
+    "rail nav hero side"
+    "rail nav stage side";
 }
+/* Clicking a section turns its settings into the page; "Preview" brings the deck back. */
+body[data-mode="setup"][data-page="settings"] main {
+  grid-template-columns: 52px 186px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "rail nav panel";
+}
+body[data-mode="setup"][data-page="settings"] :is(.deck-hero, .stage, .deck-side) { display: none; }
+/* Read areas are edited on the picture, so keep the stage beside them. */
+body[data-mode="setup"][data-page="settings"][data-tab="areas"] main {
+  grid-template-columns: 52px 186px minmax(280px, 1fr) minmax(280px, 1fr);
+  grid-template-areas: "rail nav panel stage";
+}
+body[data-mode="setup"][data-page="settings"][data-tab="areas"] .stage { display: flex; }
+body[data-mode="setup"][data-page="deck"] aside { display: none; }
 body[data-mode="play"] main {
   grid-template-columns: minmax(0, 1fr) 250px;
   grid-template-rows: auto minmax(0, 1fr);
@@ -198,6 +212,10 @@ html[lang="fa"] .deck-nav-title, html[lang="ar"] .deck-nav-title { letter-spacin
   box-shadow: inset 3px 0 0 var(--cyan);
 }
 .deck-nav button.active span:first-child { color: #06121c; background: var(--cyan); }
+.deck-nav-back {
+  margin-bottom: 8px; color: var(--cyan) !important;
+  border: 1px solid var(--line) !important; background: rgba(53,220,255,.08) !important;
+}
 .deck-nav-sep { height: 1px; background: var(--line); margin: 10px 8px; }
 .deck-signal { margin-top: auto; height: 34px; display: flex; align-items: end; gap: 4px; padding: 0 10px; }
 .deck-signal i { flex: 1; border-radius: 2px; background: var(--cyan); opacity: .55; }
@@ -339,12 +357,9 @@ html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align:
 @media (max-width: 900px) {
   body { padding: 8px; }
   body[data-mode="setup"] main {
-    grid-template-columns: 50px 170px minmax(0, 1fr);
-    grid-template-areas:
-      "rail nav hero"
-      "rail nav stage";
+    grid-template-columns: 50px 150px minmax(0, 1fr);
+    grid-template-areas: "rail nav hero" "rail nav stage";
   }
-  aside { display: none; }
   body > header { gap: 6px; padding: 0 10px; }
   .hd-mid { display: none; }
 }

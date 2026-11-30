@@ -41,6 +41,8 @@ function openTab(name) {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tab === name));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== `tab-${name}`));
   document.body.dataset.tab = name;
+  // A tab opens its settings as a full page; the deck button returns to the live preview.
+  document.body.dataset.page = "settings";
   editingChanged();
   if (name === "show" && cfg) { updateLan(); updateTvs(); } // (at once, not at the next 3-second refresh)
   // (the look previews are measured, so drawn once their tab shows: the language or style may have changed)
@@ -56,6 +58,12 @@ function editingChanged() {
   requestAnimationFrame(fitFrame); // (the bar above the preview came or went)
 }
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => openTab(b.dataset.tab)));
+$("back-to-deck")?.addEventListener("click", () => {
+  document.body.dataset.page = "deck";
+  document.body.dataset.tab = "";
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.add("hidden"));
+});
 
 // ------------------------------------------------------------------------------------- Play / Setup
 
