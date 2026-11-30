@@ -3057,14 +3057,6 @@ function lockControls() {
       }
       psel.value = cfg.profile || "";
     }
-    const avatar = $("hd-avatar");
-    if (avatar) {
-      const all = [...(cfg.builtins || []), ...(cfg.profiles || [])];
-      const cur = all.find((p) => p.id === cfg.profile);
-      const label = cur ? t(cur.name) : "";
-      avatar.textContent = (label[0] || "L").toUpperCase();
-      avatar.title = label;
-    }
     const tw = $("qb-tone-wrap");
     const tsel = $("qb-tone");
     if (tw && tsel) {
@@ -3093,8 +3085,23 @@ function lockControls() {
       op.value = String(Math.min(100, Math.max(0, pct)));
       opv.textContent = `${op.value}%`;
     }
+    // Play mode's compact row mirrors the four switches from the Show on section.
+    document.querySelectorAll("[data-quick]").forEach((b) => {
+      const el = $(b.dataset.quick);
+      if (el) b.setAttribute("aria-pressed", String(!!el.checked));
+    });
   }
   window._syncQuickBar = syncQuickBar;
+
+  document.querySelectorAll("[data-quick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const el = $(b.dataset.quick);
+      if (!el) return;
+      el.checked = !el.checked;
+      el.dispatchEvent(new Event("change"));
+      b.setAttribute("aria-pressed", String(el.checked));
+    });
+  });
 
   $("cover_english")?.addEventListener("change", (e) => {
     const on = e.target.checked;

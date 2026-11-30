@@ -70,7 +70,6 @@ header::after { background: var(--sunset); opacity: .95; height: 2px; }
 .hd-start, .hd-end { gap: 9px; }
 .hd-end { min-width: 0; flex: 0 1 auto; }
 .hd-mid { min-width: 0; flex: 1 1 auto; }
-.chips { gap: 12px; min-width: 0; overflow: hidden; }
 .saved { display: none; }
 .brand .name { font-weight: 800; letter-spacing: -.2px; }
 .brand .logo { border-radius: 11px; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 6px 18px -8px var(--pink); }
@@ -78,8 +77,25 @@ header::after { background: var(--sunset); opacity: .95; height: 2px; }
 .modes button { border-radius: 9px; padding: 7px 14px; font-weight: 700; }
 .modes button.active { background: var(--sunset) !important; color: #06121c !important; box-shadow: 0 4px 16px -6px var(--cyan); }
 .pill { background: var(--panel-2); border-radius: 999px; border: 1px solid var(--line); }
-.chips .switch, .lang-pick, .icon-btn { border-radius: 10px; }
-.chip, .lang-pick, .icon-btn { background: var(--panel-2); }
+.icon-btn { border-radius: 10px; background: var(--panel-2); }
+
+/* Play mode only: quick switches stay reachable while the settings panel is closed. */
+.play-quick { display: none; align-items: center; gap: 6px; }
+body[data-mode="play"] .play-quick { display: flex; }
+.pq {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pq:hover { color: var(--text); }
+.pq[aria-pressed="true"] { background: var(--sunset); border-color: transparent; color: #06121c; }
+.pq:focus-visible { outline: 2px solid var(--accent-ui); outline-offset: 2px; }
 
 main {
   flex: 1;
@@ -287,14 +303,6 @@ html[lang="fa"], html[lang="ar"] { --sans: "Vazirmatn", "Noto Sans Arabic", "Seg
 html[lang="fa"] body, html[lang="ar"] body { font-family: var(--sans); letter-spacing: 0; }
 html[lang="fa"] .deck-nav button, html[lang="ar"] .deck-nav button { text-align: right; }
 
-@media (max-width: 1500px) {
-  .chips .switch { font-size: 12px; }
-  .hd-sep { display: none; }
-}
-@media (max-width: 1320px) {
-  .chips .switch:not(.cover-chip) { font-size: 0; gap: 0; }
-  .chips .switch:not(.cover-chip) .track { width: 34px; }
-}
 @media (max-width: 1080px) {
   body[data-mode="setup"] main {
     grid-template-columns: 180px 270px minmax(0, 1fr);

@@ -262,18 +262,6 @@ body[data-mode="setup"] .deck-signal { display: none; }
   white-space: nowrap;
 }
 .hd-end { gap: 10px; }
-.hd-avatar {
-  width: 30px; height: 30px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--smart-brand);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  box-shadow: var(--smart-shadow);
-}
 
 /* More breathing room in the cards, plus a quiet save note at the end. */
 body[data-mode="setup"][data-page="settings"] .tab { padding: 22px; }
@@ -291,3 +279,31 @@ body[data-mode="setup"][data-page="deck"] .panel-note { display: none; }
 .subtitle-look .field { display: flex; flex-direction: column; gap: 7px; }
 .subtitle-look input[type="range"] { width: 100%; accent-color: var(--smart-brand); }
 .subtitle-look .qb-val { font-size: 11px; color: var(--smart-muted); }
+
+/* Language and theme moved out of the header into the profile page. */
+.appearance-row { align-items: end; }
+.theme-field { display: flex; flex-direction: column; gap: 7px; }
+.theme-field .icon-btn {
+  width: 44px; height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--smart-line);
+  background: var(--smart-surface-2);
+  color: var(--smart-text);
+}
+.theme-field .icon-btn:hover { border-color: var(--smart-brand); color: var(--smart-brand); }
+
+/* The four switches that used to sit in the header, laid out as cards. */
+.switch-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.switch-grid .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--smart-line);
+  border-radius: 10px;
+  background: var(--smart-surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--smart-text);
+}
+.switch-grid .check input[type="checkbox"] { order: 2; margin-inline-start: auto; }
