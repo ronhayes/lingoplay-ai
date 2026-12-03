@@ -65,15 +65,13 @@ mod tests {
     fn fonts_know_their_scripts() {
         let fonts = super::list_fonts();
         let covers = |name: &str| fonts.iter().find(|f| f.name == name).map(|f| f.covers.clone()).unwrap_or_default();
-        let nirmala = covers("Nirmala UI");
-        for code in ["hi", "mr", "bn", "ta", "te"] {
-            assert!(nirmala.contains(&code), "Nirmala UI should write {code}: {nirmala:?}");
-        }
-        assert!(covers("Leelawadee UI").contains(&"th"));
-        let segoe = covers("Segoe UI");
-        for code in ["ar", "el", "uk", "vi", "tr", "cs", "ro"] {
-            assert!(segoe.contains(&code), "Segoe UI should write {code}: {segoe:?}");
-        }
-        assert!(!segoe.contains(&"th") && !segoe.contains(&"hi"), "Segoe UI has no Thai or Devanagari: {segoe:?}");
+        // The app is Persian-only now: at least one installed font must write its letters.
+        assert!(
+            fonts.iter().any(|f| f.covers.contains(&"fa")),
+            "no installed font writes Persian: {:?}",
+            fonts.iter().take(30).map(|f| (&f.name, &f.covers)).collect::<Vec<_>>()
+        );
+        // a Devanagari-only font doesn't claim Persian
+        assert!(!covers("Nirmala UI").contains(&"fa"), "Nirmala UI has no Persian");
     }
 }

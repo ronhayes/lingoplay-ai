@@ -105,7 +105,7 @@ fn a_line_read_reaches_the_app_and_the_tv_page() {
     assert!(get(port, "/live.json").starts_with("HTTP/1.1 200"));
     let info: serde_json::Value = serde_json::from_str(&engine.lan_info()).unwrap();
     assert_eq!(info["enabled"], true);
-    assert!(engine.font_list().iter().any(|f| f == "Cairo"));
+    assert!(engine.font_list().iter().any(|f| f == "Shabnam"));
     let pages: serde_json::Value = serde_json::from_str(&engine.page_options("gta6".into())).unwrap();
     assert!(pages["pages"].is_array());
     assert!(serde_json::from_str::<serde_json::Value>(&engine.screen_json()).unwrap().get("layout").is_some());
@@ -117,9 +117,9 @@ fn a_line_read_reaches_the_app_and_the_tv_page() {
     engine.stop_tv_server();
     assert!(engine.local_viewer_url().is_none());
 
-    // settings
-    engine.update_config(r#"{"target_lang": "fr"}"#.into()).unwrap();
-    assert!(engine.config_json().contains("\"target_lang\":\"fr\""));
+    // settings (the app is Persian-only now: another language is not kept)
+    engine.update_config(r#"{"target_lang": "fa"}"#.into()).unwrap();
+    assert!(engine.config_json().contains("\"target_lang\":\"fa\""));
     assert!(engine.set_target_lang("xx".into()).is_err());
     assert!(dir.join("data").join("config.json").exists());
     drop(engine);
