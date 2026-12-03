@@ -24,8 +24,7 @@ uuid = { version = "1", features = ["v4"] }
 tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
 jpeg-encoder = { version = "0.7.1", features = ["simd"] }
 
-# the free offline translator (OPUS-MT on ONNX Runtime), wherever ONNX Runtime has a build: not on
-# Intel Macs, whose app translates with the reviewed translations and the online services
+# Desktop includes the bundled/offline OPUS-MT and NLLB translator.
 [target.'cfg(not(all(target_os = "macos", target_arch = "x86_64")))'.dependencies]
 vi-translator-core = { path = "../core", features = ["offline"] }
 
@@ -62,4 +61,4 @@ objc2-core-graphics = { version = "0.3", features = ["CGImage", "CGColorSpace", 
 objc2-core-foundation = { version = "0.3", features = ["CFData", "CFCGTypes", "CFArray", "CFDictionary", "CFNumber", "CFString"] }
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }

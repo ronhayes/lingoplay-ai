@@ -11,8 +11,8 @@ window.AS = (() => {
   const fonts = () => `${SCRIPT_FONTS[lang] ? SCRIPT_FONTS[lang] + ", " : ""}"Segoe UI", Tahoma, sans-serif`;
   // Phone/chat/game-page text used to put an Arabic face FIRST for every language, so fa
   // never reached Vazirmatn. Only Arabic/Urdu should get that prefix.
-  const arabicFont = () => (lang === "fa" ? "" : '"Noto Sans Arabic Medium", ');
-  const arabicCondensed = () => (lang === "fa" ? "" : '"Noto Sans Arabic", ');
+  const arabicFont = () => (lang === "fa" ? "" : '"Shabnam", ');
+  const arabicCondensed = () => (lang === "fa" ? "" : '"Shabnam", ');
   const esc = (s) =>
     String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -207,7 +207,9 @@ window.AS = (() => {
       }
     }
     if (style.shadow) shadows.push(`0 ${2 * k}px ${6 * k}px rgba(0,0,0,0.85)`);
-    const fs = Math.max(8, fontPx || style.font_size * fontScale * k);
+    // The player's font size scales text even when its size follows the game's English line
+    // (match_size): 26 is the neutral value, so an unchanged setting keeps the matched size.
+    const fs = Math.max(8, fontPx ? fontPx * ((style.font_size || 26) / 26) : style.font_size * fontScale * k);
     const bgMode = (area && area.background) || "";
     Object.assign(box.style, {
       // (a box drawn again may have had a placement at the game's text: none of it stays)
@@ -217,7 +219,7 @@ window.AS = (() => {
       unicodeBidi: "plaintext",
       // Centred boxes centre their lines; boxes pinned to a side keep the language's natural side.
       textAlign: alignOf(placement, area).h === "center" ? "center" : rtl() ? "right" : "left",
-      fontFamily: `"${(area && area.font_family) || style.font_family}", ${fonts()}`,
+      fontFamily: `"${style.font_family || (area && area.font_family)}", ${fonts()}`,
       fontSize: `${fs}px`,
       fontWeight: style.bold ? "700" : "400",
       lineHeight: String(style.line_height),
@@ -1393,7 +1395,7 @@ window.AS = (() => {
           right: `${W - p.rect.x * W + lh * 0.8}px`,
           top: `${p.rect.y * H - lh * 0.25}px`,
           textAlign: "right",
-          // condensed thin sans, like the game's narrow capitals (Noto Sans Arabic, extra-condensed light)
+          // condensed thin sans, like the game's narrow capitals
           fontFamily: `${arabicCondensed()}${fonts()}`,
           fontStretch: "62.5%",
           fontWeight: "300",
@@ -1836,7 +1838,17 @@ window.AS = (() => {
   // TEMP (testing the translation memory): color of Arabic that came from the memory
 
   // An area's text style: its own, else the profile's (areas from before had none of their own).
-  const styleOf = (area, base) => (area && area.style) || base;
+  // The Subtitle tab edits the profile's style, so its font/size/box-opacity win over an area's own
+  // (the per-area screen is gone): changing them changes the text drawn over the game too.
+  const styleOf = (area, base) => {
+    const s = (area && area.style) || base;
+    if (!base) return s;
+    return Object.assign({}, s, {
+      font_family: base.font_family || s.font_family,
+      font_size: base.font_size || s.font_size,
+      bg_opacity: base.bg_opacity != null ? base.bg_opacity : s.bg_opacity,
+    });
+  };
 
   return { _phone: { PHONE_BOX: PHONE_BOX, PHONE_FIT: PHONE_FIT, PHONE_QUAD: PHONE_QUAD }, STEADY, steady, setLang, dir, rtl, styleOf, esc, segHtml, rectFor, alignOf, anchor, renderBox, renderScreen, matchedPx, placeUnderText, atText, placeAtText, look, COVER, fxOf, coverLook, drawLine, ridePlace, measureBox, renderPhone };
 })();

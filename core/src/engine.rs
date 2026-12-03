@@ -371,7 +371,7 @@ const ENDED_KEEP: Duration = Duration::from_secs(3600);
 impl Presenter {
     /// A translation is ready; false (dropped) when its line was cleared by a page meanwhile.
     fn ready(&mut self, area: &str, seq: u64, en_start: Instant) -> bool {
-        if seq <= self.cleared_upto {
+        if seq <= self.cleared_upto || (self.follow && self.ended.contains_key(&(area.into(), seq))) {
             return false;
         }
         self.pending.insert(area.into(), (seq, en_start)); // only the newest ready line waits
@@ -390,6 +390,10 @@ impl Presenter {
     }
     fn ended(&mut self, area: &str, seq: u64, at: Instant) {
         self.ended.insert((area.into(), seq), at);
+        if self.follow && self.pending.get(area).is_some_and(|p| p.0 <= seq) {
+            self.pending.remove(area);
+            self.now.remove(area);
+        }
         // (a line after the one up ended, the one up's end never told — stacked lines don't end the
         // block up when a line joins it: see the reading): it ended then too
         if let Some(s) = self.showing.get(area).filter(|s| s.seq < seq) {
@@ -537,7 +541,10 @@ fn present_loop(sink: Arc<dyn Sink>, rx: mpsc::Receiver<PMsg>, live: Arc<Live>) 
                         events.insert((ev.area.clone(), seq), ev);
                     }
                 }
-                PMsg::Ended { area, seq, at } => p.ended(&area, seq, at),
+                PMsg::Ended { area, seq, at } => {
+                    p.ended(&area, seq, at);
+                    events.retain(|(a, s), _| a != &area || *s > seq);
+                }
                 PMsg::ClearAll { upto } => {
                     events.clear();
                     let areas: Vec<String> = live.covers.lock().unwrap().keys().cloned().collect();
@@ -586,6 +593,18 @@ mod presenter_tests {
     const A: &str = "subtitles";
     fn ms(n: u64) -> Duration {
         Duration::from_millis(n)
+    }
+
+    #[test]
+    fn live_subtitle_never_shows_after_its_source_ended() {
+        let t = Instant::now();
+        let mut p = Presenter { follow: true, ..Presenter::default() };
+        p.ready_now(A, 1, t);
+        p.ended(A, 1, t + ms(50));
+        assert!(p.tick(t + ms(60)).is_empty());
+        assert!(!p.ready_now(A, 1, t));
+        assert!(p.ready_now(A, 2, t + ms(60)));
+        assert_eq!(p.tick(t + ms(70)), vec![Act::Show { area: A.into(), seq: 2 }]);
     }
 
     #[test]
@@ -1745,7 +1764,7 @@ impl Reader {
             for area_cfg in c.areas.iter().filter(|a| a.enabled) {
                 // (an area whose lines stack up is read up to STACK_H above it too: see bottom_stack)
                 // GTA VI's stacked-lines heuristic requires the crop's bottom edge to sit tightly under line 1;
-                // on Universal / Movies / AI profiles, read the full subtitle area directly so live subtitles always translate.
+                // on the universal / AI profiles, read the full subtitle area directly so live subtitles always translate.
                 let stacks = c.game() == "gta6" && c.fx(&area_cfg.id).stacks(&area_cfg.id);
                 // (when the English counts as gone: lines that stack up come and go quickly; an
                 // instruction stays up and is read over every kind of ground, sunlit gravel missing it
@@ -2287,9 +2306,8 @@ fn translate_loop(ctx: Context, latest: Arc<Mutex<HashMap<String, u64>>>, jobs: 
             with_phrase_colors(english_segments(&job.en, &job.icons), &job.phrases)
         };
         let job = Job { en: strip_icon_tokens(&job.en), ..job };
-        // The Mission Failed reason is only useful while it is current. (Area lines go to the
-        // presenter even if a newer line exists: it shows them for their time, then the next.)
-        if job.area == SCREEN_REASON && latest.lock().unwrap().get(&job.area).copied() != Some(job.seq) {
+        // OCR may have moved on while the translator was working.
+        if latest.lock().unwrap().get(&job.area).copied() != Some(job.seq) {
             continue;
         }
         let (seq, en_start) = (job.seq, job.en_start);
@@ -2363,7 +2381,7 @@ fn translate_spoken(
             .map(|cue| {
                 speaker::cue_in(&c.target_lang, cue).unwrap_or_else(|| {
                     let (r, _) = translate_line(tr, c, memory, cue, &[], &[], status);
-                    r.ok().map(|segs| segs.iter().map(|s| s.0.as_str()).collect::<String>()).filter(|t| !t.trim().is_empty()).unwrap_or_else(|| cue.clone())
+                    r.ok().map(|segs| segs.iter().map(|s| s.0.as_str()).collect::<String>()).filter(|t| !t.trim().is_empty()).unwrap_or_else(|| if c.target_lang == "fa" { "صدا".into() } else { cue.clone() })
                 })
             })
             .collect();
@@ -2486,7 +2504,11 @@ fn translate_line(
         if m.lang() == c.target_lang { m.get(en, icons, phrases) } else { None }
     };
     // (not one that mangled a term that must stay, like GTA+ — made before terms were protected)
-    if remembered.as_ref().is_some_and(|(segs, _)| !translate::keeps_terms(en, &segs.iter().map(|s| s.0.as_str()).collect::<String>())) {
+    let untranslated = |out: &str| c.target_lang == "fa" && translate::persian_dialogue_missing(out);
+    if remembered.as_ref().is_some_and(|(segs, _)| {
+        let out = segs.iter().map(|s| s.0.as_str()).collect::<String>();
+        untranslated(&out) || !translate::keeps_terms(en, &out)
+    }) {
         remembered = None;
     }
     // A hand-written phrasebook line beats a machine translation remembered earlier (only an
@@ -2502,6 +2524,12 @@ fn translate_line(
         Some((segs, _)) => Ok(translate::polite(&c.target_lang, tr.recolor(c, segs, phrases, status))),
         None => tr.translate(c, en, phrases, icons, status),
     };
+    let result = result.and_then(|segs| {
+        if untranslated(&segs.iter().map(|s| s.0.as_str()).collect::<String>()) {
+            anyhow::bail!("Persian translation unavailable");
+        }
+        Ok(segs)
+    });
     if let (false, Ok(segs)) = (hit, &result) {
         let mut m = memory.lock().unwrap();
         // (translated for the language in use when the job started: if the player switched since,

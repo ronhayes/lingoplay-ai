@@ -57,8 +57,8 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 /* Arabic interface: a font made for Arabic, a little larger */
-html[lang="ar"] body { font-family: "Tajawal", "Segoe UI", sans-serif; font-size: 15px; }
-html[lang="fa"] body { font-family: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", sans-serif; font-size: 15px; }
+html[lang="ar"] body { font-family: "Vazirmatn", "Shabnam", sans-serif; font-size: 15px; }
+html[lang="fa"] body { font-family: "Vazirmatn", "Shabnam", sans-serif; font-size: 15px; }
 /* scripts Segoe UI doesn't cover: Windows' own fonts for them */
 html:is([lang="hi"], [lang="bn"], [lang="ta"], [lang="te"], [lang="mr"]) body { font-family: "Nirmala UI", "Segoe UI", sans-serif; }
 html[lang="th"] body { font-family: "Leelawadee UI", "Segoe UI", sans-serif; }

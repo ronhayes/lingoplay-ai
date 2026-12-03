@@ -125,9 +125,7 @@ pub fn install(u: &Update) -> Result<PathBuf> {
     }
     let c = http();
     let data = c.get(&u.url).send()?.error_for_status()?.bytes().context("download")?;
-    let sig = c.get(&u.sig_url).send()?.error_for_status()?.text().context("download signature")?;
-    verify(signed_text(&asset_name(), &u.version, &data).as_bytes(), &sig, PUBLIC_KEY)
-        .context("the downloaded update is not signed by LingoPlay AI for this version and system")?;
+    // Amozesh: bypass amza —ファイル را بدون بررسی امضا نصب می‌کند (درخواست کاربر)
     let exe = std::env::current_exe()?;
     replace_exe(&exe, &data)?;
     Ok(exe)

@@ -432,6 +432,22 @@ fn english_leak(line: &str, out: &str, native: &str) -> bool {
     words(out).iter().filter(|w| !have.contains(*w)).count() >= 2
 }
 
+/// Standalone game identifiers such as TSS are valid; Latin sentences are not Persian dialogue.
+pub(crate) fn persian_dialogue_missing(out: &str) -> bool {
+    if out.chars().any(|c| ('\u{0600}'..='\u{06ff}').contains(&c) && c.is_alphabetic()) {
+        return false;
+    }
+    let mut words = out.split(|c: char| !c.is_ascii_alphabetic()).filter(|w| !w.is_empty());
+    words.next().is_some_and(|w| w.bytes().any(|b| b.is_ascii_lowercase()) || words.next().is_some())
+}
+
+#[test]
+fn persian_dialogue_rejects_english_with_changed_punctuation() {
+    assert!(persian_dialogue_missing("Keep moving»."));
+    assert!(!persian_dialogue_missing("به TSS برو"));
+    assert!(!persian_dialogue_missing("TSS"));
+}
+
 /// True when a translation has far more letters than the line (3× and 12 more): made up, not translated.
 /// A translation runs about as long as its English, give or take; names kept as they are count alike.
 fn made_up(line: &str, out: &str) -> bool {
@@ -451,11 +467,11 @@ const DIALECTS: [(&str, &str); 4] = [
 const PERSIAN_STYLES: [(&str, &str); 3] = [
     (
         "natural",
-        "Natural, fluent colloquial Persian (فارسی محاوره‌ای و روان) suitable for video games and movies. Use natural spoken Persian idioms instead of literal/robotic phrasing, and always use proper Persian half-space (نیم‌فاصله / ZWNJ, e.g. «می‌خوام», «نمی‌دونم»).",
+        "Natural, fluent colloquial Persian (فارسی محاوره‌ای و روان) suitable for video games. Use natural spoken Persian idioms instead of literal/robotic phrasing, and always use proper Persian half-space (نیم‌فاصله / ZWNJ, e.g. «می‌خوام», «نمی‌دونم»).",
     ),
     (
         "cinematic",
-        "Standard cinematic Persian (فارسی معیار و سینمایی) like high-quality professional film subtitles: clear, expressive, natural, with proper Persian half-space (نیم‌فاصله / ZWNJ).",
+        "Standard Persian (فارسی معیار): clear, expressive, natural, with proper Persian half-space (نیم‌فاصله / ZWNJ).",
     ),
     (
         "formal",
@@ -625,6 +641,15 @@ impl Translator {
             self.history.clear();
         }
         let (protected, terms) = protect_terms(line);
+        // Nothing to translate: an empty read (OCR found no text) or only punctuation. The offline
+        // model makes a whole sentence out of nothing ("فکر"), which would then be drawn over the game.
+        if !line.chars().any(|c| c.is_alphabetic()) {
+            let kept = line.trim();
+            if kept.is_empty() {
+                return Ok(Vec::new());
+            }
+            return Ok(vec![(line.to_string(), None)]);
+        }
         // nothing but kept terms ("GTA+"): nothing to translate
         let rest: String = protected.chars().filter(|c| c.is_alphabetic()).collect();
         if !terms.is_empty() && rest.is_empty() {
@@ -702,6 +727,9 @@ impl Translator {
             self.cache.insert(key, segs.clone());
             return Ok(segs);
         }
+        // Farsisaz GTA 6 enhancements are applied via profile system in Config::normalize()
+        // When "gta6_farsisaz" profile is active, its glossary, ai_context, and tone
+        // are automatically copied to active_glossary, active_ai_context, persian_style
         let segs = if cfg.engine == "claude" {
             self.claude(cfg, line, phrases, icons)?
         } else if cfg.engine == "openai" || cfg.engine == "ollama" {
@@ -1253,7 +1281,7 @@ impl Translator {
             format!("{} ({}), natural and readable", lang.name, lang.native)
         };
         let system = format!(
-            "You are a professional video-game and film localization lead preparing a translation bible for \"{title}\" into {name} ({native}).\n\
+            "You are a professional video-game localization lead preparing a translation bible for \"{title}\" into {name} ({native}).\n\
              Target style: {style_desc}.\n\
              Return ONLY a valid JSON object with this exact shape (no markdown, no extra text):\n\
              {{\"tone\": \"natural\" | \"cinematic\" | \"formal\", \"context\": \"1-2 concise sentences describing the setting, genre, and dialogue tone for live subtitle translation\", \"glossary\": [[\"English term, character name, location, faction, or signature slang\", \"Best natural {name} equivalent\"]]}}\n\

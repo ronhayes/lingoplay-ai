@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::farsisaz;
+
 /// Write a file whole or not at all: to a temporary file next to it, then renamed over it. A crash
 /// or a full disk midway leaves the old file as it was (never a half-written one).
 pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -53,6 +55,15 @@ pub fn clean_font(s: &str) -> String {
     let s = s.trim();
     let ok = |c: char| !c.is_control() && !bidi_control(c) && !"\"\\;{}<>".contains(c);
     if s.chars().count() <= 64 && s.chars().all(ok) { s.to_string() } else { String::new() }
+}
+
+/// The Persian faces the app bundles (fonts.css): the only ones offered for the translated text.
+pub const PERSIAN_FACES: [&str; 4] = ["Vazirmatn", "Shabnam", "Markazi Text", "Gulzar"];
+
+/// A bundled Persian face, or Vazirmatn for anything else (a Latin/Arabic font the app doesn't ship).
+pub fn persian_face(name: &str) -> String {
+    let n = name.trim();
+    PERSIAN_FACES.iter().find(|f| f.eq_ignore_ascii_case(n)).map(|f| f.to_string()).unwrap_or_else(|| "Vazirmatn".to_string())
 }
 
 /// A setting's keyword ("under_text", "bottom-center" …): a-z, 0-9, _ and - only, else none.
@@ -182,7 +193,7 @@ impl Default for Area {
 }
 
 /// How the Arabic text looks. Sizes are in pixels for a 1080p window and scale with the window.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Style {
     pub font_family: String,
@@ -226,7 +237,7 @@ impl Style {
 impl Default for Style {
     fn default() -> Self {
         Self {
-            font_family: "Segoe UI".into(),
+            font_family: "Vazirmatn".into(),
             font_size: 26.0,
             bold: true,
             text_color: "#ffffff".into(),
@@ -274,7 +285,7 @@ pub struct Config {
     pub snap_hotkey: String,
     /// local | deepl | azure | google | libre | claude | openai
     pub engine: String,
-    /// Language to translate into (see `langs::LANGS`): "ar", "hi", "tr" …
+    /// Language to translate into (see `langs::LANGS`: only "fa" is bundled)
     pub target_lang: String,
     /// Look for a newer version of the app (on start and daily) and offer it.
     pub update_check: bool,
@@ -316,6 +327,10 @@ pub struct Config {
     #[serde(default)]
     pub timing_custom: Option<bool>,
     pub overlays_enabled: bool,
+    /// Hide the game's English text under the translation (a black box over it). The Subtitle tab's
+    /// "cover the English" switch; `profile_opts.more["translation_cover"]` follows it in `normalize`.
+    #[serde(default)]
+    pub cover_english: bool,
     /// GTA VI's phone in the player's hand (WhatUp, Snapmatic): its text translated beside it.
     pub phone_text: bool,
     /// The list of live translations (in the app and on the home-network page) keeps filling,
@@ -325,6 +340,9 @@ pub struct Config {
     /// (top-left | top-right | bottom-left | bottom-right).
     pub fps_badge: bool,
     pub fps_corner: String,
+    /// The badge's look (neon | glass | terminal | rainbow | minimal).
+    #[serde(default)]
+    pub fps_style: String,
     /// App window theme: light | dark
     pub theme: String,
     /// Random id of this install (no account), made on first start.
@@ -426,6 +444,10 @@ pub struct Config {
     pub profile_opts: ProfileOpts,
     pub areas: Vec<Area>,
     pub style: Style,
+    /// The subtitle look the player set for the profile in use (font, size, colours …), by profile id:
+    /// kept for built-in profiles too (their own style can't be changed), applied over it by `normalize`.
+    #[serde(default)]
+    pub style_saved: std::collections::BTreeMap<String, Style>,
     /// How each read area's translation comes on screen, by area id (Read Areas): the player's own,
     /// kept for every profile, built-in ones too (their areas can't be changed). Missing: the defaults.
     pub area_fx: std::collections::BTreeMap<String, AreaFx>,
@@ -650,12 +672,12 @@ impl Default for Profile {
 
 /// The app's own built-in profiles, in the order they are listed (the server can add more games:
 /// `Config::server_games`).
-pub const BUILTINS: [&str; 3] = ["universal", "movies", "gta6"];
+pub const BUILTINS: [&str; 3] = ["universal", "gta6", "gta6_farsisaz"];
 
 /// GTA VI's own text look: white, medium weight (the font sets it: not bold), a soft shadow, no
 /// outline — measured against the game's subtitles on gameplay frames.
 fn gta6_text() -> Style {
-    Style { font_family: "Noto Sans Arabic Medium".into(), bold: false, outline_width: 0.0, shadow: true, ..Style::default() }
+    Style { font_family: "Shabnam".into(), bold: false, outline_width: 0.0, shadow: true, ..Style::default() }
 }
 
 /// GTA VI's subtitles and objectives: white with a thin dark border, no shadow (like the game's own).
@@ -690,7 +712,7 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
                 out_halign: "center".into(),
                 text_pos: "bottom-center".into(),
                 background: "none".into(),
-                font_family: "Noto Sans Arabic Medium".into(),
+                font_family: "Shabnam".into(),
                 style: Some(gta6_bordered()),
                 // matched size × 104% looks the same as GTA's subtitles (calibrated on real frames)
                 font_scale: 1.04,
@@ -708,7 +730,7 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
                 // right under GTA's own box: same left edge, at most its width, growing downward
                 placement: "under_text".into(),
                 text_pos: "top-left".into(),
-                font_family: "Tajawal".into(),
+                font_family: "Shabnam".into(),
                 style: Some(gta6_text()),
                 // square, dark box like GTA's own instructions box
                 background: "game".into(),
@@ -741,7 +763,7 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
                 out_halign: "center".into(),
                 background: "none".into(), // like the game: no box, white with pink words
                 // set apart from the subtitles above it: Tajawal, bold
-                font_family: "Tajawal".into(),
+                font_family: "Shabnam".into(),
                 style: Some(Style { bold: true, ..gta6_bordered() }),
                 font_scale: 0.92,
                 ..Area::default()
@@ -802,53 +824,15 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
             },
         ]
     };
-    let movies_areas = || {
-        vec![Area {
-            id: "subtitles".into(),
-            name: "Movie Subtitles".into(),
-            centered_only: true,
-            needs_box: false,
-            x: 0.05,
-            y: 0.78,
-            w: 0.90,
-            h: 0.15,
-            placement: "over".into(),
-            out_x: 0.05,
-            out_y: 0.78,
-            out_w: 0.90,
-            out_h: 0.16,
-            out_valign: "bottom".into(),
-            out_halign: "center".into(),
-            text_pos: "bottom-center".into(),
-            background: "".into(),
-            font_family: "Vazirmatn".into(),
-            style: Some(Style { bg_opacity: 0.82, ..persian_sub_style() }),
-            font_scale: 1.10,
-            ..Area::default()
-        }]
-    };
     match id {
         "universal" => Some(Profile {
             id: "universal".into(),
-            name: "Universal (All Games & Movies)".into(),
+            name: "Universal (All Games)".into(),
             game: "universal".into(),
             areas: universal_areas(),
             style: persian_sub_style(),
             pages: ProfileOpts { more: Default::default(), title_font: "Vazirmatn".into(), text_font: "Vazirmatn".into() },
             timing: Timing { interval_ms: 80, stable_ms: 100, clear_after_ms: 250 },
-            fx: Default::default(),
-            ai_context: String::new(),
-            tone: String::new(),
-            glossary: Vec::new(),
-        }),
-        "movies" => Some(Profile {
-            id: "movies".into(),
-            name: "Movies & Series".into(),
-            game: "movies".into(),
-            areas: movies_areas(),
-            style: Style { bg_opacity: 0.82, ..persian_sub_style() },
-            pages: ProfileOpts { more: Default::default(), title_font: "Vazirmatn".into(), text_font: "Vazirmatn".into() },
-            timing: Timing { interval_ms: 90, stable_ms: 100, clear_after_ms: 250 },
             fx: Default::default(),
             ai_context: String::new(),
             tone: String::new(),
@@ -865,10 +849,12 @@ pub fn builtin_profile(id: &str) -> Option<Profile> {
             pages: ProfileOpts::default(),
             timing: Timing::default(),
             fx: Default::default(),
-            ai_context: String::new(),
-            tone: String::new(),
-            glossary: Vec::new(),
+            ai_context: farsisaz::FARSISAZ_GTA6_AI_CONTEXT.into(),
+            tone: farsisaz::FARSISAZ_GTA6_TONE.into(),
+            glossary: farsisaz::FARSISAZ_GTA6_GLOSSARY.iter().map(|(e, p)| ((*e).into(), (*p).into())).collect(),
         }),
+        // Farsisaz-enhanced GTA 6 profile with Farsisaz areas, style, and full glossary
+        "gta6_farsisaz" => Some(farsisaz::farsisaz_gta6_profile()),
         _ => None,
     }
 }
@@ -888,7 +874,7 @@ pub struct ProfileOpts {
 
 impl Default for ProfileOpts {
     fn default() -> Self {
-        Self { more: Default::default(), title_font: "Lalezar".into(), text_font: "Tajawal".into() }
+        Self { more: Default::default(), title_font: "Shabnam".into(), text_font: "Shabnam".into() }
     }
 }
 
@@ -943,10 +929,12 @@ impl Default for Config {
             clear_after_ms: DEFAULT_TIMING.clear_after_ms,
             timing_custom: Some(false),
             overlays_enabled: true,
+            cover_english: false,
             phone_text: true,
             live_translations: true,
             fps_badge: false,
             fps_corner: "top-right".into(),
+            fps_style: "neon".into(),
             theme: "dark".into(),
             target_lang: "fa".into(),
             ui_lang: "fa".into(),
@@ -998,6 +986,7 @@ impl Default for Config {
             profile_opts: builtin_profile("universal").expect("built-in").pages,
             areas: builtin_profile("universal").expect("built-in").areas,
             style: Style::default(),
+            style_saved: Default::default(),
             area_fx: Default::default(),
             fx_defaults: Default::default(),
             fx_view: Default::default(),
@@ -1034,7 +1023,6 @@ fn cover_shown() -> std::collections::BTreeMap<String, Shown> {
     let mut s = Shown::default();
     s.pages.insert("translation_cover".into(), true);
     shown.insert("universal".to_string(), s.clone());
-    shown.insert("movies".to_string(), s.clone());
     shown.insert("gta6".to_string(), s);
     shown
 }
@@ -1104,6 +1092,7 @@ impl Config {
             // and the app's timing (the profile's own when it has one)
             self.profile = "gta6".into();
             self.shown.entry("gta6".into()).or_default().pages.insert("translation_cover".into(), true);
+            self.cover_english = true;
             self.capture_fps = DEFAULT_TIMING.capture_fps;
             self.preview_fps = DEFAULT_TIMING.preview_fps;
             self.picture_4k = false;
@@ -1206,27 +1195,39 @@ impl Config {
     ///    that profile's: a built-in one exactly as it is (it can't be changed), one of the
     ///    player's as they last saved it.
     pub fn normalize(&mut self) {
+        // Offline translation was removed from the desktop app. Migrate old saved
+        // configurations to the default online service instead of exposing a dead engine.
+        if self.engine == "ollama" {
+            self.engine = "local".into();
+        }
         // An unknown code would silently become Arabic inside langs::get(), sending Arabic (or a
         // glossary generated for it) into a Persian session. Heal the saved value instead.
-        if !crate::langs::LANGS.iter().any(|l| l.code == self.target_lang) {
-            self.target_lang = "fa".into();
-        }
+        // Since we only bundle Persian (fa), always default to it
+        self.target_lang = "fa".into();
+        // The interface ships one language only; heal a saved value from an older build.
+        self.ui_lang = "fa".into();
         // Timing the player never chose is the app's current default (shown so on the Timing page too)
         if self.timing_custom != Some(true) {
             let d = &DEFAULT_TIMING;
             (self.interval_ms, self.stable_ms, self.clear_after_ms) = (d.interval_ms, d.stable_ms, d.clear_after_ms);
         }
-        // Frame rates: keep within supported ranges; allow high preview FPS requested by capture-card users.
-        self.capture_fps = self.capture_fps.clamp(1, 144);
-        self.preview_fps = self.preview_fps.clamp(1, 144);
+        // Frame rates: the picture for reading text, and the preview, at 60 Hz at most. A free-running
+        // preview at 144 fps of a 4K frame (16 MB each over loopback) starved the window: white gaps
+        // and a near-zero FPS badge. The preview stream is capped at 1080p.
+        self.capture_fps = self.capture_fps.clamp(1, 60);
+        self.preview_fps = self.preview_fps.clamp(1, 60);
         // Image settings from a hand-edited file or an older version stay inside the sliders' ranges.
-        self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 3840) };
+        self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 1920) };
         self.image_brightness = self.image_brightness.clamp(-100, 100);
         self.image_contrast = self.image_contrast.clamp(-100, 100);
         self.image_saturation = self.image_saturation.clamp(0, 200);
         self.image_sharpness = self.image_sharpness.clamp(0, 100);
         if !["auto", "709", "601"].contains(&self.image_matrix.as_str()) { self.image_matrix = "auto".into(); }
         if !["auto", "limited", "full"].contains(&self.image_range.as_str()) { self.image_range = "auto".into(); }
+        // The FPS badge's look: an unknown name would draw it unstyled.
+        if !["neon", "glass", "terminal", "rainbow", "minimal"].contains(&self.fps_style.as_str()) {
+            self.fps_style = "neon".into();
+        }
         self.source_crop = self.source_crop.and_then(clean_crop);
         self.overlay_crop = self.overlay_crop.and_then(clean_crop);
         for id in BUILTINS {
@@ -1295,8 +1296,27 @@ impl Config {
         self.areas = active.areas;
         self.style = active.style;
         self.profile_opts = active.pages;
+        // the subtitle look the player set for this profile overrides its own (a built-in one's can't change)
+        if let Some(st) = self.style_saved.get(&self.profile).cloned() {
+            self.style = st;
+        }
         self.active_ai_context = active.ai_context;
         self.active_glossary = active.glossary;
+        // Only the Persian faces the app bundles are offered: a saved Latin/Arabic face (Segoe UI,
+        // Noto Sans Arabic, Tajawal …) would fall back to the system font. Heal it to Vazirmatn.
+        self.style.font_family = persian_face(&self.style.font_family);
+        for a in self.areas.iter_mut() {
+            if !a.font_family.trim().is_empty() {
+                a.font_family = persian_face(&a.font_family);
+            }
+            if let Some(st) = a.style.as_mut() {
+                if !st.font_family.trim().is_empty() {
+                    st.font_family = persian_face(&st.font_family);
+                }
+            }
+        }
+        self.profile_opts.title_font = persian_face(&self.profile_opts.title_font);
+        self.profile_opts.text_font = persian_face(&self.profile_opts.text_font);
         if matches!(active.tone.as_str(), "natural" | "cinematic" | "formal") {
             self.persian_style = active.tone;
         }
@@ -1311,6 +1331,9 @@ impl Config {
                 self.profile_opts.more.insert(k.clone(), on);
             }
         }
+        // The Subtitle tab's "cover the English" switch is the one control for it now (the
+        // game-pages screen is gone): the drawing code reads this page switch.
+        self.profile_opts.more.insert("translation_cover".into(), self.cover_english);
         self.fx_view = self.fx_all();
     }
 
@@ -1468,7 +1491,7 @@ mod profile_tests {
         assert_eq!(p.name, "Red Dead <b>Redemption</b> 2", "printable (the window escapes it), no control characters");
         assert_eq!(p.style.text_color, "#ffffff");
         assert_eq!(p.style.bg_color, "#112233");
-        assert_eq!(p.style.font_family, "Segoe UI");
+        assert_eq!(p.style.font_family, "Vazirmatn");
         assert_eq!(p.style.font_size, 96.0);
         assert_eq!(p.areas.len(), 1, "an id line uploads can't take, and a repeated one, go");
         assert_eq!((p.areas[0].x, p.areas[0].font_family.as_str(), p.areas[0].placement.as_str()), (1.0, "Tajawal", "above"));
@@ -1509,13 +1532,15 @@ mod profile_tests {
         // once: what they choose afterwards stays (moving a Timing slider makes the timing their own)
         c.interval_ms = 200;
         c.timing_custom = Some(true);
+        c.cover_english = false; // the Subtitle tab's switch turns the cover off
         c.shown.get_mut("gta6").unwrap().pages.insert("translation_cover".into(), false);
         assert!(!c.move_to_new_defaults());
         c.normalize();
         assert_eq!((c.interval_ms, c.cover_look()), (200, false));
-        // a new install has it all already
+        // a new install: the switch is the one control for covering the game's English
         let mut d = Config::default();
         d.profile = "gta6".into();
+        d.cover_english = true;
         d.normalize();
         assert!(d.cover_look());
         assert_eq!(d.timing(), (16, 80, 300));
@@ -1733,7 +1758,7 @@ mod profile_tests {
             "profile_opts":{"mission_failed":true,"pause_menu":false}}"#).unwrap();
         c.normalize();
         assert_eq!(c.profile, "gta6");
-        assert_eq!(c.builtins.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["universal", "movies", "gta6"]);
+        assert_eq!(c.builtins.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["universal", "gta6", "gta6_farsisaz"]);
         assert_eq!(c.profiles[0].game, "gta6");
         // a file from before profiles
         let mut old: Config = serde_json::from_str(r#"{"profile":"gta5","areas":[{"id":"subtitles","name":"Subtitles","y":0.5}]}"#).unwrap();
@@ -1776,12 +1801,41 @@ mod profile_tests {
     }
 
     #[test]
-    fn a_profile_with_an_arabic_name_keeps_its_name_and_fonts() {
+    fn a_saved_subtitle_style_overrides_a_builtin_profile() {
+        let mut c = Config::default();
+        c.normalize();
+        let id = c.profile.clone();
+        // (the built-in profile's own font is not the player's choice)
+        let mut st = c.style.clone();
+        st.font_family = "Gulzar".into();
+        st.font_size = 34.0;
+        st.bg_opacity = 0.9;
+        c.style_saved.insert(id.clone(), st.clone());
+        c.normalize();
+        assert_eq!(c.style.font_family, "Gulzar");
+        assert_eq!(c.style.font_size, 34.0);
+        assert_eq!(c.style.bg_opacity, 0.9);
+        // a saved face the app doesn't ship heals to Vazirmatn, like the profile's own
+        let mut bad = c.style.clone();
+        bad.font_family = "Segoe UI".into();
+        c.style_saved.insert(id.clone(), bad);
+        c.normalize();
+        assert_eq!(c.style.font_family, "Vazirmatn");
+        // and the saved look survives a save and read back
+        let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        let mut back = back;
+        back.normalize();
+        assert_eq!(back.style_saved.get(&id).map(|s| s.font_family.as_str()), Some("Segoe UI"));
+    }
+
+    #[test]
+    fn a_profile_with_an_arabic_name_keeps_its_name() {
         let mut c = Config::default();
         let mut mine = builtin_profile("gta6").unwrap();
         mine.id = "custom-ar".into();
         // (an override left open after the name, as pasted from a chat app)
         mine.name = "جي تي ايه السادسة (نسخة)\u{202e}".into();
+        // (the app ships Persian faces only now: a saved Arabic/Latin face heals to Vazirmatn)
         mine.areas[0].font_family = "(A) Arslan Wessam A".into();
         mine.areas[1].font_family = "خط النسخ العربي".into();
         mine.style.font_family = "Noto Naskh Arabic UI".into();
@@ -1791,8 +1845,8 @@ mod profile_tests {
         c.normalize();
         let p = c.profiles.iter().find(|p| p.id == "custom-ar").unwrap();
         assert_eq!(p.name, "جي تي ايه السادسة (نسخة)");
-        assert_eq!((c.areas[0].font_family.as_str(), c.areas[1].font_family.as_str()), ("(A) Arslan Wessam A", "خط النسخ العربي"));
-        assert_eq!((c.style.font_family.as_str(), c.profile_opts.title_font.as_str()), ("Noto Naskh Arabic UI", "Bahij Muna"));
+        assert_eq!((c.areas[0].font_family.as_str(), c.areas[1].font_family.as_str()), ("Vazirmatn", "Vazirmatn"));
+        assert_eq!((c.style.font_family.as_str(), c.profile_opts.title_font.as_str()), ("Vazirmatn", "Vazirmatn"));
         // saved and read back the same
         let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(back.profiles.iter().find(|p| p.id == "custom-ar").unwrap().name, p.name);

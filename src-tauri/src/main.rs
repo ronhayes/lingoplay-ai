@@ -36,7 +36,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::capture::Shared;
@@ -153,6 +153,536 @@ fn model_dir() -> PathBuf {
 /// The folders and settings file, for the core.
 fn paths() -> sync::Paths {
     sync::Paths { data: data_dir(), db: db_dir(), config: config_path() }
+}
+
+/// Where game folders may be, most trusted first: one in the data dir (added later, or a translation
+/// pack the player downloaded for it), then the resource dir in a packaged app, and the crate's own
+/// `resources` folder under `cargo run`/`cargo tauri dev`.
+fn game_roots(app: &AppHandle) -> Vec<PathBuf> {
+    let mut roots = vec![data_dir().join("games")];
+    for one in ["games", "resources/games"] {
+        if let Ok(p) = app.path().resolve(one, tauri::path::BaseDirectory::Resource) {
+            roots.push(p);
+        }
+    }
+    roots.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources").join("games"));
+    roots
+}
+
+/// Each game's folders in every root, by game id: the data dir's first (added later, or the player's
+/// own cover/pack), then the app's — so a download is never shadowed by the copy shipped with it.
+fn game_dirs(app: &AppHandle) -> Vec<(String, Vec<PathBuf>)> {
+    let mut found: Vec<(String, Vec<PathBuf>)> = Vec::new();
+    for root in game_roots(app) {
+        for game in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+            let path = game.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let Some(id) = game.file_name().to_str().map(str::to_string) else { continue };
+            if id.starts_with('.') {
+                continue;
+            }
+            match found.iter_mut().find(|(known, _)| *known == id) {
+                Some((_, dirs)) => dirs.push(path),
+                None => found.push((id, vec![path])),
+            }
+        }
+    }
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    found
+}
+
+/// A game's reviewed translation packs, a file per target language (`<lang>.json`; `meta.json` is
+/// what the library shows). Adding a folder is all a new game needs; a pack in the data dir wins
+/// over the same language's shipped one.
+///
+/// `downloaded` takes the player's own packs too; without it only the copies shipped with the app
+/// are found (startup, so a game the player never plays is never loaded into memory).
+fn game_pack_paths(app: &AppHandle, downloaded: bool, only_game: Option<&str>) -> Vec<PathBuf> {
+    let data = data_dir();
+    let mut paths = Vec::new();
+    for (id, dirs) in game_dirs(app) {
+        if only_game.is_some_and(|want| want != id) {
+            continue;
+        }
+        let mut langs: Vec<String> = Vec::new();
+        for dir in dirs {
+            if !downloaded && dir.starts_with(&data) {
+                continue;
+            }
+            for lang in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                let path = lang.path();
+                let Some(name) = path.file_name().and_then(|n| n.to_str()) else { continue };
+                if path.extension().is_none_or(|e| e != "json") || name == "meta.json" {
+                    continue;
+                }
+                if !langs.iter().any(|known| known == name) {
+                    langs.push(name.to_string());
+                    paths.push(path);
+                }
+            }
+        }
+    }
+    paths.sort();
+    paths
+}
+
+/// The picture names tried in a game's folder, in order.
+const COVER_NAMES: &[&str] = &["cover.jpg", "cover.jpeg", "cover.png", "cover.webp", "cover.svg"];
+
+/// A game's cover as a data URL (the UI shows it straight away), from the name `meta.json` gives it
+/// or the usual ones.
+fn cover_of(dir: &std::path::Path, meta: &serde_json::Value) -> Option<String> {
+    let named = meta["cover"].as_str().filter(|n| !n.is_empty() && !n.contains('/') && !n.contains('\\'));
+    let mut names: Vec<&str> = named.into_iter().collect();
+    names.extend(COVER_NAMES);
+    for name in names {
+        let path = dir.join(name);
+        let Ok(bytes) = std::fs::read(&path) else { continue };
+        if bytes.len() > 6 * 1024 * 1024 {
+            continue;
+        }
+        let mime = match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+            Some("png") => "image/png",
+            Some("webp") => "image/webp",
+            Some("svg") => "image/svg+xml",
+            _ => "image/jpeg",
+        };
+        use base64::Engine as _;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        return Some(format!("data:{mime};base64,{b64}"));
+    }
+    None
+}
+
+/// A game folder's id, as a folder name (nothing that could point outside `games`).
+fn game_id(id: &str) -> Result<String, String> {
+    let id = id.trim().to_ascii_lowercase();
+    if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("bad game id".into());
+    }
+    Ok(id)
+}
+
+/// What the library shows of each game found on disk: its `meta.json` and its cover.
+#[derive(Serialize)]
+struct GameAsset {
+    id: String,
+    meta: serde_json::Value,
+    cover: Option<String>,
+}
+
+/// Every game folder's card information, shipped and the player's own: adding a game is adding a
+/// folder with a `meta.json` (and, if it has one, a cover picture) — no app update lists it by hand.
+#[tauri::command]
+fn game_assets(app: AppHandle) -> Vec<GameAsset> {
+    let mut out = Vec::new();
+    for (id, dirs) in game_dirs(&app) {
+        let mut meta = serde_json::Value::Null;
+        let mut cover = None;
+        for dir in &dirs {
+            if meta.is_null() {
+                meta = std::fs::read_to_string(dir.join("meta.json"))
+                    .ok()
+                    .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                    .unwrap_or(serde_json::Value::Null);
+            }
+            if cover.is_none() {
+                cover = cover_of(dir, &meta);
+            }
+            if !meta.is_null() && cover.is_some() {
+                break;
+            }
+        }
+        if meta.is_null() && cover.is_none() {
+            continue;
+        }
+        out.push(GameAsset { id, meta, cover });
+    }
+    eprintln!("[game-assets] {} game card(s) from the games folders", out.len());
+    out
+}
+
+/// A picture the player picked for a game: kept as a file with the game in the data dir, so covers
+/// don't fill the webview's 5 MB storage and survive a cleared cache.
+#[tauri::command]
+fn save_game_cover(webview: tauri::Webview, id: String, data: String) -> Result<(), String> {
+    main_only(&webview)?;
+    let id = game_id(&id)?;
+    let (mime, b64) = data.split_once(',').ok_or("not a data URL")?;
+    if !mime.starts_with("data:image/") {
+        return Err("not a picture".into());
+    }
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|e| e.to_string())?;
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("picture too big".into());
+    }
+    let ext = if mime.contains("png") {
+        "png"
+    } else if mime.contains("webp") {
+        "webp"
+    } else if mime.contains("svg") {
+        "svg"
+    } else {
+        "jpg"
+    };
+    let dir = data_dir().join("games").join(&id);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    for other in COVER_NAMES {
+        let _ = std::fs::remove_file(dir.join(other));
+    }
+    let path = dir.join(format!("cover.{ext}"));
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    eprintln!("[game-assets] cover saved: {}", path.display());
+    Ok(())
+}
+
+// ---------------------------------------------------------------- translation packs ----------------------------------------------------------------
+
+/// The small catalog the app reads: `{ "packs": [ { "game": "gta6", "lang": "fa", … } ] }`. It lives
+/// on the project's own site, and each pack is a release asset it points at — a translation can be
+/// updated without a new build of the app. `LINGOPLAY_PACKS_URL` points it elsewhere for testing.
+const PACK_CATALOG_URL: &str = "https://ronhayes.github.io/lingoplay-ai/packs.json";
+
+#[derive(Clone, Deserialize)]
+struct CatalogPack {
+    game: String,
+    lang: String,
+    #[serde(default)]
+    version: String,
+    #[serde(default)]
+    size: u64,
+    #[serde(default)]
+    sha256: String,
+    #[serde(default)]
+    url: String,
+    /// how the language is written in the player's own language ("فارسی")
+    #[serde(default)]
+    label: String,
+}
+
+#[derive(Default, Deserialize)]
+struct Catalog {
+    #[serde(default)]
+    packs: Vec<CatalogPack>,
+}
+
+/// What the settings tab shows of one pack: whether it is on this PC already (a download or the copy
+/// shipped with the app) and whether that copy is the catalog's version.
+#[derive(Serialize, Clone)]
+struct PackStatus {
+    game: String,
+    lang: String,
+    version: String,
+    size: u64,
+    sha256: String,
+    label: String,
+    /// downloaded into the data dir (the player can remove it)
+    installed: bool,
+    /// came with the app
+    bundled: bool,
+    /// the copy that would be used is exactly the catalog's file
+    up_to_date: bool,
+    local_size: u64,
+}
+
+fn pack_catalog_url() -> String {
+    std::env::var("LINGOPLAY_PACKS_URL")
+        .ok()
+        .filter(|u| u.starts_with("https://") || u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost"))
+        .unwrap_or_else(|| PACK_CATALOG_URL.to_string())
+}
+
+/// A pack language's folder name (ISO-like: `fa`, `pt-BR`).
+fn lang_id(lang: &str) -> Result<String, String> {
+    let lang = lang.trim().to_ascii_lowercase();
+    if lang.is_empty() || lang.len() > 16 || !lang.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("bad language".into());
+    }
+    Ok(lang)
+}
+
+fn resolve_url(base: &str, url: &str) -> String {
+    if url.contains("://") {
+        return url.to_string();
+    }
+    let (scheme, rest) = base.split_once("://").unwrap_or(("https", base));
+    let host = rest.split('/').next().unwrap_or(rest);
+    if url.starts_with('/') {
+        format!("{scheme}://{host}{url}")
+    } else {
+        let dir = base.rsplit_once('/').map(|(d, _)| d).unwrap_or(base);
+        format!("{dir}/{url}")
+    }
+}
+
+fn fetch_catalog() -> Result<Catalog, String> {
+    let bundled = || -> Result<Catalog, String> {
+        serde_json::from_str(include_str!("../resources/packs.json"))
+            .map_err(|e| format!("فهرست بستهٔ داخلی خوانده نشد: {e}"))
+    };
+    let url = pack_catalog_url();
+    let http = vi_translator_core::net::http_client()
+        .user_agent(concat!("lingoplay-ai/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let r = match http.get(&url).send() {
+        Ok(r) => r,
+        Err(_) => return bundled(),
+    };
+    if !r.status().is_success() {
+        return bundled();
+    }
+    let body = match r.bytes() {
+        Ok(body) => body,
+        Err(_) => return bundled(),
+    };
+    if body.len() > 1024 * 1024 {
+        return bundled();
+    }
+    let mut remote: Catalog = match serde_json::from_slice(&body) {
+        Ok(c) => c,
+        Err(_) => return bundled(),
+    };
+    // Keep the bundled test pack visible until the catalog is published remotely.
+    let local = bundled()?;
+    for bundled_pack in local.packs {
+        if !remote.packs.iter().any(|p| p.game == bundled_pack.game && p.lang == bundled_pack.lang) {
+            remote.packs.push(bundled_pack);
+        }
+    }
+    Ok(remote)
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(bytes);
+    format!("{:x}", h.finalize())
+}
+
+fn sha256_file(path: &std::path::Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read as _;
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut h = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = f.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Some(format!("{:x}", h.finalize()))
+}
+
+/// A game's downloaded pack in the data dir and the copy shipped with the app, if either exists.
+fn local_pack_files(app: &AppHandle, game: &str, lang: &str) -> (Option<PathBuf>, Option<PathBuf>) {
+    let data = data_dir();
+    let (mut installed, mut bundled) = (None, None);
+    for (id, dirs) in game_dirs(app) {
+        if id != game {
+            continue;
+        }
+        for dir in dirs {
+            let path = dir.join(format!("{lang}.json"));
+            if !path.is_file() {
+                continue;
+            }
+            if dir.starts_with(&data) {
+                installed.get_or_insert(path);
+            } else {
+                bundled.get_or_insert(path);
+            }
+        }
+    }
+    (installed, bundled)
+}
+
+fn pack_status(app: &AppHandle, pack: &CatalogPack) -> PackStatus {
+    let Ok(game) = game_id(&pack.game) else {
+        return PackStatus { game: pack.game.clone(), lang: pack.lang.clone(), version: pack.version.clone(), size: pack.size, sha256: pack.sha256.clone(), label: pack.label.clone(), installed: false, bundled: false, up_to_date: false, local_size: 0 };
+    };
+    let Ok(lang) = lang_id(&pack.lang) else {
+        return PackStatus { game, lang: pack.lang.clone(), version: pack.version.clone(), size: pack.size, sha256: pack.sha256.clone(), label: pack.label.clone(), installed: false, bundled: false, up_to_date: false, local_size: 0 };
+    };
+    let (installed, bundled) = local_pack_files(app, &game, &lang);
+    let local = installed.as_ref().or(bundled.as_ref());
+    let local_size = local.and_then(|p| std::fs::metadata(p).ok()).map(|m| m.len()).unwrap_or(0);
+    let want = pack.sha256.trim().to_ascii_lowercase();
+    let up_to_date = !want.is_empty() && local.and_then(|p| sha256_file(p)).is_some_and(|have| have == want);
+    PackStatus {
+        game,
+        lang,
+        version: pack.version.clone(),
+        size: pack.size,
+        sha256: pack.sha256.clone(),
+        label: pack.label.clone(),
+        installed: installed.is_some(),
+        bundled: bundled.is_some(),
+        up_to_date,
+        local_size,
+    }
+}
+
+fn catalog_statuses(app: &AppHandle) -> Result<Vec<PackStatus>, String> {
+    let mut out: Vec<PackStatus> = fetch_catalog()?.packs.iter().map(|p| pack_status(app, p)).collect();
+    out.sort_by(|a, b| (&a.game, &a.lang).cmp(&(&b.game, &b.lang)));
+    Ok(out)
+}
+
+/// The catalog, with what is already on this PC. Fetched when the packs tab is opened, never at
+/// startup: the app works offline and the last downloaded pack stays usable.
+#[tauri::command]
+async fn pack_catalog(app: AppHandle) -> Result<Vec<PackStatus>, String> {
+    tauri::async_runtime::spawn_blocking(move || catalog_statuses(&app))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Download a pack from the catalog, check its size and SHA-256, and keep it with the game in the
+/// data dir (where it wins over the copy shipped with the app from then on, offline too).
+fn download_pack_blocking(app: &AppHandle, memory: &Arc<Mutex<memory::Memory>>, game: &str, lang: &str) -> Result<PackStatus, String> {
+    use std::io::Read as _;
+    let game = game_id(game)?;
+    let lang = lang_id(lang)?;
+    let catalog = fetch_catalog()?;
+    let pack = catalog
+        .packs
+        .into_iter()
+        .find(|p| game_id(&p.game).is_ok_and(|g| g == game) && lang_id(&p.lang).is_ok_and(|l| l == lang))
+        .ok_or_else(|| "این بسته در فهرست نیست.".to_string())?;
+    let want = pack.sha256.trim().to_ascii_lowercase();
+    if want.len() != 64 || !want.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("این بسته checksum معتبر ندارد.".into());
+    }
+    if pack.url.trim().is_empty() {
+        return Err("این بسته آدرس دانلود ندارد.".into());
+    }
+    let url = resolve_url(&pack_catalog_url(), pack.url.trim());
+    let http = vi_translator_core::net::http_client()
+        .user_agent(concat!("lingoplay-ai/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(600))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut r = http.get(&url).send().map_err(|e| format!("دانلود ناموفق بود: {e}"))?;
+    if !r.status().is_success() {
+        return Err(format!("دانلود ناموفق بود: HTTP {}", r.status()));
+    }
+    let total = r.content_length().unwrap_or(pack.size);
+    if pack.size > 0 && total > 0 && total != pack.size {
+        return Err(format!("حجم بسته با فهرست نمی‌خواند ({total} ≠ {}).", pack.size));
+    }
+    let mut body = Vec::with_capacity(total.min(128 * 1024 * 1024) as usize);
+    let mut buf = [0u8; 64 * 1024];
+    let mut done: u64 = 0;
+    let mut last = Instant::now();
+    loop {
+        let n = r.read(&mut buf).map_err(|e| format!("دانلود نیمه‌کاره ماند: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&buf[..n]);
+        done += n as u64;
+        if last.elapsed() >= Duration::from_millis(200) {
+            last = Instant::now();
+            let _ = app.emit("pack-progress", serde_json::json!({ "game": game, "lang": lang, "done": done, "total": total }));
+        }
+    }
+    if pack.size > 0 && body.len() as u64 != pack.size {
+        return Err(format!("دانلود کامل نشد ({} از {} بایت).", body.len(), pack.size));
+    }
+    let have = sha256_hex(&body);
+    if have != want {
+        return Err("checksum بسته نمی‌خواند؛ دانلود دوباره تلاش کنید.".into());
+    }
+    let dir = data_dir().join("games").join(&game);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let target = dir.join(format!("{lang}.json"));
+    let tmp = dir.join(format!("{lang}.json.tmp"));
+    std::fs::write(&tmp, &body).map_err(|e| format!("ذخیرهٔ بسته: {e}"))?;
+    let _ = std::fs::remove_file(&target);
+    std::fs::rename(&tmp, &target).map_err(|e| format!("ذخیرهٔ بسته: {e}"))?;
+    let (pack_lang, entries) = memory::load_game_pack(&target).map_err(|e| format!("بسته خوانده نشد: {e:#}"))?;
+    let n = entries.len();
+    memory.lock().unwrap().set_builtin(&pack_lang, Arc::new(entries));
+    eprintln!("[game-pack] downloaded {game}/{lang}: {n} reviewed lines -> {}", target.display());
+    let _ = app.emit("pack-progress", serde_json::json!({ "game": game, "lang": lang, "done": done, "total": total, "done_pack": true }));
+    Ok(PackStatus { game, lang, version: pack.version, size: pack.size, sha256: pack.sha256, label: pack.label, installed: true, bundled: true, up_to_date: true, local_size: body.len() as u64 })
+}
+
+#[tauri::command]
+async fn download_game_pack(app: AppHandle, state: tauri::State<'_, AppState>, game: String, lang: String) -> Result<PackStatus, String> {
+    let memory = state.memory.clone();
+    tauri::async_runtime::spawn_blocking(move || download_pack_blocking(&app, &memory, &game, &lang))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Remove a downloaded pack, going back to the copy shipped with the app when there is one.
+fn remove_pack_blocking(app: &AppHandle, memory: &Arc<Mutex<memory::Memory>>, game: &str, lang: &str) -> Result<PackStatus, String> {
+    let game = game_id(game)?;
+    let lang = lang_id(lang)?;
+    let target = data_dir().join("games").join(&game).join(format!("{lang}.json"));
+    if !target.is_file() {
+        return Err("این بسته روی این رایانه نصب نیست.".into());
+    }
+    std::fs::remove_file(&target).map_err(|e| format!("حذف بسته: {e}"))?;
+    let (_installed, bundled) = local_pack_files(app, &game, &lang);
+    match bundled {
+        Some(path) => match memory::load_game_pack(&path) {
+            Ok((pack_lang, entries)) => {
+                let n = entries.len();
+                memory.lock().unwrap().set_builtin(&pack_lang, Arc::new(entries));
+                eprintln!("[game-pack] {game}/{lang} removed; back to the shipped copy: {n} lines");
+            }
+            Err(e) => eprintln!("[game-pack] back to {}: {e:#}", path.display()),
+        },
+        None => memory.lock().unwrap().drop_builtin(&lang),
+    }
+    let (installed, bundled) = local_pack_files(app, &game, &lang);
+    let local_size = bundled.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| m.len()).unwrap_or(0);
+    Ok(PackStatus { game, lang, version: String::new(), size: local_size, sha256: String::new(), label: String::new(), installed: installed.is_some(), bundled: bundled.is_some(), up_to_date: false, local_size })
+}
+
+#[tauri::command]
+async fn remove_game_pack(app: AppHandle, state: tauri::State<'_, AppState>, game: String, lang: String) -> Result<PackStatus, String> {
+    let memory = state.memory.clone();
+    tauri::async_runtime::spawn_blocking(move || remove_pack_blocking(&app, &memory, &game, &lang))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Load a game's packs (the player's download first, then the shipped copies) into the translation
+/// memory. The library calls this for the game it shows, so packs of games never played aren't kept
+/// in memory.
+fn load_game_packs_blocking(app: &AppHandle, memory: &Arc<Mutex<memory::Memory>>, game: &str) -> Result<usize, String> {
+    let game = game_id(game)?;
+    let mut lines = 0;
+    for path in game_pack_paths(app, true, Some(&game)) {
+        match memory::load_game_pack(&path) {
+            Ok((lang, entries)) => {
+                let n = entries.len();
+                memory.lock().unwrap().set_builtin(&lang, Arc::new(entries));
+                eprintln!("[game-pack] {game}: {} {n} reviewed lines ({lang})", path.display());
+                lines += n;
+            }
+            Err(e) => eprintln!("[game-pack] {}: {e:#}", path.display()),
+        }
+    }
+    Ok(lines)
+}
+
+#[tauri::command]
+async fn load_game_packs(app: AppHandle, state: tauri::State<'_, AppState>, game: String) -> Result<usize, String> {
+    let memory = state.memory.clone();
+    tauri::async_runtime::spawn_blocking(move || load_game_packs_blocking(&app, &memory, &game))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 struct AppState {
@@ -567,6 +1097,25 @@ fn save_config(app: AppHandle, webview: tauri::Webview, state: tauri::State<AppS
     }
     // (a settings file that's there but couldn't be read stays as it is: see Config::load)
     config.unreadable = now.unreadable;
+    // The subtitle look the player set is theirs: kept even for a built-in profile (whose own style
+    // can't change), so normalize applies it back over the profile's. A game switch sends the old
+    // style with a new profile id, which must not be stored for the new one.
+    if config.profile == now.profile {
+        let own = config
+            .builtins
+            .iter()
+            .chain(config.profiles.iter())
+            .find(|p| p.id == config.profile)
+            .map(|p| p.style.clone());
+        match own {
+            Some(own) if own == config.style => {
+                config.style_saved.remove(&config.profile);
+            }
+            _ => {
+                config.style_saved.insert(config.profile.clone(), config.style.clone());
+            }
+        }
+    }
     config.normalize();
     *now = config.clone();
     // the picture-width setting takes effect without restarting the capture
@@ -868,7 +1417,12 @@ fn preview_loop(app: AppHandle, cfg: Arc<Mutex<Config>>, shared: Arc<Shared>) {
             shared.preview_paused.store(!visible, std::sync::atomic::Ordering::Relaxed);
             let frame = shared.latest();
             let status = shared.status.lock().unwrap().clone();
-            let port = cfg.lock().unwrap().obs_page_port;
+            let cfg_port = cfg.lock().unwrap().obs_page_port;
+            // the port the preview server actually bound (the configured one may have been taken)
+            let port = match shared.preview_port.load(std::sync::atomic::Ordering::Relaxed) {
+                0 => cfg_port,
+                p => p,
+            };
             let (w, h) = frame.as_ref().map(|f| (f.w, f.h)).unwrap_or((0, 0));
             let _ = app.emit_to(
                 "main",
@@ -1955,7 +2509,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(hotkey::plugin())
         .manage(AppState { cfg: cfg.clone(), shared: shared.clone(), saver: saver.clone(), memory: memory.clone(), update: update.clone() })
-        .invoke_handler(tauri::generate_handler![app_version, dev_build, dev_report, has_offline, test_translate, ai_build_profile, memory_line, memory_probe, get_phone, update_status, install_update, lan_info, open_lan_page, open_camera_settings, find_tvs, connect_tv, list_tvs, remove_tv, list_langs, list_sources, window_still, find_picture, vcam_status, sound_inputs, sound_status, set_snap_hotkey, back_to_game, get_config, save_config, page_options, list_windows, list_screens, list_fonts, get_screen, frame_saver_status, open_frames_folder, save_preview, open_previews_folder, take_snapshot, save_snapshot_render, open_snapshots_folder, perf_status, memory_status, memory_clear, open_xbox, ps5_status, ps5_sign_in, ps5_browser_sign_in, ps5_login_url, ps5_sign_in_address, ps5_set_account, ps5_wake, ps5_set_sound, ps5_set_resolution, ps5_sign_out, ps5_find, ps5_link, ps5_forget, ps5_login_pin])
+        .invoke_handler(tauri::generate_handler![app_version, game_assets, save_game_cover, pack_catalog, download_game_pack, remove_game_pack, load_game_packs, dev_build, dev_report, has_offline, test_translate, ai_build_profile, memory_line, memory_probe, get_phone, update_status, install_update, lan_info, open_lan_page, open_camera_settings, find_tvs, connect_tv, list_tvs, remove_tv, list_langs, list_sources, window_still, find_picture, vcam_status, sound_inputs, sound_status, set_snap_hotkey, back_to_game, get_config, save_config, page_options, list_windows, list_screens, list_fonts, get_screen, frame_saver_status, open_frames_folder, save_preview, open_previews_folder, take_snapshot, save_snapshot_render, open_snapshots_folder, perf_status, memory_status, memory_clear, open_xbox, ps5_status, ps5_sign_in, ps5_browser_sign_in, ps5_login_url, ps5_sign_in_address, ps5_set_account, ps5_wake, ps5_set_sound, ps5_set_resolution, ps5_sign_out, ps5_find, ps5_link, ps5_forget, ps5_login_pin])
         .setup(move |app| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_title(&format!("LingoPlay AI {}", env!("CARGO_PKG_VERSION")));
@@ -2016,6 +2570,32 @@ fn main() {
                 std::thread::spawn(move || preview_loop(h, c, s));
             }
             {
+                // GTA VI's reviewed dialogue, shipped with the app: offline exact translations,
+                // tried before any AI. Loaded off the main thread (43 MB of JSON); a language the
+                // pack isn't for just keeps it for when the player switches to it.
+                let mem = memory.clone();
+                let h = handle.clone();
+                std::thread::spawn(move || {
+                    // Only the packs that came with the app here: a game's downloaded pack is loaded
+                    // by the library when that game is shown (`load_game_packs`).
+                    let paths = game_pack_paths(&h, false, None);
+                    if paths.is_empty() {
+                        eprintln!("[game-pack] none found");
+                        return;
+                    }
+                    for path in paths {
+                        match memory::load_game_pack(&path) {
+                            Ok((lang, entries)) => {
+                                let n = entries.len();
+                                mem.lock().unwrap().set_builtin(&lang, Arc::new(entries));
+                                eprintln!("[game-pack] {}: {n} reviewed lines ({lang})", path.display());
+                            }
+                            Err(e) => eprintln!("[game-pack] {}: {e:#}", path.display()),
+                        }
+                    }
+                });
+            }
+            {
                 // the reading (and, in the core, its translator and presenter threads)
                 let ctx = engine::Context { cfg: cfg.clone(), live: shared.live.clone(), memory: memory.clone(), sink: sink.clone(), paths: paths() };
                 let (h, s) = (handle.clone(), shared.clone());
@@ -2058,3 +2638,31 @@ mod preview_quality_tests {
     }
 }
 
+
+#[cfg(test)]
+mod game_assets_tests {
+    use super::*;
+
+    #[test]
+    fn a_games_cover_is_read_as_a_data_url() {
+        let dir = std::env::temp_dir().join(format!("lp-cover-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("cover.png"), b"\x89PNG\r\n\x1a\nfake").unwrap();
+        let url = cover_of(&dir, &serde_json::json!({ "cover": "cover.png" })).expect("the named picture");
+        assert!(url.starts_with("data:image/png;base64,"), "{url}");
+        // a name meta.json gives that isn't there falls back to the usual ones
+        std::fs::write(dir.join("cover.jpg"), b"fake").unwrap();
+        let url = cover_of(&dir, &serde_json::json!({ "cover": "missing.png" })).expect("a usual picture");
+        assert!(url.starts_with("data:image/jpeg;base64,"), "{url}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn game_ids_cannot_point_outside_their_folder() {
+        assert_eq!(game_id(" GTA6 ").unwrap(), "gta6");
+        for bad in ["", " ", "../x", "a/b", "a\\b", "..", "x".repeat(65).as_str()] {
+            assert!(game_id(bad).is_err(), "{bad}");
+        }
+    }
+}

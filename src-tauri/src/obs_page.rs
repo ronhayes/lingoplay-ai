@@ -169,15 +169,37 @@ pub(crate) fn serve_asset(app: &AppHandle, s: TcpStream, path: &str) {
 }
 
 pub fn run(app: AppHandle, cfg: Arc<Mutex<Config>>, shared: Arc<Shared>) {
-    let port = cfg.lock().unwrap().obs_page_port;
-    let listener = match TcpListener::bind(("127.0.0.1", port)) {
-        Ok(l) => l,
-        Err(e) => {
-            eprintln!("OBS page: port {port} unavailable: {e}");
-            return;
+    static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+    // The configured port (OBS's Browser Source address) is preferred. If it is taken — another
+    // instance still shutting down, or another program on it — wait and retry instead of giving up:
+    // otherwise the live preview has no server for the whole session (a blank/white picture and a
+    // near-zero FPS badge). After a few tries, take a port the system gives so the preview works.
+    let mut tries = 0u32;
+    let (listener, port) = loop {
+        let want = cfg.lock().unwrap().obs_page_port;
+        match TcpListener::bind(("127.0.0.1", want)) {
+            Ok(l) => {
+                let p = l.local_addr().map(|a| a.port()).unwrap_or(want);
+                break (l, p);
+            }
+            Err(e) => {
+                tries += 1;
+                eprintln!("OBS page: port {want} unavailable ({e}); retrying");
+                if tries >= 5 {
+                    match TcpListener::bind(("127.0.0.1", 0)) {
+                        Ok(l) => {
+                            let p = l.local_addr().map(|a| a.port()).unwrap_or(0);
+                            eprintln!("OBS page: using port {p} instead of {want}");
+                            break (l, p);
+                        }
+                        Err(e2) => eprintln!("OBS page: no free port ({e2}); retrying"),
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
         }
     };
-    static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+    shared.preview_port.store(port, std::sync::atomic::Ordering::Relaxed);
     for s in listener.incoming().flatten() {
         // (too many at once: the newest waits for nothing, it's closed)
         let Some(slot) = Slot::take(&ACTIVE) else { continue };

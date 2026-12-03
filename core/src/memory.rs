@@ -14,7 +14,8 @@
 
 use std::collections::HashMap;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -60,6 +61,9 @@ pub struct Memory {
     packs: HashMap<String, Vec<Entry>>,
     /// the near match found for recent texts (None: none close enough), until the memory changes
     near_cache: std::cell::RefCell<HashMap<String, Option<String>>>,
+    /// game packs shipped with the app (GTA VI's reviewed dialogue), by target language: kept
+    /// across reloads and language switches and re-applied, unlike the files the player can clear
+    builtin: HashMap<String, Arc<Vec<Entry>>>,
 }
 
 /// How many texts' near matches are kept (then all are forgotten and found again).
@@ -228,6 +232,49 @@ pub(crate) fn fill(tpl: &str, icons: &[String], phrases: &[(String, String)]) ->
     segs
 }
 
+/// A game pack shipped with the app: reviewed dialogue lines in one target language, plus the
+/// game's speaker names. The file is `{ "lang": "fa", "rows": [[english, translation], …],
+/// "names": { "Zach": "زک", … } }`; see `src-tauri/resources/games/<game>/<lang>.json`.
+#[derive(Deserialize)]
+struct GamePack {
+    #[serde(default)]
+    lang: String,
+    #[serde(default)]
+    rows: Vec<(String, String)>,
+    #[serde(default)]
+    names: HashMap<String, String>,
+}
+
+/// Read a game pack into reviewed memory entries, keyed like every other line (so OCR's lost
+/// punctuation, case and button icons still match). Empty English or translation rows are dropped,
+/// and a key seen twice keeps its first (cleanest) line.
+pub fn load_game_pack(path: &Path) -> anyhow::Result<(String, Vec<Entry>)> {
+    let file = std::fs::File::open(path).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    let pack: GamePack = serde_json::from_reader(std::io::BufReader::new(file))?;
+    let mut entries: Vec<Entry> = Vec::with_capacity(pack.rows.len() + pack.names.len() * 2);
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::with_capacity(pack.rows.len());
+    let mut push = |en: &str, tr: &str, entries: &mut Vec<Entry>| {
+        let key = key_of(en);
+        let tr = tr.trim();
+        if key.is_empty() || tr.is_empty() || !seen.insert(key.clone()) {
+            return;
+        }
+        entries.push(Entry { en: key, ar: tr.to_string(), source: "reviewed".into() });
+    };
+    // The game's people alone ("Zach", "Lucia:"): the engine puts a speaker name in front of the
+    // sentence in the target language, and looks it up here. Added first, so a one-word spoken line
+    // ("Lucia?") doesn't take the name's place; the colon is punctuation, so the key is the name.
+    let names: Vec<(String, String)> = pack.names.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    for (en, tr) in &names {
+        push(en, tr, &mut entries);
+    }
+    for (en, tr) in &pack.rows {
+        push(en, tr, &mut entries);
+    }
+    let lang = if pack.lang.trim().is_empty() { "fa".to_string() } else { pack.lang.trim().to_string() };
+    Ok((lang, entries))
+}
+
 impl Memory {
     /// Load the memory for a target language from the translation-DB folder (`memory-<lang>.dat`, plus
     /// `reviewed.jsonl` for Arabic when it's there). A memory file from before encryption is converted.
@@ -284,7 +331,7 @@ impl Memory {
                 let _ = std::fs::rename(&tmp, &path);
             }
         }
-        let mut m = Self { dir, lang: lang.to_string(), path, map: HashMap::new(), index: HashMap::new(), hits: 0, misses: 0, hit_ms: 0.0, miss_ms: 0.0, packs: HashMap::new(), near_cache: Default::default() };
+        let mut m = Self { dir, lang: lang.to_string(), path, map: HashMap::new(), index: HashMap::new(), hits: 0, misses: 0, hit_ms: 0.0, miss_ms: 0.0, packs: HashMap::new(), near_cache: Default::default(), builtin: HashMap::new() };
         for (k, e) in map {
             m.insert(k, e);
         }
@@ -486,12 +533,15 @@ impl Memory {
         }
     }
 
-    /// Forget the live translations (the lines log stays).
+    /// Forget the live translations (the lines log stays). The packs shipped with the app stay.
     pub fn clear(&mut self) {
         let _ = std::fs::remove_file(&self.path);
         let packs = std::mem::take(&mut self.packs);
+        let builtin = std::mem::take(&mut self.builtin);
         *self = Self::load(self.dir.clone(), &self.lang);
+        self.builtin = builtin;
         self.take_packs(packs);
+        self.apply_builtin();
     }
 
     /// Switch to another target language (its own memory, and what was downloaded for it).
@@ -499,9 +549,57 @@ impl Memory {
         if self.lang != lang {
             let (h, m, hm, mm) = (self.hits, self.misses, self.hit_ms, self.miss_ms);
             let packs = std::mem::take(&mut self.packs);
+            let builtin = std::mem::take(&mut self.builtin);
             *self = Self::load(self.dir.clone(), lang);
             (self.hits, self.misses, self.hit_ms, self.miss_ms) = (h, m, hm, mm);
+            self.builtin = builtin;
             self.take_packs(packs);
+            self.apply_builtin();
+        }
+    }
+
+    /// Add a translation pack shipped with the app (GTA VI's reviewed dialogue) for `lang`. It is
+    /// applied straight away when it is the language in use, and again on every reload or switch
+    /// back, so `clear` (the player's own lines) never takes it out. Lines the previous pack gave
+    /// that this one changes or drops are taken out first, so an update replaces the old pack rather
+    /// than leaving its lines behind.
+    pub fn set_builtin(&mut self, lang: &str, entries: Arc<Vec<Entry>>) {
+        let new: std::collections::HashMap<&str, &str> = entries.iter().map(|e| (e.en.as_str(), e.ar.as_str())).collect();
+        if let Some(old) = self.builtin.get(lang) {
+            let replaced: Vec<String> = old
+                .iter()
+                .filter(|e| self.map.get(&e.en).is_some_and(|m| m.source == e.source && m.ar == e.ar))
+                .filter(|e| new.get(e.en.as_str()) != Some(&e.ar.as_str()))
+                .map(|e| e.en.clone())
+                .collect();
+            for key in replaced {
+                self.remove(&key);
+            }
+        }
+        self.builtin.insert(lang.to_string(), entries);
+        self.apply_builtin();
+    }
+
+    /// Forget the game pack for `lang` (its download was removed and no shipped copy is left): the
+    /// reviewed lines it gave are taken out, other sources untouched.
+    pub fn drop_builtin(&mut self, lang: &str) {
+        let Some(old) = self.builtin.remove(lang) else { return };
+        let gone: Vec<String> = old
+            .iter()
+            .filter(|e| self.map.get(&e.en).is_some_and(|m| m.source == e.source && m.ar == e.ar))
+            .map(|e| e.en.clone())
+            .collect();
+        for key in gone {
+            self.remove(&key);
+        }
+    }
+
+    fn apply_builtin(&mut self) {
+        let Some(entries) = self.builtin.get(&self.lang).cloned() else { return };
+        for e in entries.iter() {
+            if self.map.get(&e.en).is_none_or(|old| rank(&old.source) < rank(&e.source)) {
+                self.insert(e.en.clone(), e.clone());
+            }
         }
     }
 
@@ -733,6 +831,69 @@ mod tests {
         m.clear();
         assert!(m.knows("Take cover."));
         let _ = std::fs::remove_dir_all(&path);
+    }
+
+    #[test]
+    fn a_shipped_game_pack_is_reviewed_and_survives_clear_and_language_switch() {
+        let dir = tmp().with_extension("pack");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("fa.json");
+        std::fs::write(&file, r#"{
+            "format": "lingoplay-games-v1", "game": "gta6", "lang": "fa",
+            "rows": [
+                ["Zach: Tells you things about them they won't tell you.", "زک: چیزایی ازشون بهت می‌گه که خودشون نمی‌گن."],
+                ["Tells you things about them they won't tell you.", "چیزایی درباره‌شون بهت می‌گه که خودشون بهت نمی‌گن."],
+                ["Drive the car!", "ماشینو برون!"],
+                ["Drive the car!", "رانندگی کن!"]
+            ],
+            "names": { "Zach": "زک", "Lucia": "لوچیا" }
+        }"#).unwrap();
+        let (lang, entries) = load_game_pack(&file).unwrap();
+        assert_eq!(lang, "fa");
+        // (a repeated English keeps its first line; a name's colon is dropped with the punctuation)
+        assert_eq!(entries.len(), 5);
+        let mut m = Memory::load(dir.join("db"), "fa");
+        m.set_builtin(&lang, Arc::new(entries));
+        assert_eq!(
+            text(&m.get("Zach: Tells you things about them they won't tell you", &[], &[]).unwrap().0),
+            "زک: چیزایی ازشون بهت می‌گه که خودشون نمی‌گن."
+        );
+        // the speaker name the engine puts back in front of the sentence
+        assert_eq!(text(&m.get("Lucia", &[], &[]).unwrap().0), "لوچیا");
+        // the player's own lines can be cleared; the shipped pack stays
+        m.clear();
+        assert_eq!(text(&m.get("Drive the car!", &[], &[]).unwrap().0), "ماشینو برون!");
+        // another target language doesn't see it, and switching back does
+        m.set_lang("ar");
+        assert!(m.get("Drive the car!", &[], &[]).is_none());
+        m.set_lang("fa");
+        assert!(m.get("Drive the car!", &[], &[]).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_game_pack_replaces_the_old_and_can_be_dropped() {
+        let dir = tmp().with_extension("pack2");
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut m = Memory::load(dir.clone(), "fa");
+        let pack = |rows: &[(&str, &str)]| {
+            Arc::new(
+                rows.iter()
+                    .map(|(en, ar)| Entry { en: key_of(en), ar: (*ar).into(), source: "reviewed".into() })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        m.set_builtin("fa", pack(&[("Drive the car!", "ماشینو برون!"), ("Take cover!", "پناه بگیر!")]));
+        assert_eq!(text(&m.get("Drive the car!", &[], &[]).unwrap().0), "ماشینو برون!");
+        // an update changes one line and drops another
+        m.set_builtin("fa", pack(&[("Drive the car!", "رانندگی کن!")]));
+        assert_eq!(text(&m.get("Drive the car!", &[], &[]).unwrap().0), "رانندگی کن!");
+        assert!(m.get("Take cover!", &[], &[]).is_none(), "the line the new pack dropped");
+        // removing the download, with no shipped copy, leaves no reviewed lines behind
+        m.drop_builtin("fa");
+        assert!(m.get("Drive the car!", &[], &[]).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

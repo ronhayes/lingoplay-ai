@@ -2,7 +2,7 @@
 //! capture_xcap.rs), a capture card (device.rs) or an OBS source (obs.rs), all feeding the same
 //! shared frame slot.
 
-use std::sync::atomic::{AtomicIsize, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU16, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -80,6 +80,9 @@ pub struct Shared {
     /// ns between full frames (for reading text) and between preview frames
     pub capture_ns: AtomicU64,
     pub preview_ns: AtomicU64,
+    /// The port the preview/OBS page server actually listens on (0 until it is up): the configured
+    /// port when it's free, else one the system gives, so the preview never goes dark for a session.
+    pub preview_port: AtomicU16,
 }
 
 impl std::ops::Deref for Shared {
@@ -109,7 +112,10 @@ pub fn preview_w() -> u32 {
 
 /// Apply the picture-width setting live (saving settings doesn't restart the capture).
 pub fn set_preview_max(w: u32) {
-    PREVIEW_MAX.store(w.clamp(640, PREVIEW_W_4K), Ordering::Relaxed);
+    // The preview stream is capped at 1080p: a 4K YUY2 frame is ~16 MB and the window cannot keep
+    // up over loopback (it shows gaps/white and a near-zero FPS). Reading text still uses the
+    // full, untouched frame, so the cap only affects the preview picture's sharpness.
+    PREVIEW_MAX.store(w.clamp(640, PREVIEW_W), Ordering::Relaxed);
 }
 
 /// The width to use for a config: an explicit `preview_width` wins over the old 4K switch.
@@ -537,10 +543,11 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
     loop {
         let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, want_big) = {
             let c = cfg.lock().unwrap();
-            shared.capture_ns.store(fps_to_ns(c.capture_fps), Ordering::Relaxed);
-            shared.preview_ns.store(fps_to_ns(c.preview_fps), Ordering::Relaxed);
+            shared.capture_ns.store(fps_to_ns(c.capture_fps.min(60)), Ordering::Relaxed);
+            shared.preview_ns.store(fps_to_ns(c.preview_fps.min(60)), Ordering::Relaxed);
+            // (the preview stream is at most 1080p: see set_preview_max)
             let preview_width = preview_width_of(c.preview_width, c.picture_4k);
-            PREVIEW_MAX.store(preview_width, Ordering::Relaxed);
+            PREVIEW_MAX.store(preview_width.clamp(640, PREVIEW_W), Ordering::Relaxed);
             // Ask the card only for the size we actually show. A 4K card output cut down to 1080p
             // in the app wastes a 16 MB copy and a 4K→1080p filter on every frame; the card can
             // usually send 1080p120 instead, which is both sharper (no resample) and far smoother.

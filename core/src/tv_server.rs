@@ -29,51 +29,16 @@ const ASSETS: &[(&str, &str, &[u8])] = &[
     ("live.html", "text/html", include_bytes!("../../ui/live.html")),
     ("snapshot.js", "text/javascript", include_bytes!("../../ui/snapshot.js")),
     ("i18n.js", "text/javascript", include_bytes!("../../ui/i18n.js")),
-    ("i18n/ar.js", "text/javascript", include_bytes!("../../ui/i18n/ar.js")),
-    ("i18n/bn.js", "text/javascript", include_bytes!("../../ui/i18n/bn.js")),
-    ("i18n/cs.js", "text/javascript", include_bytes!("../../ui/i18n/cs.js")),
-    ("i18n/de.js", "text/javascript", include_bytes!("../../ui/i18n/de.js")),
-    ("i18n/el.js", "text/javascript", include_bytes!("../../ui/i18n/el.js")),
-    ("i18n/es-ES.js", "text/javascript", include_bytes!("../../ui/i18n/es-ES.js")),
-    ("i18n/es-MX.js", "text/javascript", include_bytes!("../../ui/i18n/es-MX.js")),
     ("i18n/fa.js", "text/javascript", include_bytes!("../../ui/i18n/fa.js")),
-    ("i18n/fil.js", "text/javascript", include_bytes!("../../ui/i18n/fil.js")),
-    ("i18n/fr.js", "text/javascript", include_bytes!("../../ui/i18n/fr.js")),
-    ("i18n/hi.js", "text/javascript", include_bytes!("../../ui/i18n/hi.js")),
-    ("i18n/id.js", "text/javascript", include_bytes!("../../ui/i18n/id.js")),
-    ("i18n/it.js", "text/javascript", include_bytes!("../../ui/i18n/it.js")),
-    ("i18n/ja.js", "text/javascript", include_bytes!("../../ui/i18n/ja.js")),
-    ("i18n/ko.js", "text/javascript", include_bytes!("../../ui/i18n/ko.js")),
-    ("i18n/mr.js", "text/javascript", include_bytes!("../../ui/i18n/mr.js")),
-    ("i18n/ms.js", "text/javascript", include_bytes!("../../ui/i18n/ms.js")),
-    ("i18n/nl.js", "text/javascript", include_bytes!("../../ui/i18n/nl.js")),
-    ("i18n/pl.js", "text/javascript", include_bytes!("../../ui/i18n/pl.js")),
-    ("i18n/pt-BR.js", "text/javascript", include_bytes!("../../ui/i18n/pt-BR.js")),
-    ("i18n/ro.js", "text/javascript", include_bytes!("../../ui/i18n/ro.js")),
-    ("i18n/ru.js", "text/javascript", include_bytes!("../../ui/i18n/ru.js")),
-    ("i18n/sw.js", "text/javascript", include_bytes!("../../ui/i18n/sw.js")),
-    ("i18n/ta.js", "text/javascript", include_bytes!("../../ui/i18n/ta.js")),
-    ("i18n/te.js", "text/javascript", include_bytes!("../../ui/i18n/te.js")),
-    ("i18n/th.js", "text/javascript", include_bytes!("../../ui/i18n/th.js")),
-    ("i18n/tr.js", "text/javascript", include_bytes!("../../ui/i18n/tr.js")),
-    ("i18n/uk.js", "text/javascript", include_bytes!("../../ui/i18n/uk.js")),
-    ("i18n/ur.js", "text/javascript", include_bytes!("../../ui/i18n/ur.js")),
-    ("i18n/vi.js", "text/javascript", include_bytes!("../../ui/i18n/vi.js")),
-    ("i18n/zh-Hans.js", "text/javascript", include_bytes!("../../ui/i18n/zh-Hans.js")),
-    ("i18n/zh-Hant.js", "text/javascript", include_bytes!("../../ui/i18n/zh-Hant.js")),
-    ("fonts/Cairo.ttf", "font/ttf", include_bytes!("../../ui/fonts/Cairo.ttf")),
-    ("fonts/Changa.ttf", "font/ttf", include_bytes!("../../ui/fonts/Changa.ttf")),
-    ("fonts/Lalezar-Regular.ttf", "font/ttf", include_bytes!("../../ui/fonts/Lalezar-Regular.ttf")),
-    ("fonts/NotoSansArabic.ttf", "font/ttf", include_bytes!("../../ui/fonts/NotoSansArabic.ttf")),
-    ("fonts/Tajawal-Bold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-Bold.ttf")),
-    ("fonts/Tajawal-ExtraBold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-ExtraBold.ttf")),
-    ("fonts/Tajawal-Regular.ttf", "font/ttf", include_bytes!("../../ui/fonts/Tajawal-Regular.ttf")),
     ("fonts/Vazirmatn.ttf", "font/ttf", include_bytes!("../../ui/fonts/Vazirmatn.ttf")),
-    ("fonts/Cairo-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Cairo-OFL.txt")),
-    ("fonts/Changa-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Changa-OFL.txt")),
-    ("fonts/Lalezar-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Lalezar-OFL.txt")),
-    ("fonts/NotoSansArabic-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/NotoSansArabic-OFL.txt")),
-    ("fonts/Tajawal-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Tajawal-OFL.txt")),
+    ("fonts/Shabnam.ttf", "font/ttf", include_bytes!("../../ui/fonts/Shabnam.ttf")),
+    ("fonts/Shabnam-Bold.ttf", "font/ttf", include_bytes!("../../ui/fonts/Shabnam-Bold.ttf")),
+    ("fonts/MarkaziText.ttf", "font/ttf", include_bytes!("../../ui/fonts/MarkaziText.ttf")),
+    ("fonts/Gulzar-Regular.ttf", "font/ttf", include_bytes!("../../ui/fonts/Gulzar-Regular.ttf")),
+    ("fonts/Vazirmatn-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Vazirmatn-OFL.txt")),
+    ("fonts/Shabnam-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Shabnam-OFL.txt")),
+    ("fonts/MarkaziText-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/MarkaziText-OFL.txt")),
+    ("fonts/Gulzar-OFL.txt", "text/plain", include_bytes!("../../ui/fonts/Gulzar-OFL.txt")),
 ];
 
 /// A bundled file of the TV page: its MIME type and bytes.
@@ -292,7 +257,7 @@ mod tests {
         let version = head.lines().find_map(|l| l.strip_prefix("X-State: ")).unwrap().trim().to_string();
         let (head, _) = get(server.port, &format!("/tv.json?t=key1&h={version}"));
         assert!(head.starts_with("HTTP/1.1 204"), "{head}");
-        let (head, body) = get(server.port, "/fonts/Cairo.ttf");
+        let (head, body) = get(server.port, "/fonts/Shabnam.ttf");
         assert!(head.starts_with("HTTP/1.1 200") && body.len() > 1000, "{head}");
         let (head, _) = get(server.port, "/live.json");
         assert!(head.starts_with("HTTP/1.1 404"), "{head}");
@@ -332,8 +297,10 @@ mod tests {
         assert_eq!(v["lines"][0]["text"], "حسنًا...");
         let (head, body) = get(server.port, "/");
         assert!(head.starts_with("HTTP/1.1 200") && body == asset("live.html").unwrap().1, "{head}");
-        assert!(get(server.port, "/i18n/ar.js").0.starts_with("HTTP/1.1 200"));
-        assert!(bundled_fonts().iter().any(|f| f == "Cairo"), "{:?}", bundled_fonts());
+        assert!(get(server.port, "/i18n/fa.js").0.starts_with("HTTP/1.1 200"));
+        // Only Persian ships: every other dictionary is gone from the bundle.
+        assert!(get(server.port, "/i18n/ar.js").0.starts_with("HTTP/1.1 404"));
+        assert!(bundled_fonts().iter().any(|f| f == "Shabnam"), "{:?}", bundled_fonts());
         server.stop();
     }
 

@@ -1,484 +1,244 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LingoPlay AI</title>
-    <link rel="stylesheet" href="fonts.css" />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="smart-panel.css" />
-    <link rel="icon" href="logo.png" />
-  </head>
-  <body data-page="deck">
-    <!-- First run: personal PC/Steam setup. OBS/capture is for streaming and stays in Source tab. -->
-    <div id="setup-wizard" class="wizard hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
-      <div class="wizard-card">
-        <div class="wizard-head">
-          <div class="wizard-mark" aria-hidden="true">✦</div>
-          <div class="grow">
-            <div class="wizard-kicker" data-i18n>Personal setup</div>
-            <h2 id="wizard-title" data-i18n>Get your PC game ready for translation</h2>
+<!DOCTYPE html><html lang="fa" dir="rtl"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LingoPlay AI — SOVEREIGN</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="smart-panel.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <div class="brandmark"><svg viewBox="0 0 32 32" fill="none"><path d="M8 8v16h12M14 8h7a5 5 0 010 10h-7V8Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><path d="m25 22 3 3-3 3" stroke="currentColor" stroke-width="2"></path></svg></div>
+        <div>
+          <div class="brandname">LingoPlay <b>AI</b></div>
+          <div class="edition">SOVEREIGN / 03</div>
+        </div>
+      </div>
+      <div class="navlabel">فضای کار</div>
+      <button class="nav active" data-view="library" data-icon="grid">کتابخانه بازی‌ها <span class="key">01</span></button>
+      <button class="nav" data-view="play" data-icon="play">استودیوی ترجمه <span class="key">02</span></button>
+      <div class="navlabel">دسترسی سریع</div>
+      <button class="nav extra" data-setting="translator" data-icon="globe">ترجمهٔ آنلاین و آفلاین</button>
+      <button class="nav extra" data-setting="source" data-icon="plug">منبع تصویر</button>
+      <button class="nav extra" data-setting="subtitle" data-icon="subtitles">زیرنویس و اورلی</button>
+      <button class="nav" data-view="settings" data-icon="sliders">تنظیمات <span class="key">03</span></button>
+      <div class="railbottom">
+        <div class="keyguide">
+          <span>دستورهای سریع</span>
+          <div><kbd>Ctrl K</kbd> جستجوی فرمان</div>
+          <div><kbd>Alt 1–3</kbd> تغییر محیط</div>
+        </div>
+        <div class="enginebox">
+          <div class="statusline"><i class="statusdot"></i><b style="font-size:11px" id="railStatusText">محیط آماده</b></div>
+          <div class="muted" style="font-size:10px;margin-top:5px">پیش‌نمایش تعاملی • بک‌اند محلی</div>
+        </div>
+        <div class="version"><span>SOVEREIGN 03</span><span>دسکتاپ</span></div>
+      </div>
+    </aside>
+
+    <div class="content">
+      <header class="topbar">
+        <div class="mobilebrand">LingoPlay AI</div>
+        <div class="crumb">
+          <span class="muted">فضای کار</span>
+          <span data-icon="chevron"></span>
+          <b id="crumb">کتابخانه بازی‌ها</b>
+        </div>
+        <div class="spacer"></div>
+        <button class="command" id="commandOpen" data-icon="search">جستجوی سریع <kbd>Ctrl K</kbd></button>
+        <div class="topstatus">
+          <i class="statusdot off" id="captureDot"></i>
+          <b id="captureStatus">تصویر متصل نیست</b>
+        </div>
+        <button class="iconbtn" title="تنظیمات" data-view="settings" data-icon="sliders"></button>
+        <button class="primary" id="topLaunch" data-icon="play">اجرای ترجمه</button>
+      </header>
+
+      <main>
+        <!-- LIBRARY VIEW -->
+        <section class="view active" id="library">
+          <div class="pagehead">
+            <div>
+              <div class="micro" style="text-align:right">تجربهٔ بازیکن</div>
+              <h1>فرماندهی بازی</h1>
+              <p>هر دنیا، هر داستان، به زبان تو.</p>
+            </div>
+            <div class="heading-side">
+              <span class="micro en"></span>
+            </div>
           </div>
-          <button id="wizard-skip" class="link" data-i18n>Skip for now</button>
-        </div>
-        <div class="wizard-steps" aria-hidden="true">
-          <span class="active" data-wstep="1">1 · <span data-i18n>Game</span></span>
-          <span data-wstep="2">2 · <span data-i18n>AI</span></span>
-          <span data-wstep="3">3 · <span data-i18n>Profile</span></span>
-        </div>
-        <div class="wizard-body">
-          <section class="wizard-pane" data-wpane="1">
-            <h3 data-i18n>Pick the game running on this PC</h3>
-            <p class="muted small" data-i18n>LingoPlay AI reads the game window directly on your PC — no OBS or extra app needed. Start the game, refresh, and pick it.</p>
-            <div class="wizard-choices">
-              <button type="button" class="wiz-choice active" data-wfilter="window">🎮 <span data-i18n>Games &amp; windows</span></button>
-              <button type="button" class="wiz-choice" data-wfilter="screen">🖥 <span data-i18n>Full screen</span></button>
-              <button type="button" class="wiz-choice" data-wfilter="advanced">⚙ <span data-i18n>Advanced / stream</span></button>
+          <div class="dashboard">
+            <div class="feature">
+              <div class="hero" id="hero">
+                <div id="heroFallback"></div>
+                <img class="photo" id="heroImage" alt="" referrerpolicy="no-referrer">
+                <div class="hero-index"><strong id="heroNumber">01</strong> / <span id="heroTotal">01</span></div>
+                <div class="hero-info">
+                  <div class="hero-kicker">۰۱ <i></i> بازی بدون محدودیت</div>
+                  <div class="hero-tag" id="heroTag">بازی انتخاب‌شده</div>
+                   <h2 id="heroTitle">Grand Theft Auto VI</h2>
+                  <div class="hero-meta">
+                    <span id="heroGenre">ماجراجویی اکشن</span>
+                    <i class="sep"></i>
+                    <span>انگلیسی → فارسی</span>
+                    <i class="sep"></i>
+                     <span>PS5 / PC</span>
+                     <i class="sep"></i>
+                     <span>ترجمهٔ آنلاین و آفلاین</span>
+                  </div>
+                  <div class="hero-actions">
+                    <button class="primary" id="heroLaunch" data-icon="play">شروع تجربه</button>
+                    <button class="cover-edit" id="uploadCover" title="انتخاب کاور از دستگاه" data-icon="camera" aria-label="انتخاب کاور"></button>
+                  </div>
+                </div>
+                <div class="hero-bottom" id="dots"></div>
+                <div class="hero-coordinate">LingoPlay / کتابخانه بازی <span>◆</span></div>
+              </div>
             </div>
-            <div class="row">
-              <select id="setup-source" class="grow" dir="auto"></select>
-              <button type="button" id="setup-refresh" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
-            </div>
-            <p class="muted small" id="setup-source-hint" data-i18n>Tip: for Steam games, pick the game window. OBS/capture card is only for streaming setups.</p>
-          </section>
-          <section class="wizard-pane hidden" data-wpane="2">
-            <h3 data-i18n>Set up the AI translator</h3>
-            <p class="muted small" data-i18n>Choose the service, add the key/URL, and test one line. Your key stays on this PC.</p>
-            <div class="field"><label for="setup-lang" data-i18n>Output language</label><select id="setup-lang"></select></div>
-            <div id="setup-engines" class="engines"></div>
-            <div id="setup-engine-fields"></div>
-          </section>
-          <section class="wizard-pane hidden" data-wpane="3">
-            <h3 data-i18n>Create a profile and reading area</h3>
-            <p class="muted small" data-i18n>This saves a profile for your game with a default subtitle area. You can fine-tune areas later.</p>
-            <div class="field"><label for="setup-profile-name" data-i18n>Profile name</label><input id="setup-profile-name" dir="auto" type="text" placeholder="My game profile" /></div>
-            <div class="field"><label for="setup-tone" data-i18n>Translation tone</label>
-              <select id="setup-tone">
-                <option value="natural" data-i18n>Natural & conversational (games/series)</option>
-                <option value="cinematic" data-i18n>Cinematic & story style (movies/series)</option>
-                <option value="formal" data-i18n>Formal & clear (menus/tutorials)</option>
+            <aside class="mission">
+              <div class="mission-top">
+                <div class="micro">نشست / کنترل</div>
+                <div class="mission-icon" data-icon="activity"></div>
+              </div>
+              <h2>مرکز اتصال</h2>
+              <p>وضعیت ورودی تصویر و موتور ترجمه</p>
+              <div class="signal">
+                <div class="signal-ring">
+                  <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff12" stroke-width="1" stroke-dasharray="2 5"></circle><circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="66 148" transform="rotate(-90 50 50)"></circle><circle cx="50" cy="50" r="26" fill="none" stroke="#ffffff12"></circle><path d="M50 17v6m0 54v6M17 50h6m54 0h6" stroke="currentColor"></path></svg>
+                  <span data-icon="gamepad"></span>
+                </div>
+                <div>
+                  <div class="micro">لینک تصویر</div>
+                  <b id="missionStatus">در انتظار اتصال</b>
+                  <small>PS5 / PC / OBS</small>
+                </div>
+              </div>
+              <div class="mission-line"><span>موتور ترجمه</span><b id="missionEngine">DeepL</b></div>
+              <div class="mission-line"><span>زبان مقصد</span><b id="missionLang">فارسی</b></div>
+              <button class="outline mission-btn" data-setting="source" data-icon="plug">پیکربندی اتصال</button>
+            </aside>
+          </div>
+          <div class="sectionhead">
+             <h2>کتابخانه شخصی <span class="en" id="count">01</span></h2>
+             <div class="library-tools">
+              <select id="sortGames" aria-label="ترتیب بازی‌ها">
+                <option value="default">ترتیب پیش‌فرض</option>
+                <option value="name">نام بازی</option>
+                <option value="fav">علاقه‌مندی اول</option>
               </select>
+              <button id="favFilter" class="filter-btn" aria-pressed="false">♡ علاقه‌مندی‌ها</button>
+              <button id="layoutToggle" class="iconbtn" title="تغییر چیدمان" data-icon="grid"></button>
+              <div class="search"><span data-icon="search"></span><input id="search" placeholder="جستجوی بازی..." aria-label="جستجوی بازی"></div>
             </div>
-            <div class="field"><label for="setup-area-preset" data-i18n>Default reading area</label>
-              <select id="setup-area-preset">
-                <option value="subtitle" data-i18n>Subtitle / dialogue (bottom)</option>
-                <option value="center" data-i18n>Center text</option>
-                <option value="full" data-i18n>Full screen text</option>
-                <option value="none" data-i18n>No area now (I will add it later)</option>
-              </select>
+          </div>
+          <div id="cards" class="cards"></div>
+          <div class="session-strip">
+            <div><div class="stat-label">منبع تصویر</div><div class="stat-value"><span data-icon="gamepad"></span><span id="sourceLabel">PS5 / کپچر</span></div></div>
+            <div><div class="stat-label">موتور ترجمه</div><div class="stat-value"><span data-icon="sparkles"></span><span class="en" id="engineLabel">DeepL</span></div></div>
+            <div><div class="stat-label">زبان مقصد</div><div class="stat-value"><span data-icon="globe"></span><span id="langLabel">فارسی</span></div></div>
+            <div><div class="stat-label">نرخ هدف تصویر</div><div class="stat-value"><span data-icon="activity"></span><span id="fpsLabel">۳۰ فریم بر ثانیه</span></div></div>
+            <button class="outline" data-setting="source" data-icon="chevron">پیکربندی</button>
+          </div>
+        </section>
+
+        <!-- PLAY VIEW -->
+        <section class="view" id="play">
+          <div class="pagehead">
+            <div>
+              <div class="micro" style="text-align:right">استودیوی ترجمه زنده</div>
+              <h1>استودیوی ترجمه</h1>
+              <p>پیش‌نمایش تصویر و زیرنویس در یک محیط متمرکز.</p>
             </div>
-            <label class="check"><input type="checkbox" id="setup-live" checked /><span data-i18n>Turn on live translation and overlay</span></label>
-            <p class="muted small" data-i18n>The image is always read in full quality; the area only controls where translation appears.</p>
-          </section>
-        </div>
-        <div class="wizard-foot">
-          <button type="button" id="wizard-prev" class="btn hidden" data-i18n>Back</button>
-          <span class="grow"></span>
-          <button type="button" id="wizard-next" class="btn primary" data-i18n>Next</button>
-          <button type="button" id="wizard-done" class="btn primary hidden" data-i18n>Finish setup</button>
-        </div>
-      </div>
+            <button class="outline" data-view="library" data-icon="grid">تغییر بازی</button>
+          </div>
+          <div class="workspace">
+            <div class="panel">
+              <div class="panelbar">
+                <span class="statusdot off" id="liveDot"></span>
+                <h3>پیش‌نمایش زنده</h3>
+                <span class="spacer"></span>
+                <span class="en muted" id="playingName">Grand Theft Auto VI</span>
+              </div>
+              <div class="viewport" id="viewport">
+                <div class="corners"></div>
+                <div class="empty" id="empty">
+                  <div class="bigicon" data-icon="gamepad"></div>
+                  <h3>منتظر دریافت تصویر</h3>
+                  <p>ورودی کارت کپچر یا صفحه نمایش را انتخاب کنید.</p>
+                  <button class="primary" data-setting="source" data-icon="plug">انتخاب منبع تصویر</button>
+                </div>
+                <video id="video" autoplay="" playsinline="" muted=""></video>
+                <div id="overlayText" style="display:none;position:absolute;bottom:7%;left:10%;right:10%;text-align:center;font-size:21px;font-weight:700;background:#000b;padding:8px;border-radius:6px;pointer-events:none"></div>
+                <div class="fps-badge" id="fpsBadge" data-corner="top-right" hidden=""></div>
+              </div>
+              <div class="screencontrols">
+                <button id="focusMode" title="تمرکز روی تصویر">◫ حالت تمرکز</button>
+                <button id="copyLog" title="کپی متن ترجمه">کپی ترجمه‌ها</button>
+                <button id="overlayBtn" class="toggle on" data-icon="layers">اورلی</button>
+                <button id="hideBtn" class="toggle" data-icon="eye">پوشاندن متن</button>
+                <button id="previewBtn" class="toggle on" data-icon="monitor">پیش‌نمایش</button>
+                <button id="fpsBtn" class="toggle" data-icon="activity">FPS بازی</button>
+                <div class="spacer"></div>
+                <button id="snap" data-icon="camera" title="اسنپ‌شات"></button>
+                <button id="full" data-icon="maximize" title="تمام صفحه"></button>
+              </div>
+              <div class="footnote">ورودی تصویر مرورگر مستقل از موتور ترجمه است. ترجمه و پوشاندن متن به بک‌اند اصلی نیاز دارند.</div>
+            </div>
+            <div class="panel">
+              <div class="panelbar">
+                <span class="statusdot"></span>
+                <h3>ترجمه‌های زنده</h3>
+                <span class="spacer"></span>
+                <button id="clear" style="padding:4px 8px;font-size:10px">پاک کردن</button>
+              </div>
+              <div class="log" id="log">
+                <div class="logempty">
+                  <div><span data-icon="subtitles"></span>ترجمه‌های بازی اینجا نمایش داده می‌شوند.</div>
+                </div>
+              </div>
+              <div class="footnote"><button id="demo" class="outline" style="width:100%;font-size:11px" data-icon="sparkles">نمایش نمونه ترجمه</button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="view" id="settings">
+          <div class="pagehead">
+            <div>
+              <div class="micro" style="text-align:right">مرکز تنظیمات</div>
+              <h1>مرکز تنظیمات</h1>
+              <p>مدیریت ورودی تصویر، موتور ترجمه و تنظیمات هر بازی.</p>
+            </div>
+            <span class="muted" style="font-size:11px">ذخیره خودکار محلی</span>
+          </div>
+          <div class="settingsgrid">
+            <div class="panel settingsnav" id="settingsnav"></div>
+            <div class="panel settingsbody" id="settingsbody"></div>
+          </div>
+        </section>
+      </main>
     </div>
-    <header>
-      <!-- left: who we are, and Play / Setup -->
-      <div class="hd-start">
-        <div class="brand">
-          <img class="logo" src="logo.png" alt="" />
-          <div class="brand-text"><span class="name">LingoPlay AI</span><span id="app-version" class="version"></span></div>
-        </div>
-        <div class="modes" role="tablist">
-          <button data-mode="setup" role="tab"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-i18n>Setup</span></button>
-          <button data-mode="play" role="tab"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span data-i18n>Play</span></button>
-        </div>
-      </div>
-      <!-- middle: what's happening -->
-      <div class="hd-mid">
-        <div id="status" class="pill"><span class="dot"></span><span id="status-text" data-i18n dir="auto">Starting…</span></div>
-        <button id="tv-pill" class="pill tv-pill hidden"><span class="dot"></span><span id="tv-pill-text" dir="ltr"></span></button>
-      </div>
-      <!-- Play mode only: the same switches as their own settings sections, one tap away -->
-      <div class="play-quick" role="group" aria-label="Quick switches" data-i18n-title title="The same switches as Show on">
-        <button class="pq" data-quick="overlays_enabled" aria-pressed="false"><span data-i18n>Overlays</span></button>
-        <button class="pq" data-quick="cover_english" aria-pressed="false"><span data-i18n>Hide English</span></button>
-        <button class="pq" data-quick="live_translations" aria-pressed="false"><span data-i18n>Live translations</span></button>
-        <button class="pq" data-quick="preview-on" aria-pressed="false"><span data-i18n>Preview</span></button>
-      </div>
-      <!-- right: only feedback; every switch lives in its own section -->
-      <div class="hd-end">
-        <label class="lang-pick" data-i18n-title title="App language">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg>
-          <select id="ui-lang" class="ui-lang"></select>
-        </label>
-        <button id="theme" class="icon-btn" data-i18n-title title="Switch between light and dark">
-          <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
-          <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        </button>
-        <button id="rec" class="rec hidden" data-i18n-title title="Saving frames to disk — click to stop and open the folder">● Saving frames</button>
-        <span id="saved" class="saved"></span>
-      </div>
-    </header>
-    <div id="update-bar" class="update-bar hidden">
-      <span id="update-text"></span>
-      <button id="update-now" class="btn" data-i18n>Update now</button>
-      <button id="update-later" class="link" data-i18n>Later</button>
-    </div>
+  </div>
 
-    <main>
-      <div class="deck-hero">
-        <div class="deck-hero-copy">
-          <p class="kicker" data-i18n>LingoPlay AI · live translation deck</p>
-          <h1 data-i18n>Every game text, in your language</h1>
-          <p class="deck-hero-sub" data-i18n>Read the screen, translate it live, and show it over the game — on this PC, on TV, or in OBS.</p>
-        </div>
-        <div class="deck-hero-actions">
-          <button id="deck-hero-source" class="btn primary" data-i18n>Pick a source</button>
-          <button id="deck-hero-ai" class="btn ghost" data-i18n>Set up AI</button>
-        </div>
-      </div>
-      <section class="stage">
-        <div class="toolbar">
-          <button id="add-area" class="btn" data-i18n>＋ Add read area</button>
-          <label class="check"><input type="checkbox" id="show-sample" checked /> <span data-i18n>Show sample text</span></label>
-          <input type="text" id="sample-text" class="sample" dir="auto" value="این یک متن نمونه برای پیش‌نمایش *زیرنویس فارسی* روی صفحه است" />
-          <span id="drag-hint" class="hint" data-i18n>Drag a box to move it, drag its corners to resize.</span>
-        </div>
-        <div id="viewport" class="viewport">
-          <div id="frame-wrap" class="frame-wrap">
-            <img id="frame" alt="" draggable="false" />
-            <canvas id="frame-gl" hidden></canvas>
-            <div id="fps" class="fps-badge" hidden></div>
-            <div id="screen-layer" class="layer" style="pointer-events: none; line-height: normal"></div>
-            <div id="layer" class="layer"></div>
-          </div>
-          <div id="empty" class="empty">
-            <div class="empty-title" data-i18n>No picture yet</div>
-            <div id="empty-msg" data-i18n-html>Pick the window to capture in <b>Source</b>.</div>
-          </div>
-          <!-- the live picture switched off (header "Preview" chip) -->
-          <div id="preview-off" class="preview-off">
-            <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-            <div class="empty-title" data-i18n>Preview is off</div>
-            <div data-i18n>Translations keep working. Turn it on to see the game here.</div>
-            <button id="preview-on-2" class="btn" data-i18n>Turn on preview</button>
-          </div>
-          <!-- Play: translate the whole picture now -->
-          <button id="snap-btn" class="fs-btn snap-btn" data-i18n-title title="Translate the whole picture"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
-          <!-- Play: the preview full screen (and back) -->
-          <button id="fullscreen" class="fs-btn" data-i18n-title title="Full screen">
-            <svg class="fs-on" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-            <svg class="fs-off" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-          </button>
-        </div>
-        <div id="split" class="split" data-i18n-title title="Drag to resize the live translations"></div>
-        <div class="log-wrap" id="log-wrap">
-          <div class="log-head"><span data-i18n>Live translations</span> <span id="log-paused" class="badge" data-i18n hidden>Paused</span> <button id="clear-log" class="link" data-i18n>clear</button></div>
-          <div id="log" class="log"></div>
-        </div>
-      </section>
+  <!-- DIALOGS -->
+  <dialog id="commandDialog">
+    <div class="command-head"><h2>دسترسی سریع</h2><button id="closeCommand" type="button">ESC</button></div>
+    <input id="commandSearch" placeholder="نام بازی یا فرمان..." autocomplete="off">
+    <div id="commandResults"></div>
+  </dialog>
 
-      <!-- Play: what is running, at a glance -->
-      <section class="play-side" id="play-side">
-        <div class="glance">
-          <div class="glance-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
-          <div class="glance-body">
-            <div class="k" data-i18n>Picture source</div>
-            <div class="v" id="ps-source">—</div>
-            <div class="s" id="ps-status"></div>
-          </div>
-          <button class="link" data-go="source" data-i18n>Change</button>
-        </div>
-        <div class="glance">
-          <div class="glance-icon"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg></div>
-          <div class="glance-body">
-            <div class="k" data-i18n>Language</div>
-            <div class="v" id="ps-lang">—</div>
-            <div class="s" id="ps-engine"></div>
-          </div>
-          <button class="link" data-go="translator" data-i18n>Change</button>
-        </div>
-        <div class="glance">
-          <div class="glance-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5" stroke-dasharray="3 2"/><rect x="13" y="13" width="8" height="8" rx="1.5" stroke-dasharray="3 2"/></svg></div>
-          <div class="glance-body">
-            <div class="k" data-i18n>Read areas</div>
-            <div class="v" id="ps-areas">—</div>
-            <div class="s" id="ps-profile"></div>
-          </div>
-          <button class="link" data-go="areas" data-i18n>Change</button>
-        </div>
-      </section>
+  <input id="activeCoverFile" type="file" accept="image/*" hidden="">
+  <div class="toast" id="toast" role="status"></div>
 
-      <nav class="deck-nav tabs" aria-label="Settings sections">
-        <button id="back-to-deck" class="deck-nav-back" data-i18n-title title="Back to the live preview"><span aria-hidden="true">↩</span><span data-i18n>Preview</span></button>
-        <div class="deck-nav-title" data-i18n>Capture</div>
-        <p class="deck-nav-hint" data-i18n>Source, image and timing — each in its own place.</p>
-        <button data-tab="source" class="active"><span aria-hidden="true">⌖</span><span data-i18n>Source</span></button>
-        <button data-tab="image"><span aria-hidden="true">◈</span><span data-i18n>Image</span></button>
-        <button data-tab="timing"><span aria-hidden="true">⏱</span><span data-i18n>Timing</span></button>
-        <button data-tab="obs"><span aria-hidden="true">◎</span><span data-i18n>OBS</span></button>
-        <div class="deck-nav-sep"></div>
-        <div class="deck-nav-title" data-i18n>Translation</div>
-        <p class="deck-nav-hint" data-i18n>AI, subtitles and where they appear.</p>
-        <button data-tab="translator"><span aria-hidden="true">✦</span><span data-i18n>AI translator</span></button>
-        <button data-tab="subtitle"><span aria-hidden="true">▤</span><span data-i18n>Subtitles</span></button>
-        <button data-tab="show"><span aria-hidden="true">▣</span><span data-i18n>Display &amp; network</span></button>
-        <button data-tab="snapshot"><span aria-hidden="true">▧</span><span data-i18n>Snapshot</span></button>
-        <div class="deck-nav-sep"></div>
-        <div class="deck-nav-title" data-i18n>Game profile</div>
-        <p class="deck-nav-hint" data-i18n>Profile, read areas and game pages.</p>
-        <button data-tab="profile"><span aria-hidden="true">◆</span><span data-i18n>Game profile</span></button>
-        <button data-tab="areas"><span aria-hidden="true">▦</span><span data-i18n>Read areas</span></button>
-        <button data-tab="pages"><span aria-hidden="true">▥</span><span data-i18n>Game pages</span></button>
-        <div class="deck-nav-tip"><span data-i18n>Quick access</span><span data-i18n>Every setting has its own section.</span></div>
-        <div class="deck-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      </nav>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="lpSharpen"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 5 -1 0 -1 0"/></filter></defs></svg>
+<script src="i18n.js"></script>
+  <script src="i18n/fa.js"></script>
+  <script src="common.js"></script>
+  <script src="snapshot.js"></script>
+  <script src="app.js"></script>
 
-      <aside>
 
-        <div class="tab" id="tab-source">
-          <h3 data-i18n>Picture source</h3>
-          <p class="muted" data-i18n>Pick the game window on this PC. Capture cards and OBS are available in Advanced / stream sources.</p>
-          <div class="row">
-            <select id="window_title" class="grow"></select>
-            <button id="refresh-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
-          </div>
-          <div id="xbox-row" class="callout" hidden>
-            <p data-i18n>Sign in with your Microsoft account in the player's window, choose your console and play there. A controller connected to this PC plays in it.</p>
-            <button id="xbox-open" class="btn" data-i18n>Open the Xbox player</button>
-          </div>
-          <div id="ps5-panel" hidden></div>
-          <div id="source-part" class="part-row">
-            <div class="part-text"><b data-i18n>Part of the window</b> <span id="source-part-state" class="muted small"></span></div>
-            <button id="source-part-choose" class="btn" data-i18n>Choose the game's part</button>
-            <button id="source-part-clear" class="link" data-i18n>Whole window</button>
-          </div>
-          <p id="source-part-hint" class="muted small" data-i18n>For an app that shows the game with its own panels around it, read only the game area.</p>
-          <div id="source-status" class="callout"></div>
-          <button id="camera-settings" class="link" hidden data-i18n>Open Windows camera settings</button>
-          <h3 data-i18n>Live source test</h3>
-          <p class="muted small" data-i18n>Use this box to confirm the selected source is sending a picture.</p>
-          <div class="source-test-box">
-            <img id="source-test-frame" alt="" />
-            <div id="source-test-empty" class="muted small" data-i18n>No live picture yet.</div>
-          </div>
-        </div>
-
-        <div class="tab hidden" id="tab-image">
-          <h3 data-i18n>Image</h3>
-          <p class="muted small" data-i18n>Image quality settings. OCR always reads the full untouched frame.</p>
-          <div class="form" id="image-form"></div>
-          <h3 data-i18n>Preview overlay</h3>
-          <p class="muted small" data-i18n>Show FPS and other preview-only overlays.</p>
-          <div class="form" id="preview-form"></div>
-          <div id="debug-section" hidden>
-            <h3 data-i18n>Debugging</h3>
-            <p class="muted small" data-i18n>Tools for developing the app.</p>
-            <div class="form" id="debug-form"></div>
-          </div>
-        </div>
-
-        <div class="tab hidden" id="tab-timing">
-          <h3 data-i18n>Timing</h3>
-          <p class="muted small" data-i18n>Capture and OCR timing for reading text reliably.</p>
-          <div class="form" id="timing-form"></div>
-        </div>
-
-        <div class="tab hidden" id="tab-obs">
-          <h3 data-i18n>OBS connection</h3>
-          <p class="muted small" data-i18n-html>Only for streaming. Turn on <b>Tools → WebSocket Server Settings → Enable WebSocket server</b> in OBS, then connect here.</p>
-          <div class="row bottom">
-            <div class="field port"><label for="obs_port" data-i18n>Port</label><input type="number" id="obs_port" min="1" max="65535" /></div>
-            <div class="field grow"><label for="obs_password" data-i18n>Password</label><input type="password" id="obs_password" autocomplete="off" /></div>
-            <button id="obs-connect" class="btn" data-i18n>Connect</button>
-          </div>
-          <div id="obs-status" class="callout" data-i18n>Not connected yet.</div>
-          <h3 data-i18n>OBS Browser Source</h3>
-          <p class="muted small" data-i18n-html>Add a <b>Browser Source</b> above your capture card source with this URL and your canvas size.</p>
-          <div class="row">
-            <input type="text" id="obs-url" class="grow" readonly dir="ltr" />
-            <button id="obs-url-copy" class="btn" data-i18n>Copy</button>
-          </div>
-          <div id="obs-canvas" class="canvas-size"></div>
-          <div id="card-sound" hidden>
-            <h3 data-i18n>Capture card sound</h3>
-            <label class="check"><input type="checkbox" id="card_sound" /> <span data-i18n>Play the card's sound on this PC</span></label>
-            <div class="row" id="card-sound-opts">
-              <select id="card_sound_input" class="grow"></select>
-              <input type="range" id="card_sound_volume" min="0" max="100" step="5" data-i18n-title title="Volume" style="width:110px" />
-            </div>
-            <div id="card-sound-status" class="muted small"></div>
-          </div>
-        </div>
-
-        <div class="tab hidden" id="tab-subtitle">
-          <h3 data-i18n>Subtitle appearance</h3>
-          <p class="muted small" data-i18n>Subtitle box size and opacity. Text style details are in the profile.</p>
-          <div class="row subtitle-look">
-            <div class="field grow">
-              <label for="qb-size" data-i18n>Subtitle size</label>
-              <input type="range" id="qb-size" min="70" max="180" step="5" value="108" />
-              <span id="qb-size-val" class="qb-val">108%</span>
-            </div>
-            <div class="field grow">
-              <label for="qb-opacity" data-i18n>Box opacity</label>
-              <input type="range" id="qb-opacity" min="0" max="100" step="5" value="80" />
-              <span id="qb-opacity-val" class="qb-val">80%</span>
-            </div>
-          </div>
-          <h3 data-i18n>Quick switches</h3>
-          <div class="form switch-grid">
-            <label class="check"><input type="checkbox" id="overlays_enabled" /> <span data-i18n>Overlays</span></label>
-            <label class="check"><input type="checkbox" id="cover_english" /> <span data-i18n>Hide English</span></label>
-            <label class="check"><input type="checkbox" id="live_translations" /> <span data-i18n>Live translations</span></label>
-            <label class="check"><input type="checkbox" id="preview-on" /> <span data-i18n>Preview</span></label>
-          </div>
-        </div>
-
-        <div class="tab hidden" id="tab-show">
-          <h3 data-i18n>Overlay on this PC</h3>
-          <p class="hint" data-i18n>Draw translations over the game window. Use another window only for advanced capture/stream setups.</p>
-          <div class="row">
-            <select id="overlay_window" class="grow"></select>
-            <button id="refresh-overlay-windows" class="btn icon" data-i18n-title title="Refresh the list"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/></svg></button>
-          </div>
-          <div id="overlay-part" class="part-row">
-            <div class="part-text"><b data-i18n>Part of the window</b> <span id="overlay-part-state" class="muted small"></span></div>
-            <button id="overlay-part-choose" class="btn" data-i18n>Choose the game's part</button>
-            <button id="overlay-part-clear" class="link" data-i18n>Whole window</button>
-          </div>
-          <div id="overlay-status" class="callout"></div>
-
-          <h3 data-i18n>Virtual camera</h3>
-          <label class="check"><input type="checkbox" id="virtual_camera" /> <span data-i18n>Send as a camera</span></label>
-          <div id="vcam-status" class="callout"></div>
-
-          <h3 data-i18n>TV &amp; network</h3>
-          <p class="hint" data-i18n>Show translations on TV or other devices on your home network.</p>
-          <button id="tv-find" class="btn wide" data-i18n>Connect a TV</button>
-          <div id="tv-found" class="tv-list"></div>
-          <div id="tv-connected" class="tv-list"></div>
-          <label class="check"><input type="checkbox" id="lan-on" /> <span data-i18n>Share on my home network</span></label>
-          <div id="lan-info" class="callout"></div>
-          <label class="check"><input type="checkbox" id="lan-control" /> <span data-i18n>Allow changes from that page</span></label>
-        </div>
-
-        <div class="tab hidden" id="tab-profile">
-          <h3 data-i18n>Game profile</h3>
-          <p class="muted" data-i18n>A profile holds a game's read areas, how its translations look, and the game's own pages it translates. Built-in profiles can't be changed: make a copy to adjust one.</p>
-          <div id="profile-form"></div>
-        </div>
-
-        <div class="tab hidden" id="tab-pages">
-          <div class="lock-note" data-lock></div>
-          <h3 data-i18n>Game pages</h3>
-          <p class="muted" data-i18n>The game's own pages that get a hand-made translation, in the game's look.</p>
-          <div id="pages-form"></div>
-        </div>
-
-        <div class="tab hidden" id="tab-snapshot">
-          <h3 data-i18n>Snapshot</h3>
-          <p class="muted" data-i18n>Translates all the text on the game's picture at once and shows it over the picture, like a translated photo: menus, the map, the phone, a car's stats.</p>
-          <button id="snap-take" class="btn wide" data-i18n>Translate the whole picture</button>
-          <div id="snap-status" class="callout" hidden></div>
-          <div id="snap-last" class="snap-last"></div>
-          <h3 data-i18n>Snapshot service</h3>
-          <div class="form" id="snap-form"></div>
-        </div>
-
-        <div class="tab hidden" id="tab-translator">
-          <div class="card ai-setup-banner" id="ai-setup-banner">
-            <div class="ai-setup-icon" aria-hidden="true">✦</div>
-            <div class="grow">
-              <b data-i18n>AI provider setup</b>
-              <p class="muted small" data-i18n>Set up a provider below: a Claude or OpenAI-compatible API key and URL, or Local AI (Ollama / LM Studio). Keys stay on this PC. Test the line before you start playing.</p>
-            </div>
-            <button id="ai-setup-jump" class="btn" data-i18n>Open provider fields</button>
-          </div>
-          <h3 data-i18n>Output language</h3>
-          <p class="muted small" data-i18n>The game's English text becomes this language. English (Original) shows the text as it is, without translation.</p>
-          <div class="field"><select id="target-lang"></select></div>
-          <p class="muted small" id="lang-note"></p>
-          <h3 data-i18n>Translation service</h3>
-          <div id="engines" class="engines"></div>
-          <div id="engine-fields"></div>
-          <p class="muted small" data-i18n>Keys are saved only on this PC, in the app's settings file.</p>
-
-          <h3 data-i18n>Translation memory</h3>
-          <p class="muted small" data-i18n>Remembers every translated line and reuses it instantly the next time it appears — no translator call, and no waiting for the line to settle.</p>
-          <div class="form" id="memory-form"></div>
-        </div>
-
-        <div class="tab hidden" id="tab-areas">
-          <div class="lock-note" data-lock></div>
-          <h3 data-i18n>Read areas</h3>
-          <p class="muted" data-i18n>Each area is read separately. Position and size are a percentage of the window, so they stay right if the window is resized.</p>
-          <div id="area-list"></div>
-          <button id="add-area-2" class="btn wide" data-i18n>＋ Add read area</button>
-        </div>
-
-        <details id="release-notes" hidden>
-          <summary><span data-i18n>What's new</span> · <bdi id="notes-version"></bdi></summary>
-          <ul id="notes-list"></ul>
-        </details>
-        <div class="panel-note" data-i18n>Saved automatically</div>
-      </aside>
-
-      <div class="deck-side">
-        <div class="deck-profile card">
-          <div class="deck-avatar" aria-hidden="true"><span>LP</span></div>
-          <b id="deck-profile-name">LingoPlay AI</b>
-          <small id="deck-profile-meta" data-i18n>Persian-first translation deck</small>
-        </div>
-        <div class="deck-side-block">
-          <div class="deck-side-head"><span data-i18n>Now running</span></div>
-          <div class="deck-stat"><span data-i18n>Picture source</span><b id="deck-source">—</b></div>
-          <div class="deck-stat"><span data-i18n>Language</span><b id="deck-lang">—</b></div>
-          <div class="deck-stat"><span data-i18n>AI engine</span><b id="deck-engine">—</b></div>
-          <div class="deck-stat"><span data-i18n>Target FPS</span><b id="deck-fps">—</b></div>
-        </div>
-        <div class="deck-side-block">
-          <div class="deck-side-head"><span data-i18n>Live translations</span><button id="deck-clear" class="link" data-i18n>clear</button></div>
-          <div id="deck-recent" class="deck-recent"></div>
-        </div>
-        <div class="deck-side-foot" data-i18n>Keys stay on this PC. No analytics.</div>
-      </div>
-    </main>
-
-    <script src="i18n.js"></script>
-    <script src="i18n/ar.js"></script>
-    <script src="i18n/hi.js"></script>
-    <script src="i18n/bn.js"></script>
-    <script src="i18n/ur.js"></script>
-    <script src="i18n/id.js"></script>
-    <script src="i18n/tr.js"></script>
-    <script src="i18n/vi.js"></script>
-    <script src="i18n/fa.js"></script>
-    <script src="i18n/th.js"></script>
-    <script src="i18n/ta.js"></script>
-    <script src="i18n/te.js"></script>
-    <script src="i18n/mr.js"></script>
-    <script src="i18n/uk.js"></script>
-    <script src="i18n/nl.js"></script>
-    <script src="i18n/fil.js"></script>
-    <script src="i18n/ms.js"></script>
-    <script src="i18n/sw.js"></script>
-    <script src="i18n/ro.js"></script>
-    <script src="i18n/el.js"></script>
-    <script src="i18n/cs.js"></script>
-    <script src="i18n/fr.js"></script>
-    <script src="i18n/it.js"></script>
-    <script src="i18n/de.js"></script>
-    <script src="i18n/ru.js"></script>
-    <script src="i18n/ja.js"></script>
-    <script src="i18n/pl.js"></script>
-    <script src="i18n/ko.js"></script>
-    <script src="i18n/zh-Hans.js"></script>
-    <script src="i18n/zh-Hant.js"></script>
-    <script src="i18n/es-MX.js"></script>
-    <script src="i18n/es-ES.js"></script>
-    <script src="i18n/pt-BR.js"></script>
-    <script src="common.js"></script>
-    <script src="snapshot.js"></script>
-    <script src="app.js"></script>
-  </body>
-</html>
+</body></html>

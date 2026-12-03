@@ -1,0 +1,20 @@
+{
+  "fa": [
+    "رابط کاربری فقط فارسی با طراحی SOVEREIGN و فونت‌های فارسی وزیرمتن، شبنم، مرکزی و گلزار (نام و پیش‌نمایش فارسی).",
+    "نمایش زندهٔ FPS با پنج افکت (نئون، شیشه‌ای، ترمینال، رنگین‌کمان، ساده) و نرخ واقعی فریم.",
+    "استودیو تمام‌صفحه با نوار کنترل مخفی که با بردن ماوس به پایین ظاهر می‌شود؛ باکس ترجمه‌های زنده جداگانه اسکرول می‌شود.",
+    "بخش تصویر: باکس پیش‌نمایش زنده و تنظیم روشنایی/کنتراست/اشباع/تیزی که روی تصویر اعمال می‌شود؛ پیش‌نمایش حداکثر ۱۰۸۰p و ۶۰ فریم برای روانی.",
+    "ظاهر زیرنویس (فونت، اندازه، شفافیت) و دکمهٔ پوشاندن متن انگلیسی اصلاح شد.",
+    "ترجمهٔ GTA VI به ۴۰۹٬۵۲۶ خط رسید (۲۵۰ خط جدید) و با فایل ارسالی همگام شد.",
+    "رفع باگ پیش‌نمایش (پورت اشغال یا صفحهٔ سفید) و انتخاب خودکار پورت جایگزین."
+  ],
+  "en": [
+    "Persian-only interface with the SOVEREIGN design and bundled Persian fonts: Vazirmatn, Shabnam, Markazi Text and Gulzar (Persian names and previews).",
+    "Live FPS badge with five styles (neon, glass, terminal, rainbow, minimal) showing the real frame rate.",
+    "Fullscreen studio with a hidden control bar that appears at the bottom edge; the live-translations box scrolls on its own.",
+    "Image settings now have a live preview box, and brightness/contrast/saturation/sharpness apply to the picture; the preview is capped at 1080p/60 for smoothness.",
+    "Fixed subtitle appearance (font, size, box opacity) and the cover-English toggle.",
+    "GTA VI translation pack now has 409,526 lines (250 new) and is in sync with the supplied file.",
+    "Fixed the preview going blank (a busy port or white picture) with automatic fallback to a free port."
+  ]
+}

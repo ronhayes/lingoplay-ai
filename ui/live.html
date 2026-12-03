@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -10,9 +10,9 @@
       :root { --bg: #0f0b1d; --panel: #1a1431; --text: #f4f1ff; --muted: #a59cc7; --accent: #ffcf5a; --size: 26px; }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-        font-family: "Tajawal", "Segoe UI", "Noto Sans", system-ui, sans-serif; }
-      html[lang="fa"] body { font-family: "Vazirmatn", "Noto Sans Arabic", "Segoe UI", sans-serif; letter-spacing: 0; }
-      html[lang="ar"] body { font-family: "Tajawal", "Segoe UI", sans-serif; }
+        font-family: "Vazirmatn", "Shabnam", Tahoma, system-ui, sans-serif; }
+      html[lang="fa"] body { font-family: "Vazirmatn", "Shabnam", "Segoe UI", sans-serif; letter-spacing: 0; }
+      html[lang="ar"] body { font-family: "Vazirmatn", "Shabnam", sans-serif; }
       html[lang="fa"] .ctl h4 { letter-spacing: 0; }
       body { display: flex; flex-direction: column; }
       header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel);
@@ -66,37 +66,40 @@
       const $ = (id) => document.getElementById(id);
       // The page's own words in the app's interface language (its dictionary comes from the app).
       const t = (en, vars) => I18N.t(en, vars);
-      let uiLang = "en";
-      // this device's language among the app's (es-AR → es-MX, zh-TW → zh-Hant …), or null
+      // The app ships one interface language: Persian.
+      const UI_CODE = "fa";
+      let uiLang = null;
+      // this device's language if the app ships it, else null
       function deviceLang() {
         const codes = I18N.UI_LANGS.map((l) => l.code);
         for (const raw of navigator.languages || [navigator.language || ""]) {
           const l = String(raw), base = l.split("-")[0].toLowerCase();
           if (codes.includes(l)) return l;
-          if (base === "zh") return /TW|HK|MO|Hant/i.test(l) ? "zh-Hant" : "zh-Hans";
-          if (base === "es") return /ES$/i.test(l) ? "es-ES" : "es-MX";
-          if (base === "pt") return "pt-BR";
-          if (base === "tl") return "fil";
           if (codes.includes(base)) return base;
         }
         return null;
       }
       const uiSel = $("ui");
       for (const l of I18N.UI_LANGS) uiSel.add(new Option(l.name, l.code));
-      uiSel.onchange = () => { store("ui", uiSel.value); useUiLang(uiSel.value); };
+      uiSel.onchange = () => useUiLang(uiSel.value);
+      const dictLoaded = {};
       function useUiLang(code) {
+        // a language picked on an older build, or this device's, becomes Persian
+        code = I18N.UI_LANGS.some((l) => l.code === code) ? code : UI_CODE;
         uiLang = code;
         uiSel.value = code;
+        if (store("ui") !== code) store("ui", code); // heal a stale saved choice
         const done = () => {
           I18N.setLang(code);
           document.title = "LingoPlay AI · " + t("Live translations");
           control = null; // (the switches drawn again in the language)
           if (lastControl) showControls(lastControl);
         };
-        if (code === "en") return done();
+        if (dictLoaded[code]) return done();
         const sc = document.createElement("script");
         sc.src = `i18n/${encodeURIComponent(code)}.js`;
-        sc.onload = done;
+        sc.onload = () => { dictLoaded[code] = true; done(); };
+        sc.onerror = done; // no dictionary: the phrases stay as they are
         document.head.appendChild(sc);
       }
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -142,8 +145,8 @@
           run = d.run;
           $("dot").classList.add("on");
           $("paused").hidden = d.live !== false;
-          // the page's language: the one picked here, else this device's, else the app's
-          const want = store("ui") || deviceLang() || d.ui || "en";
+          // the page's language: the one picked here, else this device's, else the app's (Persian)
+          const want = store("ui") || deviceLang() || d.ui || "fa";
           if (want !== uiLang) useUiLang(want);
           $("snap").hidden = d.snap !== true;
           showControls(d.control || null);

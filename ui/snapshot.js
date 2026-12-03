@@ -5,7 +5,7 @@ window.Snap = (() => {
   const RTL = new Set(["ar", "ur", "fa"]);
   const SCRIPT = { fa: '"Vazirmatn", ', hi: '"Nirmala UI", ', bn: '"Nirmala UI", ', ta: '"Nirmala UI", ', te: '"Nirmala UI", ', mr: '"Nirmala UI", ', th: '"Leelawadee UI", ' };
   // The script's own font first: Persian draws with Vazirmatn, not the Arabic fallback.
-  const family = (lang) => `${SCRIPT[lang] || ""}"Tajawal", "Segoe UI", "Noto Sans", Tahoma, sans-serif`;
+  const family = (lang) => `${SCRIPT[lang] || ""}"Vazirmatn", "Shabnam", Tahoma, sans-serif`;
 
   const load = (src) =>
     new Promise((ok, fail) => {
@@ -72,7 +72,7 @@ window.Snap = (() => {
     const font = family(snap.lang);
     const rtl = RTL.has(snap.lang);
     try {
-      await document.fonts.load(`600 24px ${snap.lang === "fa" ? "Vazirmatn" : "Tajawal"}`);
+      await document.fonts.load(`600 24px Vazirmatn`);
     } catch {}
     for (const b of snap.blocks || []) {
       const list = words(b);

@@ -32,6 +32,7 @@ pub mod sync;
 pub mod translate;
 pub mod tv;
 pub mod tv_server;
+pub mod farsisaz;
 
 pub use sync::Paths;
 
