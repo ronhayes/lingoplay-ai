@@ -111,19 +111,20 @@ fn quick_sig(data: &[u8]) -> u64 {
 
 /// How much a format of the card is wanted: its size first (up to 1920×1080, or 3840×2160 with `big`;
 /// a larger one counts less the larger it is), then its frame rate (up to 60), then uncompressed.
-fn format_score(w: u32, h: u32, fps: f64, compressed: bool, big: bool) -> i64 {
+fn format_score(w: u32, h: u32, fps: f64, compressed: bool, target: u32) -> i64 {
     let area = (w as i64) * (h as i64);
-    let most: i64 = if big { 3840 * 2160 } else { 1920 * 1080 };
-    let size_score = if area <= most { area } else { most - (area - most) / 4 };
     let smooth_bonus: i64 = if fps >= 50.0 { 10_000_000 } else if fps >= 24.0 { 5_000_000 } else { 0 };
-    smooth_bonus * 1000 + size_score * 1000 + (fps.min(144.0) * 100.0) as i64 + if compressed { 0 } else { 5 }
+    // A mode wider than the wanted preview would be resized on the CPU every frame: it loses by how
+    // far it is above the target (so 2K picks 1440p120, 1080p picks 1080p120, 4K picks 4K60).
+    let over = if target > 0 && w > target { (w - target) as i64 * 10_000_000 } else { 0 };
+    smooth_bonus * 1000 + area * 1000 + (fps.min(144.0) * 100.0) as i64 + if compressed { 0 } else { 5 } - over
 }
 
 /// Open the device: YUY2 frames as the card sends them, or else RGB32. Prefers 1920×1080 (plenty for
 /// reading text, and what most cards stream), or with `big` (a preview wider than 1080p) its largest
 /// size up to 3840×2160; then the highest frame rate, then uncompressed formats. `pick = false` keeps
 /// the card's current format (needed while another app is streaming it).
-fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32, Out)> {
+fn open(name: &str, pick: bool, target: u32) -> Result<(IMFSourceReader, u32, u32, Out)> {
     let act = devices()?
         .into_iter()
         .find(|(n, _)| n == name)
@@ -154,7 +155,10 @@ fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32,
             let (w, h) = size_of(&t);
             let fps = fps_of(&t).min(144.0);
             let compressed = t.GetGUID(&MF_MT_SUBTYPE).is_ok_and(|g| g == MFVideoFormat_MJPG);
-            let score = format_score(w, h, fps, compressed, big);
+            if std::env::var_os("VI_TRANSLATOR_DEBUG").is_some() {
+                eprintln!("[device] mode {w}x{h} @ {fps:.1} fps{}", if compressed { " (MJPEG)" } else { "" });
+            }
+            let score = format_score(w, h, fps, compressed, target);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
                 best = Some((score, t));
             }
@@ -166,7 +170,7 @@ fn open(name: &str, pick: bool, big: bool) -> Result<(IMFSourceReader, u32, u32,
         if std::env::var_os("VI_TRANSLATOR_DEBUG").is_some() {
             let cur = reader.GetCurrentMediaType(STREAM)?;
             let (w, h) = size_of(&cur);
-            eprintln!("[device] pick {pick}: {w}x{h} @ {:.1} fps, subtype {:?}", fps_of(&cur), cur.GetGUID(&MF_MT_SUBTYPE));
+            eprintln!("[device] pick {pick} (target {target}): {w}x{h} @ {:.1} fps, subtype {:?}", fps_of(&cur), cur.GetGUID(&MF_MT_SUBTYPE));
         }
         let cur = reader.GetCurrentMediaType(STREAM)?;
         let (w, h) = size_of(&cur);
@@ -270,7 +274,7 @@ fn copy_rows(sample: &IMFSample, w: u32, h: u32, bpp: u32) -> Result<Vec<u8>> {
 /// frame was most of the cost that held the preview at ~15 fps.
 fn copy_rows_reuse(sample: &IMFSample, w: u32, h: u32, bpp: u32, out: &mut Vec<u8>) -> Result<()> {
     unsafe {
-        let buf = sample.ConvertToContiguousBuffer()?;
+        let src_buf = sample.GetBufferByIndex(0)?;
         let len = (w * h * bpp) as usize;
         out.clear();
         out.resize(len, 0);
@@ -281,7 +285,7 @@ fn copy_rows_reuse(sample: &IMFSample, w: u32, h: u32, bpp: u32, out: &mut Vec<u
                 out[y * row..(y + 1) * row].copy_from_slice(src);
             }
         };
-        if let Ok(b2) = buf.cast::<IMF2DBuffer2>() {
+        if let Ok(b2) = src_buf.cast::<IMF2DBuffer2>() {
             let (mut scan0, mut pitch, mut start, mut len2) = (std::ptr::null_mut(), 0i32, std::ptr::null_mut(), 0u32);
             b2.Lock2DSize(MF2DBuffer_LockFlags_Read, &mut scan0, &mut pitch, &mut start, &mut len2)?;
             let p = pitch as isize;
@@ -294,14 +298,15 @@ fn copy_rows_reuse(sample: &IMFSample, w: u32, h: u32, bpp: u32, out: &mut Vec<u
             copy(scan0, p, out);
             let _ = b2.Unlock2D();
         } else {
+            let cont = sample.ConvertToContiguousBuffer()?;
             let (mut p, mut len2) = (std::ptr::null_mut(), 0u32);
-            buf.Lock(&mut p, None, Some(&mut len2))?;
+            cont.Lock(&mut p, None, Some(&mut len2))?;
             if (len2 as usize) < row * h as usize {
-                let _ = buf.Unlock();
+                let _ = cont.Unlock();
                 return Err(anyhow!("short frame"));
             }
             copy(p, row as isize, out);
-            let _ = buf.Unlock();
+            let _ = cont.Unlock();
         }
         Ok(())
     }
@@ -324,7 +329,7 @@ impl DeviceCapture {
 }
 
 /// Start reading `name` into `shared`. Its status gets "Capturing …" or the error.
-pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
+pub fn start(name: String, shared: Arc<Shared>, target: u32) -> DeviceCapture {
     let stop = Arc::new(AtomicBool::new(false));
     let s2 = stop.clone();
     let handle = std::thread::spawn(move || {
@@ -335,7 +340,7 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
         let mut opened = None;
         let mut why = String::new();
         for pick in [true, false] {
-            match open(&name, pick, big) {
+            match open(&name, pick, target) {
                 Ok((reader, w, h, out)) => {
                     let (mut flags, mut sample) = (0u32, None);
                     match unsafe { reader.ReadSample(STREAM, 0, None, Some(&mut flags), None, Some(&mut sample)) } {
@@ -441,7 +446,14 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                     }
                     if full {
                         last = Instant::now();
-                        shared.put_full(w, h, crate::capture::yuy2_to_rgba(px, w, h, color));
+                        // Text reads fine at 1080p, and converting a whole 4K frame to RGBA was the
+                        // other half of the loop's cost (and slowed the OCR passes too).
+                        if w > 1920 {
+                            let (ocr, ow, oh) = crate::capture::shrink_yuy2_to(px, w, h, 1920);
+                            shared.put_full(ow, oh, crate::capture::yuy2_to_rgba(&ocr, ow, oh, color));
+                        } else {
+                            shared.put_full(w, h, crate::capture::yuy2_to_rgba(px, w, h, color));
+                        }
                     }
                 }
                 Out::Rgb32 => {
@@ -537,7 +549,7 @@ impl DebugStats {
 /// One frame from a device (for `--grab-device`).
 pub fn grab_once(name: &str) -> Result<Arc<FrameData>> {
     let shared = Arc::new(Shared::default());
-    let cap = start(name.to_string(), shared.clone(), false);
+    let cap = start(name.to_string(), shared.clone(), 1920);
     let t = Instant::now();
     let f = loop {
         if let Some(f) = shared.latest() {
@@ -558,28 +570,29 @@ mod tests {
     use super::format_score;
 
     /// The best of a 4K card's usual formats.
-    fn pick(big: bool) -> (u32, u32, f64, bool) {
-        let formats = [(3840, 2160, 30.0, false), (3840, 2160, 60.0, true), (2560, 1440, 60.0, false), (1920, 1080, 60.0, false), (1920, 1080, 60.0, true), (1280, 720, 60.0, false)];
-        *formats.iter().max_by_key(|(w, h, fps, c)| format_score(*w, *h, *fps, *c, big)).unwrap()
+    fn pick(target: u32) -> (u32, u32, f64, bool) {
+        let formats = [(3840, 2160, 30.0, false), (3840, 2160, 60.0, true), (2560, 1440, 120.0, false), (2560, 1440, 60.0, false), (1920, 1080, 120.0, false), (1920, 1080, 60.0, false), (1280, 720, 120.0, false)];
+        *formats.iter().max_by_key(|(w, h, fps, c)| format_score(*w, *h, *fps, *c, target)).unwrap()
     }
 
     #[test]
-    fn a_4k_card_runs_at_1080p_unless_the_4k_picture_is_on() {
-        assert_eq!(pick(false), (1920, 1080, 60.0, false), "1080p60, uncompressed");
-        assert_eq!(pick(true), (3840, 2160, 60.0, true), "4K60 (MJPEG) over 4K30");
+    fn a_4k_card_opens_the_mode_nearest_the_wanted_preview() {
+        assert_eq!(pick(1920), (1920, 1080, 120.0, false), "1080p120, uncompressed");
+        assert_eq!(pick(2560), (2560, 1440, 120.0, false), "1440p120 for a 2K preview");
+        assert_eq!(pick(3840), (3840, 2160, 60.0, true), "4K60 (MJPEG) for a 4K preview");
     }
 
     #[test]
     fn a_1080p_card_is_the_same_either_way() {
         let formats = [(1920, 1080, 60.0, false), (1280, 720, 60.0, false)];
-        for big in [false, true] {
-            let best = formats.iter().max_by_key(|(w, h, fps, c)| format_score(*w, *h, *fps, *c, big)).unwrap();
+        for target in [1920, 3840] {
+            let best = formats.iter().max_by_key(|(w, h, fps, c)| format_score(*w, *h, *fps, *c, target)).unwrap();
             assert_eq!(best.0, 1920);
         }
     }
 
     #[test]
     fn nothing_above_4k_is_preferred() {
-        assert!(format_score(3840, 2160, 60.0, false, true) > format_score(7680, 4320, 60.0, false, true));
+        assert!(format_score(3840, 2160, 60.0, false, 3840) > format_score(7680, 4320, 60.0, false, 3840));
     }
 }

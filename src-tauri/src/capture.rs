@@ -290,29 +290,38 @@ pub fn shrink_yuy2_to(src: &[u8], w: u32, h: u32, target: u32) -> (Vec<u8>, u32,
     let pairs_per_row = ws / 2;
     let out_pairs = os / 2;
     let mut out = vec![0u8; os * ohs * 2];
-    for oy in 0..ohs {
-        let y0 = oy * hs / ohs;
-        let y1 = ((oy + 1) * hs / ohs).max(y0 + 1).min(hs);
-        for ox in 0..out_pairs {
-            let p0 = ox * pairs_per_row / out_pairs;
-            let p1 = (ox + 1) * pairs_per_row / out_pairs;
-            let (mut sy, mut su, mut sv) = (0u64, 0u64, 0u64);
-            for y in y0..y1 {
-                let base = y * pairs_per_row * 4;
-                for p in p0..p1 {
-                    let i = base + p * 4;
-                    sy += src[i] as u64 + src[i + 2] as u64;
-                    su += src[i + 1] as u64;
-                    sv += src[i + 3] as u64;
-                }
+    // Exact 2× (4K→1080p, the usual read of a 4K card's text): a 2×2 box with shifts, no per-pixel
+    // divisions. The general path below cost ~30 ms a frame at 4K and held the preview down.
+    if ws == os * 2 && hs == ohs * 2 {
+        for oy in 0..ohs {
+            let r0 = oy * 2 * pairs_per_row * 4;
+            let r1 = r0 + pairs_per_row * 4;
+            for ox in 0..out_pairs {
+                let p = ox * 2 * 4;
+                let (a, b) = (r0 + p, r1 + p);
+                let y = (src[a] as u16 + src[a + 2] as u16 + src[a + 4] as u16 + src[a + 6] as u16
+                    + src[b] as u16 + src[b + 2] as u16 + src[b + 4] as u16 + src[b + 6] as u16) >> 3;
+                let u = (src[a + 1] as u16 + src[a + 5] as u16 + src[b + 1] as u16 + src[b + 5] as u16) >> 2;
+                let v = (src[a + 3] as u16 + src[a + 7] as u16 + src[b + 3] as u16 + src[b + 7] as u16) >> 2;
+                let o = (oy * out_pairs + ox) * 4;
+                out[o] = y as u8;
+                out[o + 1] = u as u8;
+                out[o + 2] = y as u8;
+                out[o + 3] = v as u8;
             }
-            let pairs = ((y1 - y0) * (p1 - p0)) as u64;
+        }
+        return (out, ow, oh);
+    }
+    // Any other ratio (4K→2K is 1.5×): nearest sampling. The general box filter cost ~60 ms a
+    // frame at 4K and made 2K unusable; a preview at 2K is smooth enough with nearest.
+    for oy in 0..ohs {
+        let sy = oy * hs / ohs;
+        let row = sy * pairs_per_row * 4;
+        for ox in 0..out_pairs {
+            let sp = ox * pairs_per_row / out_pairs;
+            let i = row + sp * 4;
             let o = (oy * out_pairs + ox) * 4;
-            let y = (sy / (pairs * 2)) as u8;
-            out[o] = y;
-            out[o + 1] = (su / pairs) as u8;
-            out[o + 2] = y;
-            out[o + 3] = (sv / pairs) as u8;
+            out[o..o + 4].copy_from_slice(&src[i..i + 4]);
         }
     }
     (out, ow, oh)
@@ -541,7 +550,7 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
     #[cfg(target_os = "macos")]
     let (mut awake, mut pictured) = (None, (0u64, None::<Instant>));
     loop {
-        let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, want_big) = {
+        let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, target) = {
             let c = cfg.lock().unwrap();
             shared.capture_ns.store(fps_to_ns(c.capture_fps.min(60)), Ordering::Relaxed);
             // (the preview may go to 240 fps; the card's own rate is the ceiling)
@@ -552,8 +561,8 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
             // Ask the card for its biggest mode when the preview is 1080p or more, or on auto: a 4K
             // card opened in a lower mode can drop to 30 fps (and a softer picture). On auto the
             // stream itself stays at 1080p (smooth) while the card runs its native 4K/60.
-            let want_big = c.preview_width == 0 || configured >= PREVIEW_W;
-            (c.window_title.clone(), c.obs_port, c.obs_password.clone(), c.source_crop, c.overlay_window.clone(), c.overlay_crop, want_big)
+            let target = configured;
+            (c.window_title.clone(), c.obs_port, c.obs_password.clone(), c.source_crop, c.overlay_window.clone(), c.overlay_crop, target)
         };
         #[cfg(target_os = "macos")]
         {
@@ -641,8 +650,8 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
             if let Some((_, c)) = active.take() {
                 let _ = c.stop();
             }
-            // (the card's size follows the preview width: opened again when it crosses 1080p)
-            let key = format!("{name}|{want_big}");
+            // (the card's mode follows the wanted preview width: opened again when it changes)
+            let key = format!("{name}|{target}");
             let restart = device.as_ref().is_none_or(|(k, d)| *k != key || d.is_finished());
             if restart {
                 if let Some((_, d)) = device.take() {
@@ -651,7 +660,7 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
                 shared.hwnd.store(0, Ordering::Relaxed); // no window: the Arabic goes to OBS / the preview
                 *shared.frame.lock().unwrap() = None;
                 shared.set_status(format!("Opening capture device \"{name}\" ..."));
-                device = Some((key, crate::device::start(name.to_string(), shared.clone(), want_big)));
+                device = Some((key, crate::device::start(name.to_string(), shared.clone(), target)));
             }
             std::thread::sleep(Duration::from_secs(1));
             continue;
