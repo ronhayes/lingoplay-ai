@@ -1,5 +1,7 @@
 {
   "fa": [
+    "خواندن تمام صفحه: همهٔ متن‌های روی تصویر (زیرنویس، منو و راهنما) خط‌به‌خط ترجمه می‌شوند؛ خطوط پیچیده به هم وصل می‌شوند و می‌توانید بین «تمام صفحه» و «پایین صفحه» جابه‌جا شوید.",
+    "دکمهٔ بازی تا آماده‌شدن بستهٔ ترجمهٔ همان بازی فعال نمی‌شود؛ بستهٔ GTA VI همراه برنامه است و ترجمه اول از همین بسته انجام می‌شود، بدون نیاز به هوش مصنوعی.",
     "انتخاب کارت کپچر در فهرست منابع درست شد (شناسهٔ دستگاه/صفحه/PS5) و نام‌های فهرست فارسی شدند.",
     "رزولوشن واقعی ۱۰۸۰p، ۲K و ۴K برای پیش‌نمایش، و نرخ فریم قابل تنظیم تا ۲۴۰ (متناسب با کارت و سیستم).",
     "نرخ فریم کارت کپچر به حالت ۶۰ برگشت و تصویر واضح‌تر شد؛ حالت خودکار بهترین حالت کارت را باز می‌کند.",
@@ -13,6 +15,8 @@
     "دکمهٔ دانلود بسته از کارت‌های کتابخانه حذف شد (ترجمه همراه برنامه است)."
   ],
   "en": [
+    "Whole-screen reading: every text line on screen (subtitles, menus, prompts) is translated separately; wrapped lines are joined, and you can switch between the full screen and the bottom band.",
+    "Play stays disabled until that game's translation pack is ready; the GTA VI pack ships with the app, and translation uses it first with no AI required.",
     "Capture cards are selectable in the source list again (device/screen/PS5 ids), with Persian group names.",
     "Native 1080p, 2K and 4K preview resolutions, with a frame-rate setting up to 240 (as the card and machine allow).",
     "Capture-card frame rate is back to 60 and the preview is sharper; the automatic mode opens the card's best mode.",
