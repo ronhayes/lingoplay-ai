@@ -404,6 +404,7 @@ function renderCards() {
     const action = pack ? packActionLabel(pack) : "";
     const size = pack ? fmtBytes(pack.size || pack.local_size) : "";
     const installed = !!(pack && pack.installed && pack.up_to_date);
+    const ready = !!(pack && (pack.installed || pack.bundled));
     const canRemove = !!(pack && pack.installed);
     const busyLabel = prog ? t("در حال دانلود...") : t("در حال حذف...");
     const packHtml = !pack ? "" : `
@@ -429,8 +430,9 @@ function renderCards() {
         <div class="cardtitle">${esc(g.name)}</div>
         <div class="carddesc"><span>${esc(g.genre || "")}</span><span class="en">${g.id === selectedGameId ? "• فعال" : ""}</span></div>
         <div class="cardactions">
-          <button class="cardplay" type="button">${icon("play")} ${t("بازی")}</button>
+          <button class="cardplay" type="button" ${ready ? "" : "disabled"} title="${ready ? "" : "اول ترجمهٔ بازی را دانلود کنید"}">${icon("play")} ${t("بازی")}</button>
         </div>
+        ${packHtml}
       </div>
     </article>`;
   }).join("");
