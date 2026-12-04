@@ -266,6 +266,47 @@ fn copy_rows(sample: &IMFSample, w: u32, h: u32, bpp: u32) -> Result<Vec<u8>> {
     }
 }
 
+/// The same as copy_rows, into a buffer the caller keeps: at 4K a new 16 MB allocation every
+/// frame was most of the cost that held the preview at ~15 fps.
+fn copy_rows_reuse(sample: &IMFSample, w: u32, h: u32, bpp: u32, out: &mut Vec<u8>) -> Result<()> {
+    unsafe {
+        let buf = sample.ConvertToContiguousBuffer()?;
+        let len = (w * h * bpp) as usize;
+        out.clear();
+        out.resize(len, 0);
+        let row = (w * bpp) as usize;
+        let copy = |scan0: *const u8, pitch: isize, out: &mut [u8]| {
+            for y in 0..h as usize {
+                let src = std::slice::from_raw_parts(scan0.offset(pitch * y as isize), row);
+                out[y * row..(y + 1) * row].copy_from_slice(src);
+            }
+        };
+        if let Ok(b2) = buf.cast::<IMF2DBuffer2>() {
+            let (mut scan0, mut pitch, mut start, mut len2) = (std::ptr::null_mut(), 0i32, std::ptr::null_mut(), 0u32);
+            b2.Lock2DSize(MF2DBuffer_LockFlags_Read, &mut scan0, &mut pitch, &mut start, &mut len2)?;
+            let p = pitch as isize;
+            let first = scan0 as isize - start as isize;
+            let last = first + p * (h as isize - 1);
+            if h == 0 || p.unsigned_abs() < row || first.min(last) < 0 || first.max(last) as usize + row > len2 as usize {
+                let _ = b2.Unlock2D();
+                return Err(anyhow!("the frame is not {w}×{h}"));
+            }
+            copy(scan0, p, out);
+            let _ = b2.Unlock2D();
+        } else {
+            let (mut p, mut len2) = (std::ptr::null_mut(), 0u32);
+            buf.Lock(&mut p, None, Some(&mut len2))?;
+            if (len2 as usize) < row * h as usize {
+                let _ = buf.Unlock();
+                return Err(anyhow!("short frame"));
+            }
+            copy(p, row as isize, out);
+            let _ = buf.Unlock();
+        }
+        Ok(())
+    }
+}
+
 /// A running device capture (a reader thread).
 pub struct DeviceCapture {
     stop: Arc<AtomicBool>,
@@ -326,6 +367,8 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
         // (size, cheap signature) of the last preview frame sent: repeats are skipped without
         // comparing 16 MB copies at 4K
         let mut last_sig: Option<(u32, u32, u64)> = None;
+        let mut yuy2_buf: Vec<u8> = Vec::new();
+        let mut rgba_buf: Vec<u8> = Vec::new();
         // VI_TRANSLATOR_DEBUG: once a second, how fast frames come and where the time goes
         let debug = std::env::var_os("VI_TRANSLATOR_DEBUG").is_some();
         let mut st = DebugStats::new();
@@ -362,20 +405,25 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                 }
             }
             let Some(sample) = sample else { continue };
-            let (full, preview) = (shared.full_due(last), shared.preview_due(last_preview) && shared.watching());
+            // Above 1080p the full frame's RGBA conversion is 16–33 MB: at most ~8 a second (plenty for
+            // subtitles) so the preview keeps its frame rate.
+            let big_frame = (w as u64) * (h as u64) > 1920 * 1080;
+            let full = shared.full_due(last) && (!big_frame || last.elapsed() >= Duration::from_millis(120));
+            let preview = shared.preview_due(last_preview) && shared.watching();
             if !full && !preview {
                 continue;
             }
             let t_work = Instant::now();
             match out {
                 Out::Yuy2(color) => {
-                    let Ok(px) = copy_rows(&sample, w, h, 2) else { continue };
+                    if copy_rows_reuse(&sample, w, h, 2, &mut yuy2_buf).is_err() { continue; }
+                    let px = &yuy2_buf;
                     // The preview first: it is what the player watches, and the full frame's RGBA
                     // conversion (16 MB at 4K) must not hold it up.
                     if preview {
                         // A card at 4K sends 16 MB per frame: show it at the chosen preview width so
                         // the window can keep up (text still reads the untouched full frame).
-                        let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(&px, w, h, crate::capture::preview_w());
+                        let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(px, w, h, crate::capture::preview_w());
                         // A game at 30 fps arrives as each frame twice: a repeated frame is not sent
                         // again (the window has it already). A cheap sampled hash finds it, instead of
                         // comparing the whole 16 MB frame every time.
@@ -393,15 +441,16 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                     }
                     if full {
                         last = Instant::now();
-                        shared.put_full(w, h, crate::capture::yuy2_to_rgba(&px, w, h, color));
+                        shared.put_full(w, h, crate::capture::yuy2_to_rgba(px, w, h, color));
                     }
                 }
                 Out::Rgb32 => {
-                    let Ok(mut px) = copy_rows(&sample, w, h, 4) else { continue };
+                    if copy_rows_reuse(&sample, w, h, 4, &mut rgba_buf).is_err() { continue; }
+                    let px = &rgba_buf;
                     if preview && w % 2 == 0 {
                         // (a card that sends MJPEG, decoded by Windows) as YUY2 for the window's GPU, full
                         // size: no JPEG on the way. An exact copy of the last frame isn't sent again.
-                        let yuy2 = crate::capture::bgrx_to_yuy2(&px, w, h);
+                        let yuy2 = crate::capture::bgrx_to_yuy2(px, w, h);
                         let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(&yuy2, w, h, crate::capture::preview_w());
                         let sig = quick_sig(&pdata);
                         if last_sig.as_ref().is_some_and(|(lw, lh, s)| *lw == pw && *lh == ph && *s == sig) {
@@ -416,15 +465,16 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         }
                     } else if preview {
                         last_preview = Instant::now();
-                        shared.put_preview(crate::capture::shrink(&px, w, h, (w * 4) as usize, true));
+                        shared.put_preview(crate::capture::shrink(px, w, h, (w * 4) as usize, true));
                     }
                     if full {
                         last = Instant::now();
-                        for p in px.chunks_exact_mut(4) {
+                        let mut frame = std::mem::take(&mut rgba_buf);
+                        for p in frame.chunks_exact_mut(4) {
                             p.swap(0, 2); // BGRX -> RGBA
                             p[3] = 255;
                         }
-                        shared.put_full(w, h, px);
+                        shared.put_full(w, h, frame);
                     }
                 }
             }
