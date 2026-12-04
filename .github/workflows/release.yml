@@ -39,6 +39,8 @@ jobs:
           - { os: macos, runner: macos-latest, target: aarch64-apple-darwin, arch: arm64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    # macOS runners are often unavailable (capacity); a Windows release must still publish.
+    continue-on-error: ${{ matrix.os == 'macos' }}
     defaults:
       run:
         shell: bash
@@ -126,7 +128,7 @@ jobs:
 
   release:
     needs: [build, universal-mac]
-    if: github.event_name == 'push' || inputs.publish
+    if: always() && (github.event_name == 'push' || inputs.publish) && needs.build.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -145,6 +147,15 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Check the build artifacts
+        run: |
+          shopt -s nullglob
+          set -- out/*
+          if [ "$#" -eq 0 ]; then
+            echo "::error::No build artifacts were produced"
+            exit 1
+          fi
+          echo "artifacts: $*"
       - name: Rename the universal .dmg and publish
         run: |
           for f in out/*.dmg; do
