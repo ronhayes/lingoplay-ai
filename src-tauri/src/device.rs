@@ -410,11 +410,10 @@ pub fn start(name: String, shared: Arc<Shared>, target: u32) -> DeviceCapture {
                 }
             }
             let Some(sample) = sample else { continue };
-            // Above 1080p the full frame's RGBA conversion is 16–33 MB: at most ~8 a second (plenty for
-            // subtitles) so the preview keeps its frame rate.
-            let big_frame = (w as u64) * (h as u64) > 1920 * 1080;
-            let full = shared.full_due(last) && (!big_frame || last.elapsed() >= Duration::from_millis(120));
-            let preview = shared.preview_due(last_preview) && shared.watching();
+            // OCR at most ~10 frames a second (plenty for subtitles) and never more often than the
+            // timing setting asks: the rest of the capacity goes to the preview.
+            let full = shared.full_due(last) && last.elapsed() >= Duration::from_millis(100);
+            let preview = shared.preview_due(last_preview);
             if !full && !preview {
                 continue;
             }

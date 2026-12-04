@@ -39,6 +39,8 @@ fn state_json(cfg: &Mutex<Config>, shared: &Shared) -> Vec<u8> {
             "paused": shared.preview_paused.load(std::sync::atomic::Ordering::Relaxed),
             "raw": shared.preview_raw.lock().unwrap().as_ref().map(|f| [f.w, f.h]),
             "jpeg_seq": shared.preview_seq.load(std::sync::atomic::Ordering::Relaxed),
+            "yuv": shared.preview_yuv.lock().unwrap().as_ref().map(|(s, f)| serde_json::json!({ "seq": s, "w": f.w, "h": f.h })),
+            "pulled_ms": shared.preview_pulled_ms.load(std::sync::atomic::Ordering::Relaxed),
         },
     });
     if let (Some(o), serde_json::Value::Object(e)) = (v.as_object_mut(), extra) {

@@ -625,14 +625,13 @@ function imageFormHtml() {
   const c = cfg;
   return `
     ${field("اندازهٔ پیشنمایش", select("preview_width", [
-      [0, "خودکار (بهترین کارت + ۱۰۸۰p)"], [3840, "۴K — ۳۸۴۰×۲۱۶۰"], [2560, "۲K — ۲۵۶۰×۱۴۴۰"],
-      [1920, "۱۰۸۰p"], [1280, "۷۲۰p"], [960, "۵۴۰p"]
+      [0, "خودکار (۱۰۸۰p)"], [1920, "۱۰۸۰p"], [1280, "۷۲۰p"]
     ], c.preview_width), "کاهش اندازه فقط پیشنمایش را سبکتر میکند؛ خواندن متن همیشه از تصویر کامل است.")}
     ${range("image_brightness", num(c.image_brightness, 0), -100, 100, 1, "روشنایی", "تصویر را تیره یا روشن میکند.")}
     ${range("image_contrast", num(c.image_contrast, 0), -100, 100, 1, "کنتراست", "تاریکیها را عمیق و روشنیها را روشنتر میکند.")}
     ${range("image_saturation", num(c.image_saturation, 100), 0, 200, 5, "اشباع رنگ", "۱۰۰ حالت اصلی و صفر سیاهوسفید است.")}
     ${range("image_sharpness", num(c.image_sharpness, 0), 0, 100, 5, "تیزی لبهها", "مقدار بالا هاله ایجاد میکند و از پردازنده بیشتر میگیرد.")}
-    ${field("نرخ فریم پیشنمایش", select("preview_fps", [...new Set([30, 60, 120, 144, 180, 200, 240, num(c.preview_fps, 60)])].sort((a, b) => a - b).map((v) => [v, `${toFaDigits(v)} فریم بر ثانیه`]), c.preview_fps), "فقط پیشنمایش این پنجره را تغییر میدهد؛ خواندن متن تحت تأثیر نیست.")}
+    ${field("نرخ فریم پیشنمایش", select("preview_fps", [...new Set([30, 60, num(c.preview_fps, 60)])].sort((a, b) => a - b).map((v) => [v, `${toFaDigits(v)} فریم بر ثانیه`]), c.preview_fps), "فقط پیشنمایش این پنجره را تغییر میدهد؛ خواندن متن تحت تأثیر نیست.")}
     ${field("استاندارد رنگ", select("image_matrix", [["auto", "خودکار"], ["709", "BT.709"], ["601", "BT.601"]], c.image_matrix), "اگر رنگها سبز یا صورتی شدند، استاندارد را عوض کنید.")}
     ${field("محدودهٔ رنگ", select("image_range", [["auto", "خودکار"], ["limited", "محدود (۱۶–۲۳۵)"], ["full", "کامل (۰–۲۵۵)"]], c.image_range), "تصویر خاکستری و کم رنگ معمولاً یعنی باید «کامل» انتخاب شود.")}
     <h3>${t("نمایش نرخ فریم (FPS)")}</h3>
@@ -640,13 +639,7 @@ function imageFormHtml() {
       ${switchRow("fps_badge", "نمایش FPS روی تصویر", cfg.fps_badge)}
       ${field("ظاهر نشانگر FPS", select("fps_style", FPS_STYLES, cfg.fps_style || "neon"), "چند افکت آماده: نئون، شیشه‌ای، ترمینال، رنگین‌کمان و ساده.")}
       <label class="muted" style="font-size:11px">${t("پیش‌نمایش نشانگر")}</label>
-      <div id="fpsGallery" style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0">
-        ${FPS_STYLES.map(([v, label]) => `
-          <button type="button" class="fps-pick" data-pick="${v}" style="background:#0b0d12;border:1px solid ${v === (cfg.fps_style || "neon") ? "#c9b38a" : "#2a2d38"};border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:88px">
-            <span class="fps-badge" data-style="${v}" style="position:static;display:inline-block">۶۰ FPS</span>
-            <span style="font-size:10px;color:#9aa0ab">${esc(label)}</span>
-          </button>`).join("")}
-      </div>
+
       <div style="position:relative;height:62px;background:#0b0d12;border:1px solid #2a2d38;border-radius:10px;overflow:hidden">
         <div id="fpsPreview" class="fps-badge" data-style="${esc(cfg.fps_style || "neon")}" style="position:absolute;top:9px;left:9px;right:auto;bottom:auto">۶۰ FPS</div>
       </div>
