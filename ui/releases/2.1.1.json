@@ -1,7 +1,9 @@
 {
   "fa": [
     "انتخاب کارت کپچر در فهرست منابع درست شد (شناسهٔ دستگاه/صفحه/PS5) و نام‌های فهرست فارسی شدند.",
-    "نرخ فریم کارت کپچر به حالت ۶۰ برگشت و تصویر پیش‌نمایش واضح‌تر شد (سقف ۱۰۸۰p برای روانی).",
+    "رزولوشن واقعی ۱۰۸۰p، ۲K و ۴K برای پیش‌نمایش، و نرخ فریم قابل تنظیم تا ۲۴۰ (متناسب با کارت و سیستم).",
+    "نرخ فریم کارت کپچر به حالت ۶۰ برگشت و تصویر واضح‌تر شد؛ حالت خودکار بهترین حالت کارت را باز می‌کند.",
+    "بهینه‌سازی مسیر کارت کپچر: پیش‌نمایش فقط وقتی کسی تماشا می‌کند ساخته می‌شود، فریم تکراری با هش ارزان تشخیص داده می‌شود و پردازش متن پیش‌نمایش را متوقف نمی‌کند.",
     "انتخاب خروجی صدا و پخش صدای کارت کپچر به بخش منبع تصویر اضافه شد.",
     "دکمهٔ «تنظیم تصویر» در نوار استودیو و باکس پیش‌نمایش زنده با روشنایی/کنتراست/اشباع/تیزی.",
     "با خاموش‌بودن «پوشاندن متن انگلیسی»، دیگر باکس مشکی روی متن بازی نمی‌آید.",
@@ -12,7 +14,9 @@
   ],
   "en": [
     "Capture cards are selectable in the source list again (device/screen/PS5 ids), with Persian group names.",
-    "Capture-card frame rate is back to 60 and the preview is sharper (stream capped at 1080p for smoothness).",
+    "Native 1080p, 2K and 4K preview resolutions, with a frame-rate setting up to 240 (as the card and machine allow).",
+    "Capture-card frame rate is back to 60 and the preview is sharper; the automatic mode opens the card's best mode.",
+    "Capture-card path optimised: preview frames are made only while someone watches, repeated frames are found with a cheap hash, and reading text no longer holds the preview up.",
     "An audio-output picker and capture-card sound playback were added to the Source tab.",
     "A 'Picture settings' button in the studio bar, with a live preview box and brightness/contrast/saturation/sharpness.",
     "With 'Cover English' off, no black box is drawn over the game's text any more.",

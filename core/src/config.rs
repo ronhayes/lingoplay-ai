@@ -1218,13 +1218,13 @@ impl Config {
             let d = &DEFAULT_TIMING;
             (self.interval_ms, self.stable_ms, self.clear_after_ms) = (d.interval_ms, d.stable_ms, d.clear_after_ms);
         }
-        // Frame rates: the picture for reading text, and the preview, at 60 Hz at most. A free-running
-        // preview at 144 fps of a 4K frame (16 MB each over loopback) starved the window: white gaps
-        // and a near-zero FPS badge. The preview stream is capped at 1080p.
+        // Frame rates: the picture for reading text (up to 60, which is all OCR needs), and the
+        // preview (up to 240: the card and the machine decide what holds). The preview keeps the
+        // player's resolution, 720p/1080p/2K/4K.
         self.capture_fps = self.capture_fps.clamp(1, 60);
-        self.preview_fps = self.preview_fps.clamp(1, 60);
+        self.preview_fps = self.preview_fps.clamp(1, 240);
         // Image settings from a hand-edited file or an older version stay inside the sliders' ranges.
-        self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 1920) };
+        self.preview_width = if self.preview_width == 0 { 0 } else { self.preview_width.clamp(640, 3840) };
         self.image_brightness = self.image_brightness.clamp(-100, 100);
         self.image_contrast = self.image_contrast.clamp(-100, 100);
         self.image_saturation = self.image_saturation.clamp(0, 200);

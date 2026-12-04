@@ -101,8 +101,9 @@ static PREVIEW_MAX: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32:
 
 /// Convert target FPS to a frame interval in ns. 60 fps -> 16_666_666 ns, not 16 ms.
 fn fps_to_ns(fps: u32) -> u64 {
-    let fps = fps.clamp(1, 144) as u64;
-    (1_000_000_000u64 / fps).max(6_944_444)
+    // up to 240 fps (the preview cap; the card itself decides what it can send)
+    let fps = fps.clamp(1, 240) as u64;
+    (1_000_000_000u64 / fps).max(4_166_667)
 }
 
 /// How wide the app's picture may be now (Config::preview_width, or PREVIEW_W/PREVIEW_W_4K).
@@ -112,10 +113,9 @@ pub fn preview_w() -> u32 {
 
 /// Apply the picture-width setting live (saving settings doesn't restart the capture).
 pub fn set_preview_max(w: u32) {
-    // The preview stream is capped at 1080p: a 4K YUY2 frame is ~16 MB and the window cannot keep
-    // up over loopback (it shows gaps/white and a near-zero FPS). Reading text still uses the
-    // full, untouched frame, so the cap only affects the preview picture's sharpness.
-    PREVIEW_MAX.store(w.clamp(640, PREVIEW_W), Ordering::Relaxed);
+    // Up to 4K: the player may want the native picture on a 4K screen (the device loop sends 4K YUY2
+    // frames then). Reading text always uses the full, untouched frame.
+    PREVIEW_MAX.store(w.clamp(640, PREVIEW_W_4K), Ordering::Relaxed);
 }
 
 /// The width to use for a config: an explicit `preview_width` wins over the old 4K switch.
@@ -544,15 +544,15 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
         let (want, obs_port, obs_password, source_crop, overlay_window, overlay_crop, want_big) = {
             let c = cfg.lock().unwrap();
             shared.capture_ns.store(fps_to_ns(c.capture_fps.min(60)), Ordering::Relaxed);
-            shared.preview_ns.store(fps_to_ns(c.preview_fps.min(60)), Ordering::Relaxed);
-            // (the preview stream is at most 1080p: see set_preview_max)
+            // (the preview may go to 240 fps; the card's own rate is the ceiling)
+            shared.preview_ns.store(fps_to_ns(c.preview_fps.min(240)), Ordering::Relaxed);
             let configured = preview_width_of(c.preview_width, c.picture_4k);
-            let preview_width = configured.clamp(640, PREVIEW_W);
+            let preview_width = configured.clamp(640, PREVIEW_W_4K);
             PREVIEW_MAX.store(preview_width, Ordering::Relaxed);
-            // Ask the card for its biggest mode when the preview is 1080p or more: a 4K card opened
-            // in a lower mode can drop to 30 fps (and a softer picture). The preview stream itself is
-            // still shrunk to 1080p below, so the window stays smooth.
-            let want_big = configured >= PREVIEW_W;
+            // Ask the card for its biggest mode when the preview is 1080p or more, or on auto: a 4K
+            // card opened in a lower mode can drop to 30 fps (and a softer picture). On auto the
+            // stream itself stays at 1080p (smooth) while the card runs its native 4K/60.
+            let want_big = c.preview_width == 0 || configured >= PREVIEW_W;
             (c.window_title.clone(), c.obs_port, c.obs_password.clone(), c.source_crop, c.overlay_window.clone(), c.overlay_crop, want_big)
         };
         #[cfg(target_os = "macos")]

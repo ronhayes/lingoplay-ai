@@ -575,6 +575,7 @@ function renderSource(root) {
     <h3>${t("منبع تصویر")}</h3>
     <p class="muted">${t("پنجره، کارت کپچر، صفحه‌نمایش یا Xbox/PS5 را انتخاب کنید.")}</p>
     <div class="row"><select id="window_title" class="grow"></select><button id="refresh-windows" class="btn icon" data-icon="refresh" title="${t("بازخوانی فهرست")}"></button></div>
+    <div id="source-capture-info" class="muted small" style="margin-top:4px">—</div>
     <div id="source-part" class="part-row ${cfg.source_crop ? "" : "hidden"}"><div class="grow"><b>${t("بخشی از پنجره")}</b><span id="source-part-state" class="muted small"> ${cfg.source_crop ? t("انتخاب شده") : t("همهٔ پنجره")}</span></div><button id="source-part-choose" class="btn">${t("انتخاب ناحیه")}</button><button id="source-part-clear" class="link">${t("همهٔ پنجره")}</button></div>
     <div id="source-status" class="callout"></div>
     <h3>${t("آزمایش منبع زنده")}</h3>
@@ -624,14 +625,14 @@ function imageFormHtml() {
   const c = cfg;
   return `
     ${field("اندازهٔ پیشنمایش", select("preview_width", [
-      [0, "خودکار"], [1920, "۱۰۸۰p — مناسب صفحهٔ معمولی"],
-      [1280, "۷۲۰p — روانتر"], [960, "۵۴۰p — سبکتر"]
+      [0, "خودکار (بهترین کارت + ۱۰۸۰p)"], [3840, "۴K — ۳۸۴۰×۲۱۶۰"], [2560, "۲K — ۲۵۶۰×۱۴۴۰"],
+      [1920, "۱۰۸۰p"], [1280, "۷۲۰p"], [960, "۵۴۰p"]
     ], c.preview_width), "کاهش اندازه فقط پیشنمایش را سبکتر میکند؛ خواندن متن همیشه از تصویر کامل است.")}
     ${range("image_brightness", num(c.image_brightness, 0), -100, 100, 1, "روشنایی", "تصویر را تیره یا روشن میکند.")}
     ${range("image_contrast", num(c.image_contrast, 0), -100, 100, 1, "کنتراست", "تاریکیها را عمیق و روشنیها را روشنتر میکند.")}
     ${range("image_saturation", num(c.image_saturation, 100), 0, 200, 5, "اشباع رنگ", "۱۰۰ حالت اصلی و صفر سیاهوسفید است.")}
     ${range("image_sharpness", num(c.image_sharpness, 0), 0, 100, 5, "تیزی لبهها", "مقدار بالا هاله ایجاد میکند و از پردازنده بیشتر میگیرد.")}
-    ${field("نرخ فریم پیشنمایش", select("preview_fps", [...new Set([30, 50, 60])].sort((a, b) => a - b).map((v) => [v, `${toFaDigits(v)} فریم بر ثانیه`]), c.preview_fps), "فقط پیشنمایش این پنجره را تغییر میدهد؛ خواندن متن تحت تأثیر نیست.")}
+    ${field("نرخ فریم پیشنمایش", select("preview_fps", [...new Set([30, 60, 120, 144, 180, 200, 240, num(c.preview_fps, 60)])].sort((a, b) => a - b).map((v) => [v, `${toFaDigits(v)} فریم بر ثانیه`]), c.preview_fps), "فقط پیشنمایش این پنجره را تغییر میدهد؛ خواندن متن تحت تأثیر نیست.")}
     ${field("استاندارد رنگ", select("image_matrix", [["auto", "خودکار"], ["709", "BT.709"], ["601", "BT.601"]], c.image_matrix), "اگر رنگها سبز یا صورتی شدند، استاندارد را عوض کنید.")}
     ${field("محدودهٔ رنگ", select("image_range", [["auto", "خودکار"], ["limited", "محدود (۱۶–۲۳۵)"], ["full", "کامل (۰–۲۵۵)"]], c.image_range), "تصویر خاکستری و کم رنگ معمولاً یعنی باید «کامل» انتخاب شود.")}
     <h3>${t("نمایش نرخ فریم (FPS)")}</h3>
@@ -1021,6 +1022,8 @@ function paintFps() {
   if (pv) pv.textContent = label;
   if (show) b.textContent = label;
 }
+  const info = $("#source-capture-info");
+  if (info && frameSize.w) info.textContent = `${toFaDigits(frameSize.w)}×${toFaDigits(frameSize.h)} · ${label}`;
 
 // ---------------------------------------------------------------- show / network tab ----------------------------------------------------------------
 

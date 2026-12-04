@@ -95,6 +95,20 @@ unsafe fn yuv_color(t: &IMFMediaType, h: u32) -> crate::capture::YuvColor {
     }
 }
 
+/// A cheap signature of a frame (sampled bytes): identical frames hash the same, at a few
+/// thousand reads instead of comparing a whole 16 MB 4K frame every time.
+fn quick_sig(data: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let step = (data.len() / 1024).max(1);
+    let mut i = 0;
+    while i < data.len() {
+        h ^= data[i] as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        i += step;
+    }
+    h ^ (data.len() as u64)
+}
+
 /// How much a format of the card is wanted: its size first (up to 1920×1080, or 3840×2160 with `big`;
 /// a larger one counts less the larger it is), then its frame rate (up to 60), then uncompressed.
 fn format_score(w: u32, h: u32, fps: f64, compressed: bool, big: bool) -> i64 {
@@ -309,6 +323,9 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
         }
         let ago = Instant::now() - Duration::from_secs(1);
         let (mut last, mut last_preview) = (ago, ago);
+        // (size, cheap signature) of the last preview frame sent: repeats are skipped without
+        // comparing 16 MB copies at 4K
+        let mut last_sig: Option<(u32, u32, u64)> = None;
         // VI_TRANSLATOR_DEBUG: once a second, how fast frames come and where the time goes
         let debug = std::env::var_os("VI_TRANSLATOR_DEBUG").is_some();
         let mut st = DebugStats::new();
@@ -345,7 +362,7 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                 }
             }
             let Some(sample) = sample else { continue };
-            let (full, preview) = (shared.full_due(last), shared.preview_due(last_preview));
+            let (full, preview) = (shared.full_due(last), shared.preview_due(last_preview) && shared.watching());
             if !full && !preview {
                 continue;
             }
@@ -353,27 +370,30 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
             match out {
                 Out::Yuy2(color) => {
                     let Ok(px) = copy_rows(&sample, w, h, 2) else { continue };
-                    if full {
-                        last = Instant::now();
-                        shared.put_full(w, h, crate::capture::yuy2_to_rgba(&px, w, h, color));
-                    }
+                    // The preview first: it is what the player watches, and the full frame's RGBA
+                    // conversion (16 MB at 4K) must not hold it up.
                     if preview {
                         // A card at 4K sends 16 MB per frame: show it at the chosen preview width so
                         // the window can keep up (text still reads the untouched full frame).
                         let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(&px, w, h, crate::capture::preview_w());
-                        // A game running slower than the console's 60 Hz output (30 fps) arrives as
-                        // each frame twice: an exact copy of the last one sent isn't sent again (the
-                        // window has it already). The next frame is looked at right away.
-                        let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == pw && f.h == ph && f.data == pdata);
-                        if copy {
+                        // A game at 30 fps arrives as each frame twice: a repeated frame is not sent
+                        // again (the window has it already). A cheap sampled hash finds it, instead of
+                        // comparing the whole 16 MB frame every time.
+                        let sig = quick_sig(&pdata);
+                        if last_sig.as_ref().is_some_and(|(lw, lh, s)| *lw == pw && *lh == ph && *s == sig) {
                             if debug {
                                 st.copy();
                             }
                         } else {
-                            // the card's frame as it is: the window converts it on the GPU
                             last_preview = Instant::now();
+                            last_sig = Some((pw, ph, sig));
+                            // the card's frame as it is: the window converts it on the GPU
                             shared.put_preview_yuv(crate::capture::YuvFrame { w: pw, h: ph, color, data: pdata });
                         }
+                    }
+                    if full {
+                        last = Instant::now();
+                        shared.put_full(w, h, crate::capture::yuy2_to_rgba(&px, w, h, color));
                     }
                 }
                 Out::Rgb32 => {
@@ -383,13 +403,14 @@ pub fn start(name: String, shared: Arc<Shared>, big: bool) -> DeviceCapture {
                         // size: no JPEG on the way. An exact copy of the last frame isn't sent again.
                         let yuy2 = crate::capture::bgrx_to_yuy2(&px, w, h);
                         let (pdata, pw, ph) = crate::capture::shrink_yuy2_to(&yuy2, w, h, crate::capture::preview_w());
-                        let copy = shared.preview_yuv.lock().unwrap().as_ref().is_some_and(|(_, f)| f.w == pw && f.h == ph && f.data == pdata);
-                        if copy {
+                        let sig = quick_sig(&pdata);
+                        if last_sig.as_ref().is_some_and(|(lw, lh, s)| *lw == pw && *lh == ph && *s == sig) {
                             if debug {
                                 st.copy();
                             }
                         } else {
                             last_preview = Instant::now();
+                            last_sig = Some((pw, ph, sig));
                             let color = crate::capture::YuvColor { bt709: true, full_range: false };
                             shared.put_preview_yuv(crate::capture::YuvFrame { w: pw, h: ph, color, data: pdata });
                         }
