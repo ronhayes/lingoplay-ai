@@ -954,6 +954,15 @@ function renderSubtitle(root) {
       <div id="fontSample" style="font-size:20px;line-height:1.7;padding:10px 12px;background:#14161d;border:1px solid #2a2d38;border-radius:10px;text-align:center"></div>
       <p class="muted" style="font-size:11px;margin:0">${t("متن نمونه با فونت انتخاب‌شده تغییر می‌کند.")}</p>
     </div>
+    <h3>${t("ناحیهٔ زیرنویس")}</h3>
+    <p class="muted small">${t("اگر متن بازی در کادر پیش‌فرض نیست، جای آن را با درصد تنظیم کنید.")}</p>
+    <div class="row" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+      <label class="muted" style="font-size:11px">${t("چپ ٪")}<input type="number" id="sub-x" min="0" max="99" style="width:100%"></label>
+      <label class="muted" style="font-size:11px">${t("بالا ٪")}<input type="number" id="sub-y" min="0" max="99" style="width:100%"></label>
+      <label class="muted" style="font-size:11px">${t("عرض ٪")}<input type="number" id="sub-w" min="2" max="100" style="width:100%"></label>
+      <label class="muted" style="font-size:11px">${t("ارتفاع ٪")}<input type="number" id="sub-h" min="2" max="100" style="width:100%"></label>
+    </div>
+    <div class="row"><button id="sub-apply" class="btn" type="button">${t("اعمال ناحیه")}</button><button id="sub-reset" class="link" type="button">${t("پیش‌فرض")}</button></div>
     <h3>${t("کلیدهای سریع")}</h3>
     <div class="form switch-grid">
       ${switchRow("overlays_enabled", "نمایش اورلی", cfg.overlays_enabled)}
@@ -977,6 +986,17 @@ function renderSubtitle(root) {
     paintFont();
     qf.onchange = (e) => { cfg.style.font_family = e.target.value; save(); paintFont(); };
   }
+  const subArea = (cfg.areas || []).find((a) => a.id === "subtitles");
+  const sc = cfg.subtitles_crop || (subArea ? [subArea.x, subArea.y, subArea.w, subArea.h] : [0.1, 0.8, 0.8, 0.118]);
+  const setSub = (id, v) => { const el = $("#sub-" + id); if (el) el.value = Math.round(v * 100); };
+  setSub("x", sc[0]); setSub("y", sc[1]); setSub("w", sc[2]); setSub("h", sc[3]);
+  $("#sub-apply")?.addEventListener("click", () => {
+    const n = (id) => Math.max(0, Math.min(100, Number($("#sub-" + id)?.value) || 0));
+    cfg.subtitles_crop = [n("x") / 100, n("y") / 100, Math.max(2, n("w")) / 100, Math.max(2, n("h")) / 100];
+    save();
+    toast(t("ناحیهٔ زیرنویس ذخیره شد."));
+  });
+  $("#sub-reset")?.addEventListener("click", () => { cfg.subtitles_crop = null; save(); renderSubtitle(root); });
   bindOnce($("#preview-on"), "change", (e) => setPreview(e.target.checked));
   bindSwitches();
 }

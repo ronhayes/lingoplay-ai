@@ -447,6 +447,10 @@ pub struct Config {
     /// its game pages, read areas and translation text style.
     pub profile_opts: ProfileOpts,
     pub areas: Vec<Area>,
+    /// The player's own subtitle read rectangle (left, top, width, height as fractions): applied over
+    /// the profile's subtitles area by `normalize` (the Areas screen is gone; this one control remains).
+    #[serde(default)]
+    pub subtitles_crop: Option<[f64; 4]>,
     pub style: Style,
     /// The subtitle look the player set for the profile in use (font, size, colours …), by profile id:
     /// kept for built-in profiles too (their own style can't be changed), applied over it by `normalize`.
@@ -997,6 +1001,7 @@ impl Default for Config {
             profiles_version: 0,
             profile_opts: builtin_profile("universal").expect("built-in").pages,
             areas: builtin_profile("universal").expect("built-in").areas,
+            subtitles_crop: None,
             style: Style::default(),
             style_saved: Default::default(),
             area_fx: Default::default(),
@@ -1306,6 +1311,15 @@ impl Config {
             d.fade_ms = d.fade_ms.map(|ms| ms.min(2000));
         }
         self.areas = active.areas;
+        if let Some(c) = self.subtitles_crop {
+            if let Some(a) = self.areas.iter_mut().find(|a| a.id == "subtitles") {
+                let (x, y) = (c[0].clamp(0.0, 0.98), c[1].clamp(0.0, 0.98));
+                a.x = x;
+                a.y = y;
+                a.w = c[2].clamp(0.02, 1.0).min(1.0 - x);
+                a.h = c[3].clamp(0.02, 1.0).min(1.0 - y);
+            }
+        }
         self.style = active.style;
         self.profile_opts = active.pages;
         // the subtitle look the player set for this profile overrides its own (a built-in one's can't change)
