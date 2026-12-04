@@ -409,7 +409,7 @@ function renderCards() {
     const busyLabel = prog ? t("در حال دانلود...") : t("در حال حذف...");
     const packHtml = !pack ? "" : `
         <div class="cardpack" data-pack="${esc(key)}">
-          <button class="cardpackbtn" type="button" data-game="${esc(pack.game)}" data-lang="${esc(pack.lang)}" ${busy || installed ? "disabled" : ""}>${busy ? busyLabel : t(action)}</button>
+          <button class="cardpackbtn" type="button" data-game="${esc(pack.game)}" data-lang="${esc(pack.lang)}" ${busy || installed || pack.bundled ? "disabled" : ""}>${busy ? busyLabel : t(action)}</button>
           ${busy
             ? prog
               ? `<div class="pack-progress"><div class="pack-progress-bar" style="width:${pct.toFixed(1)}%"></div></div><div class="muted small">${fmtBytes(prog.done || 0)} / ${fmtBytes(prog.total || pack.size || 0)}</div>`
@@ -1486,7 +1486,7 @@ function yuvInit() {
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float;
     uniform highp sampler2D tex; uniform int height;
-    uniform float yOff, yScale, cScale, kr, kgu, kgv, kb, bright, contr, sat, sharp, outW, outH;
+    uniform float yOff, yScale, cScale, kr, kgu, kgv, kb, bright, contr, sat, sharp;
     out vec4 color;
     vec3 rgbAt(ivec2 p) {
       int tx = clamp(p.x >> 1, 0, textureSize(tex, 0).x - 1);
@@ -1498,12 +1498,7 @@ function yuvInit() {
       return clamp(vec3(y + kr * v, y - kgu * u - kgv * v, y + kb * u) / 255.0, 0.0, 1.0);
     }
     void main() {
-      // the canvas is the size of the window, not of the frame: a 4K source rendered at the window's
-      // ~900 px is a fraction of the pixels (and far faster) with no visible loss at that size.
-      int tw = textureSize(tex, 0).x * 2;
-      ivec2 p = ivec2(gl_FragCoord.x * float(tw) / outW, gl_FragCoord.y * float(height) / outH);
-      p = clamp(p, ivec2(0), ivec2(tw - 1, height - 1));
-      vec3 rgb = rgbAt(p);
+      ivec2 p = ivec2(gl_FragCoord.xy); vec3 rgb = rgbAt(p);
       if (sharp > 0.0) {
         vec3 blur = (rgbAt(p + ivec2(2,0)) + rgbAt(p - ivec2(2,0)) + rgbAt(p + ivec2(0,1)) + rgbAt(p - ivec2(0,1))) * 0.25;
         rgb += (rgb - blur) * sharp;
@@ -1516,7 +1511,7 @@ function yuvInit() {
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
-  for (const n of ["tex", "height", "yOff", "yScale", "cScale", "kr", "kgu", "kgv", "kb", "bright", "contr", "sat", "sharp", "outW", "outH"]) YUV.u[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["tex", "height", "yOff", "yScale", "cScale", "kr", "kgu", "kgv", "kb", "bright", "contr", "sat", "sharp"]) YUV.u[n] = gl.getUniformLocation(prog, n);
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -1535,16 +1530,8 @@ function yuvDraw(data, w, h, bt709, fullRange) {
   if (!gl || !canvas) return false;
   // draw at the window's size, not the source's: the shader scales the frame. A 4K source in a
   // 1400 px window then costs ~0.5 MP instead of 8 MP (the old path capped the preview at ~18 fps).
-  const vp = $("#viewport")?.getBoundingClientRect();
-  const availW = vp && vp.width > 100 ? vp.width : Math.min(w, 1280);
-  const scale = Math.min(1, availW / w);
-  const cw = Math.max(320, Math.round(w * scale));
-  const ch = Math.max(180, Math.round(h * scale));
-  if (canvas.width !== cw || canvas.height !== ch) {
-    canvas.width = cw; canvas.height = ch;
-  }
-  gl.viewport(0, 0, cw, ch);
   if (YUV.w !== w || YUV.h !== h) {
+    canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w / 2, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     Object.assign(YUV, { w, h });
   } else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w / 2, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -1553,7 +1540,6 @@ function yuvDraw(data, w, h, bt709, fullRange) {
   const [kr, kgu, kgv, kb] = m709 ? [1.5748, 0.1873, 0.4681, 1.8556] : [1.402, 0.3441, 0.7141, 1.772];
   const u = YUV.u;
   gl.uniform1i(u.tex, 0); gl.uniform1i(u.height, h);
-  gl.uniform1f(u.outW, cw); gl.uniform1f(u.outH, ch);
   gl.uniform1f(u.yOff, full ? 0 : 16); gl.uniform1f(u.yScale, full ? 1 : 255 / 219); gl.uniform1f(u.cScale, full ? 1 : 255 / 224);
   for (const [n, v] of [["kr", kr], ["kgu", kgu], ["kgv", kgv], ["kb", kb]]) gl.uniform1f(u[n], v);
   gl.uniform1f(u.bright, num(cfg.image_brightness, 0) / 200);
