@@ -639,13 +639,9 @@ function imageFormHtml() {
     <h3>${t("نمایش نرخ فریم (FPS)")}</h3>
     <div class="form">
       ${switchRow("fps_badge", "نمایش FPS روی تصویر", cfg.fps_badge)}
-      ${field("ظاهر نشانگر FPS", select("fps_style", FPS_STYLES, cfg.fps_style || "neon"), "چند افکت آماده: نئون، شیشه‌ای، ترمینال، رنگین‌کمان و ساده.")}
-      <label class="muted" style="font-size:11px">${t("پیش‌نمایش نشانگر")}</label>
-
-      <div style="position:relative;height:62px;background:#0b0d12;border:1px solid #2a2d38;border-radius:10px;overflow:hidden">
-        <div id="fpsPreview" class="fps-badge" data-style="${esc(cfg.fps_style || "neon")}" style="position:absolute;top:9px;left:9px;right:auto;bottom:auto">۶۰ FPS</div>
+      <div class="fps-samples" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;padding:10px;background:#0b0d12;border:1px solid #2a2d38;border-radius:12px">
+        ${FPS_STYLES.map(([v, label]) => `<button type="button" class="fps-pick" data-pick="${v}" style="background:#0b0d12;border:1px solid ${v === (cfg.fps_style || "neon") ? "#c9b38a" : "#2a2d38"};border-radius:10px;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px"><span class="fps-badge" data-style="${v}" style="position:static;display:inline-block">۶۰ FPS</span><span style="font-size:10px;color:#9aa0ab">${esc(label)}</span></button>`).join("")}
       </div>
-      ${field("گوشهٔ نشانگر", select("fps_corner", [["top-left", "بالا-چپ"], ["top-right", "بالا-راست"], ["bottom-left", "پایین-چپ"], ["bottom-right", "پایین-راست"]], cfg.fps_corner || "top-right"), "جای نشانگر روی تصویر.")}
     </div>
     <h3>${t("پیش‌نمایش تصویر")}</h3>
     <div style="position:relative;background:#000;border:1px solid #2a2d38;border-radius:10px;overflow:hidden;aspect-ratio:16/9;max-height:320px">
@@ -669,20 +665,11 @@ function bindImageForm() {
   bindSelect("image_matrix", "image_matrix");
   bindSelect("image_range", "image_range");
   bindOnce($("#fps_badge"), "change", (e) => { cfg.fps_badge = e.target.checked; save(false); paintFps(); syncToggleButtons(); });
-  bindOnce($("#fps_style"), "change", (e) => {
-    cfg.fps_style = e.target.value;
-    const pv = $("#fpsPreview"); if (pv) pv.dataset.style = cfg.fps_style;
-    $$("#fpsGallery .fps-pick").forEach((b) => { b.style.borderColor = b.dataset.pick === cfg.fps_style ? "#c9b38a" : "#2a2d38"; });
-    save(false); paintFps();
-  });
-  $$("#fpsGallery .fps-pick").forEach((btn) => bindOnce(btn, "click", () => {
+  $$(".fps-samples .fps-pick").forEach((btn) => bindOnce(btn, "click", () => {
     cfg.fps_style = btn.dataset.pick;
-    const ss = $("#fps_style"); if (ss) ss.value = cfg.fps_style;
-    const pv = $("#fpsPreview"); if (pv) pv.dataset.style = cfg.fps_style;
-    $$("#fpsGallery .fps-pick").forEach((b) => { b.style.borderColor = b === btn ? "#c9b38a" : "#2a2d38"; });
+    $$(".fps-samples .fps-pick").forEach((b) => { b.style.borderColor = b === btn ? "#c9b38a" : "#2a2d38"; });
     save(false); paintFps();
   }));
-  bindOnce($("#fps_corner"), "change", (e) => { cfg.fps_corner = e.target.value; save(false); paintFps(); });
   for (const k of ["image_brightness", "image_contrast", "image_saturation", "image_sharpness"]) {
     bindOnce($(`#${k}`), "input", (e) => { cfg[k] = Number(e.target.value); $(`#${k}-val`).textContent = e.target.value; applyImageFilters(); save(false); });
   }
