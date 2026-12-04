@@ -27,6 +27,7 @@
 - منبع کارت کپچر با انتخاب خودکار حالت (۱۰۸۰p / ۲K / ۴K) و نرخ ۳۰ تا ۲۴۰؛ کیفیت تصویر و تخته‌بندی بهینه.
 - استودیو تمام‌صفحه با نوار مخفی، باکس ترجمه‌های زنده، بخش پشتیبانی (GitHub) و بازگشت به نسخهٔ قبل.
 - ترجمهٔ GTA VI همراه برنامه است (۴۰۹٬۵۲۶ خط)؛ دکمهٔ بازی تا آماده‌شدن ترجمه غیرفعال می‌ماند و اگر بسته نبود، اول دانلود می‌شود.
+- خواندن تمام صفحه: همهٔ متن‌های روی تصویر (زیرنویس، منو و راهنما) خط‌به‌خط ترجمه می‌شوند؛ دکمهٔ «تمام صفحه» در تنظیمات ← زیرنویس.
 - رفع باگ پیش‌نمایش (پورت/صفحهٔ سفید)، ظاهر زیرنویس و پوشاندن متن انگلیسی.
 
 ## English
@@ -49,6 +50,7 @@ Independent project; not affiliated with Rockstar Games, Take-Two Interactive, M
 - Capture-card source with automatic mode selection (1080p / 2K / 4K) and 30–240 fps; image pipeline optimised.
 - Fullscreen studio with a hidden control bar, a live-translations box, a Support section (GitHub) and a roll-back option.
 - The GTA VI translation ships with the app (409,526 lines); Play stays disabled until the translation is ready, and a missing pack is downloaded first.
+- Whole-screen reading: every text line on the picture (subtitles, menus, prompts) is translated line by line; the "Full screen" button lives in Settings → Subtitles.
 - Fixed the preview bugs (port/blank picture), subtitle appearance and the cover-English switch.
 
 

@@ -8,7 +8,7 @@
 //! - a translator thread: translation memory first, then the chosen translator (translate.rs);
 //! - a presenter thread: decides when each area's translation is shown and hidden (`Presenter`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
@@ -1765,7 +1765,9 @@ impl Reader {
                 // (an area whose lines stack up is read up to STACK_H above it too: see bottom_stack)
                 // GTA VI's stacked-lines heuristic requires the crop's bottom edge to sit tightly under line 1;
                 // on the universal / AI profiles, read the full subtitle area directly so live subtitles always translate.
-                let stacks = c.game() == "gta6" && c.fx(&area_cfg.id).stacks(&area_cfg.id);
+                // (a whole-screen read keeps every line where it is: no stacking heuristic, no centring filter)
+                let full_read = c.subtitles_crop.is_some_and(|cc| cc[2] >= 0.95 && cc[3] >= 0.95);
+                let stacks = c.game() == "gta6" && !full_read && c.fx(&area_cfg.id).stacks(&area_cfg.id);
                 // (when the English counts as gone: lines that stack up come and go quickly; an
                 // instruction stays up and is read over every kind of ground, sunlit gravel missing it
                 // for a moment now and then: gone after 350 ms at the least, not blinking)
@@ -1812,6 +1814,36 @@ impl Reader {
                 // (always its words in reading order, top line first: the band read above line 1's came after
                 // them, and the block's English came out of order — "…Oh! God… Tourist: Eyes on the road")
                 let mut lines_now: Vec<String> = Vec::new();
+                // Brightness of each whole-screen line (1 = white, lower = the game's grey speaker).
+                let mut line_rels: Vec<f64> = Vec::new();
+                // A whole-screen read: every visual line is its own text (a window's title bar and the
+                // subtitle under it are not one sentence), so each finds its own pack line.
+                if full_read && !words.is_empty() {
+                    // Wrapped subtitle lines are joined first (the same way the stacked subtitles are),
+                    // so a sentence split over two visual lines still matches its pack line.
+                    let spoken = crop.as_ref().map(|cr| ocr::speaker_lines(cr, &words)).unwrap_or_default();
+                    if spoken.len() > 1 {
+                        for (t, rel) in spoken {
+                            lines_now.push(t);
+                            line_rels.push(rel);
+                        }
+                    } else {
+                        let mut by_line: BTreeMap<u32, Vec<Word>> = BTreeMap::new();
+                        for w in &words {
+                            by_line.entry(w.line).or_default().push(w.clone());
+                        }
+                        for (_, ws) in by_line {
+                            let t = ocr::clean(&ws);
+                            if !t.trim().is_empty() && ocr::looks_like_words(&t) {
+                                lines_now.push(t);
+                                line_rels.push(1.0);
+                            }
+                        }
+                    }
+                    if lines_now.len() > 1 {
+                        text = lines_now.join("\n");
+                    }
+                }
                 if let Some(cr) = crop.as_ref().filter(|_| stacks && !words.is_empty()) {
                     // (lines sliding up, line 1's place empty for a moment: what's up stays, for 400 ms at most)
                     let moving = ocr::stack_moving(&words, cr.h as f64);
@@ -1863,7 +1895,9 @@ impl Reader {
                         }
                     }
                     // (a sign in capitals, or a shop menu's item where the box would be: not sentences)
-                    if ocr::mostly_capitals(&text) || !ocr::reads_as_sentences(&text) {
+                    // (a whole-screen read keeps whatever text the OCR found, sentences or not)
+                    let full_screen = c.subtitles_crop.is_some_and(|cc| cc[2] >= 0.95 && cc[3] >= 0.95);
+                    if !full_screen && (ocr::mostly_capitals(&text) || !ocr::reads_as_sentences(&text)) {
                         text.clear();
                     }
                 } else if area.needs_box && !text.is_empty() {
@@ -1922,15 +1956,24 @@ impl Reader {
                         // before the line has settled or been translated (Read Areas).
                         // (and the lines that stack up, for the translations that ride above them, at once)
                         let fx = c.fx(&area.id);
+                        // A whole-screen read ("read everything"): every text found is sent at once, not
+                        // only the centred/stacked subtitles of the normal areas.
+                        let full_read = c.subtitles_crop.is_some_and(|cc| cc[2] >= 0.95 && cc[3] >= 0.95);
                         // (an area placed under the game's box keeps that place with this look: no black box)
-                        let tell = if c.cover_look() { fx.cover_early && area.placement != "under_text" } else { stacks && fx.rides(&area.id) };
+                        let tell = if full_read {
+                            true
+                        } else if c.cover_look() {
+                            fx.cover_early && area.placement != "under_text"
+                        } else {
+                            stacks && fx.rides(&area.id)
+                        };
                         // (with the black box over the English: only when its translation is at hand, the
                         // memory knowing it, each of its lines: a line the translator takes half a second for
                         // left an empty black box up meanwhile; its English shows until its translation comes)
                         // (in an area with reviewed translations only — the instructions — only a line with a
                         // reviewed one, as read or with its button icons: a line the memory knew from the translator
                         // left an empty black box up, nothing ever coming to fill it)
-                        let reviewed_only = fx.reviewed_only(&area.id);
+                        let reviewed_only = !full_read && fx.reviewed_only(&area.id);
                         let iconed = if reviewed_only { crop.as_ref().map(|cr| ocr::text_with_icons(cr, &words).0).unwrap_or_default() } else { String::new() };
                         let at_hand = || {
                             let m = ctx.memory.lock().unwrap();
@@ -1986,12 +2029,19 @@ impl Reader {
                     // A reading the app isn't sure of (text still animating in: GTA VI's instructions
                     // fade in with a glow) waits three times as long: by then the real text has
                     // replaced it, or it really is what's on screen.
+                    let full_read = c.subtitles_crop.is_some_and(|cc| cc[2] >= 0.95 && cc[3] >= 0.95);
                     let wait = if sure { stable_ms } else { stable_ms * 3 };
                     // (an instruction on screen is replaced by a reading that holds for a quarter of a second
                     // at least, unless the memory knows it: a junk reading over bright ground — "Drive tofthe
                     // pr.iSoi7" — replaced "Drive to the prison" for a moment)
                     let wait = if !stacks && !st.current.is_empty() { wait.max(250) } else { wait };
-                    let settled = !is_new && st.candidate_since.is_some_and(|s| now - s >= Duration::from_millis(wait));
+                    let settled = if full_read {
+                        // Whole-screen read: every text found goes out at once (the same-line check
+                        // still keeps it from being translated twice).
+                        !st.candidate.is_empty()
+                    } else {
+                        !is_new && st.candidate_since.is_some_and(|s| now - s >= Duration::from_millis(wait))
+                    };
                     // The same line, sent without colours, now shows them: sent again with them (the same
                     // line on screen, not a new one: its start and the lines log stay as they are).
                     let recolor = st.colors_until.is_some_and(|t| now < t)
@@ -2030,7 +2080,7 @@ impl Reader {
                     // what's up stays until its English counts as gone)
                     // (and as read with its button icons: "Hold L2 to interact with Andrew" read plain is not the
                     // reviewed "Hold ⟦1⟧ to interact with Andrew"; no instruction with a button was translated)
-                    let reviewed_only = c.fx(&area.id).reviewed_only(&area.id);
+                    let reviewed_only = !full_read && c.fx(&area.id).reviewed_only(&area.id);
                     let allowed = !reviewed_only || {
                         let iconed = crop.as_ref().map(|cr| ocr::text_with_icons(cr, &words).0).unwrap_or_default();
                         let m = ctx.memory.lock().unwrap();
@@ -2071,7 +2121,7 @@ impl Reader {
                         // from the game's own highlight tags: those words in the colours this area's were last
                         // seen in, else GTA VI's pink, from its first frame; its own colours, when they show, follow.
                         // Only where the translation is the reviewed one: the colours carry no English words)
-                        if phrases.is_empty() && c.fx(&area.id).reviewed_only(&area.id) {
+                        if phrases.is_empty() && !full_read && c.fx(&area.id).reviewed_only(&area.id) {
                             let colors = AREA_COLORS.lock().unwrap().get(&area.id).cloned().unwrap_or_else(|| vec![GTA6_HIGHLIGHT.to_string()]);
                             phrases = (0..4).map(|i| (String::new(), colors.get(i).or(colors.last()).cloned().unwrap_or_default())).collect();
                         }
@@ -2090,10 +2140,19 @@ impl Reader {
                         };
                         let (en, icons) = if icons_found.is_empty() || stacks || plain_known { (st.current.clone(), Vec::new()) } else { (en_icons, icons_found) };
                         // stacked subtitle lines (not with button icons: those are instructions)
-                        let parts = match &crop {
-                            // (subtitles only: an instructions box's sentences read as one text)
-                            Some(cr) if icons.is_empty() && area.centered_only => stack_parts(cr, &words),
-                            _ => Vec::new(),
+                        // (a whole-screen read: every visual line goes to the translator on its own)
+                        let parts = if full_read && lines_now.len() > 1 {
+                            lines_now
+                                .iter()
+                                .enumerate()
+                                .map(|(i, l)| (l.clone(), line_rels.get(i).copied().unwrap_or(1.0)))
+                                .collect()
+                        } else {
+                            match &crop {
+                                // (subtitles only: an instructions box's sentences read as one text)
+                                Some(cr) if icons.is_empty() && area.centered_only => stack_parts(cr, &words),
+                                _ => Vec::new(),
+                            }
                         };
                         // the block in frame fractions (the crop starts at the area's top-left)
                         let (cx0, cy0) = ((area.x.clamp(0.0, 1.0) * fw as f64) as u32, (area.y.clamp(0.0, 1.0) * fh as f64) as u32);

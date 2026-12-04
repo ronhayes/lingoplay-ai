@@ -962,7 +962,7 @@ function renderSubtitle(root) {
       <label class="muted" style="font-size:11px">${t("عرض ٪")}<input type="number" id="sub-w" min="2" max="100" style="width:100%"></label>
       <label class="muted" style="font-size:11px">${t("ارتفاع ٪")}<input type="number" id="sub-h" min="2" max="100" style="width:100%"></label>
     </div>
-    <div class="row"><button id="sub-apply" class="btn" type="button">${t("اعمال ناحیه")}</button><button id="sub-reset" class="link" type="button">${t("پیش‌فرض")}</button></div>
+    <div class="row"><button id="sub-apply" class="btn" type="button">${t("اعمال ناحیه")}</button><button id="sub-full" class="link" type="button">تمام صفحه</button><button id="sub-bottom" class="link" type="button">پایین صفحه</button><button id="sub-reset" class="link" type="button">${t("پیش‌فرض")}</button></div>
     <h3>${t("کلیدهای سریع")}</h3>
     <div class="form switch-grid">
       ${switchRow("overlays_enabled", "نمایش اورلی", cfg.overlays_enabled)}
@@ -997,6 +997,8 @@ function renderSubtitle(root) {
     toast(t("ناحیهٔ زیرنویس ذخیره شد."));
   });
   $("#sub-reset")?.addEventListener("click", () => { cfg.subtitles_crop = null; save(); renderSubtitle(root); });
+  $("#sub-full")?.addEventListener("click", () => { cfg.subtitles_crop = [0, 0, 1, 1]; save(); toast("کل صفحه خوانده می‌شود."); renderSubtitle(root); });
+  $("#sub-bottom")?.addEventListener("click", () => { cfg.subtitles_crop = [0.05, 0.6, 0.9, 0.37]; save(); toast("نیمهٔ پایین صفحه خوانده می‌شود."); renderSubtitle(root); });
   bindOnce($("#preview-on"), "change", (e) => setPreview(e.target.checked));
   bindSwitches();
 }
@@ -1246,9 +1248,10 @@ function packStatusText(p) {
 }
 
 function packActionLabel(p) {
+  // A pack that ships inside the app needs no download: the button says so and stays disabled.
+  if (p.bundled) return "همراه برنامه";
   if (p.installed && p.up_to_date) return "نصب‌شده";
-  if ((p.installed || p.bundled) && !p.up_to_date && p.version) return "به‌روزرسانی";
-  if (p.installed || p.bundled) return "دوباره دانلود";
+  if (p.installed && !p.up_to_date && p.version) return "به‌روزرسانی";
   return "دانلود";
 }
 

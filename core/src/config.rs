@@ -1318,6 +1318,19 @@ impl Config {
                 a.y = y;
                 a.w = c[2].clamp(0.02, 1.0).min(1.0 - x);
                 a.h = c[3].clamp(0.02, 1.0).min(1.0 - y);
+                // A whole-screen read (the "read everything" mode): not just the centred subtitles, and
+                // the translation is drawn at the bottom of the picture.
+                if a.w >= 0.95 && a.h >= 0.95 {
+                    a.centered_only = false;
+                    a.placement = "custom".into();
+                    a.background = "none".into();
+                    a.out_x = 0.05;
+                    a.out_y = 0.70;
+                    a.out_w = 0.90;
+                    a.out_h = 0.26;
+                    a.out_valign = "bottom".into();
+                    a.out_halign = "center".into();
+                }
             }
         }
         self.style = active.style;
