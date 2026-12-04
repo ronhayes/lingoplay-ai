@@ -11,7 +11,7 @@
 | سیستم / Platform | آخرین نسخهٔ منتشرشده / Latest release |
 | --- | --- |
 | Windows 10/11 · x64 | [نصاب / Installer](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64-setup.exe) · [بدون نصب / Portable](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-windows-x64.exe) |
-| macOS · Apple silicon | [ARM64 DMG](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-arm64.dmg) |
+| macOS · Apple silicon | [Universal DMG](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-universal.dmg) |
 | macOS · Intel & Apple silicon | [Universal DMG](https://github.com/ronhayes/lingoplay-ai/releases/latest/download/lingoplay-ai-macos-universal.dmg) |
 
 ### هنگام بازی
