@@ -1819,29 +1819,51 @@ impl Reader {
                 // A whole-screen read: every visual line is its own text (a window's title bar and the
                 // subtitle under it are not one sentence), so each finds its own pack line.
                 if full_read && !words.is_empty() {
-                    // Wrapped subtitle lines are joined first (the same way the stacked subtitles are),
-                    // so a sentence split over two visual lines still matches its pack line.
-                    let spoken = crop.as_ref().map(|cr| ocr::speaker_lines(cr, &words)).unwrap_or_default();
-                    if spoken.len() > 1 {
-                        for (t, rel) in spoken {
+                    // Group by the OCR's lines; join a line only to the one right under it (a wrapped
+                    // sentence), never across the big gap between a logo/HUD and the subtitles.
+                    let mut by_line: BTreeMap<u32, Vec<Word>> = BTreeMap::new();
+                    for w in &words {
+                        by_line.entry(w.line).or_default().push(w.clone());
+                    }
+                    let mut hs: Vec<u32> = words.iter().map(|w| w.rect.3).collect();
+                    hs.sort_unstable();
+                    let mh = hs.get(hs.len() / 2).copied().unwrap_or(20).max(6) as f64;
+                    let mut rows: Vec<(f64, Vec<Word>)> = by_line
+                        .into_values()
+                        .map(|ws| {
+                            let y = ws.iter().map(|w| w.rect.1 as f64 + w.rect.3 as f64 / 2.0).sum::<f64>() / ws.len() as f64;
+                            (y, ws)
+                        })
+                        .collect();
+                    rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    let ends_sentence = |t: &str| {
+                        t.trim_end_matches(|c: char| matches!(c, '"' | '\'' | ')' | ' ') || c.is_whitespace())
+                            .ends_with(['.', '!', '?', '…'])
+                    };
+                    let mut groups: Vec<(f64, Vec<Word>)> = Vec::new();
+                    for (y, ws) in rows {
+                        let join = groups.last().is_some_and(|(py, pws)| {
+                            let prev = ocr::clean(pws);
+                            y - *py <= 2.2 * mh && !ends_sentence(&prev)
+                        });
+                        if join {
+                            groups.last_mut().unwrap().1.extend(ws);
+                        } else {
+                            groups.push((y, ws));
+                        }
+                    }
+                    for (_, ws) in groups {
+                        let t = ocr::clean(&ws);
+                        if !t.trim().is_empty() && ocr::looks_like_words(&t) {
                             lines_now.push(t);
-                            line_rels.push(rel);
-                        }
-                    } else {
-                        let mut by_line: BTreeMap<u32, Vec<Word>> = BTreeMap::new();
-                        for w in &words {
-                            by_line.entry(w.line).or_default().push(w.clone());
-                        }
-                        for (_, ws) in by_line {
-                            let t = ocr::clean(&ws);
-                            if !t.trim().is_empty() && ocr::looks_like_words(&t) {
-                                lines_now.push(t);
-                                line_rels.push(1.0);
-                            }
+                            line_rels.push(1.0);
                         }
                     }
                     if lines_now.len() > 1 {
                         text = lines_now.join("\n");
+                    }
+                    if std::env::var_os("VI_TRANSLATOR_DEBUG").is_some() {
+                        eprintln!("[full] words={} lines={} {:?}", words.len(), lines_now.len(), lines_now);
                     }
                 }
                 if let Some(cr) = crop.as_ref().filter(|_| stacks && !words.is_empty()) {
