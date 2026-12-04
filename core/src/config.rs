@@ -378,6 +378,10 @@ pub struct Config {
     /// on a slower PC. Reading text always uses the full-size frame.
     #[serde(default)]
     pub preview_width: u32,
+    /// Pick the highest preview quality and frame rate this machine holds (the Image tab's automatic
+    /// mode): the window tries 4K → 2K → 1080p → 720p and keeps the first that stays smooth.
+    #[serde(default)]
+    pub preview_auto: bool,
     /// Picture adjustments of the live preview (applied on the GPU: reading text uses the untouched
     /// frame). Brightness and contrast are −100..100, saturation 0..200 (100 unchanged), sharpness
     /// 0..100, matrix/range "auto" or an explicit standard.
@@ -962,6 +966,7 @@ impl Default for Config {
             preview_fps: DEFAULT_TIMING.preview_fps,
             picture_4k: false,
             preview_width: 0,
+            preview_auto: false,
             image_brightness: 0,
             image_contrast: 0,
             image_saturation: 100,

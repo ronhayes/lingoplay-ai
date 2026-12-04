@@ -625,13 +625,15 @@ function imageFormHtml() {
   const c = cfg;
   return `
     ${field("اندازهٔ پیشنمایش", select("preview_width", [
-      [0, "خودکار (۱۰۸۰p)"], [1920, "۱۰۸۰p"], [1280, "۷۲۰p"]
-    ], c.preview_width), "کاهش اندازه فقط پیشنمایش را سبکتر میکند؛ خواندن متن همیشه از تصویر کامل است.")}
+      [0, "خودکار (بهترین کیفیت پایدار)"], [3840, "۴K — ۳۸۴۰×۲۱۶۰"], [2560, "۲K — ۲۵۶۰×۱۴۴۰"],
+      [1920, "۱۰۸۰p"], [1280, "۷۲۰p"]
+    ], cfg.preview_auto ? 0 : c.preview_width), "کاهش اندازه فقط پیشنمایش را سبکتر میکند؛ خواندن متن همیشه از تصویر کامل است.")}
+    ${cfg.preview_auto ? `<div class="row" style="margin-top:6px"><button id="autoPreview" class="btn" type="button">تنظیم خودکار مجدد</button><span class="muted small">بالاترین کیفیت و فریمی که سیستم پایدار نگه می‌دارد.</span></div>` : ""}
     ${range("image_brightness", num(c.image_brightness, 0), -100, 100, 1, "روشنایی", "تصویر را تیره یا روشن میکند.")}
     ${range("image_contrast", num(c.image_contrast, 0), -100, 100, 1, "کنتراست", "تاریکیها را عمیق و روشنیها را روشنتر میکند.")}
     ${range("image_saturation", num(c.image_saturation, 100), 0, 200, 5, "اشباع رنگ", "۱۰۰ حالت اصلی و صفر سیاهوسفید است.")}
     ${range("image_sharpness", num(c.image_sharpness, 0), 0, 100, 5, "تیزی لبهها", "مقدار بالا هاله ایجاد میکند و از پردازنده بیشتر میگیرد.")}
-    ${field("نرخ فریم پیشنمایش", select("preview_fps", [...new Set([30, 60, num(c.preview_fps, 60)])].sort((a, b) => a - b).map((v) => [v, `${toFaDigits(v)} فریم بر ثانیه`]), c.preview_fps), "فقط پیشنمایش این پنجره را تغییر میدهد؛ خواندن متن تحت تأثیر نیست.")}
+    ${field("نرخ فریم پیشنمایش", select("preview_fps", [...new Set([30, 60, 120, 144, 180, 200, 240, num(c.preview_fps, 60)])].sort((a, b) => a - b).map((v) => [v, `${toFaDigits(v)} فریم بر ثانیه`]), c.preview_fps), "فقط پیشنمایش این پنجره را تغییر میدهد؛ خواندن متن تحت تأثیر نیست.")}
     ${field("استاندارد رنگ", select("image_matrix", [["auto", "خودکار"], ["709", "BT.709"], ["601", "BT.601"]], c.image_matrix), "اگر رنگها سبز یا صورتی شدند، استاندارد را عوض کنید.")}
     ${field("محدودهٔ رنگ", select("image_range", [["auto", "خودکار"], ["limited", "محدود (۱۶–۲۳۵)"], ["full", "کامل (۰–۲۵۵)"]], c.image_range), "تصویر خاکستری و کم رنگ معمولاً یعنی باید «کامل» انتخاب شود.")}
     <h3>${t("نمایش نرخ فریم (FPS)")}</h3>
@@ -655,7 +657,14 @@ function imageFormHtml() {
 }
 function bindImageForm() {
   const bindSelect = (id, key, cast = String) => bindOnce($(`#${id}`), "change", (e) => { cfg[key] = cast(e.target.value); save(false); });
-  bindSelect("preview_width", "preview_width", Number);
+  bindOnce($("#preview_width"), "change", (e) => {
+    const v = Number(e.target.value);
+    cfg.preview_auto = v === 0;
+    cfg.preview_width = v;
+    save(false);
+    if (v === 0) runAutoPreview();
+  });
+  bindOnce($("#autoPreview"), "click", runAutoPreview);
   bindSelect("preview_fps", "preview_fps", Number);
   bindSelect("image_matrix", "image_matrix");
   bindSelect("image_range", "image_range");
@@ -693,6 +702,25 @@ function bindImageForm() {
 // The picture's look, as CSS filters, for the JPEG preview path and the Image tab's own preview
 // (a capture card's YUY2 is filtered on the GPU by the shader in pullPreview instead).
 let imgPreviewTimer = 0;
+// Automatic preview: try 4K → 2K → 1080p → 720p and keep the first that stays smooth (50+ fps),
+// so the app runs at the highest quality and frame rate this machine actually holds.
+async function runAutoPreview() {
+  if (!frameSize.w || !previewOn) { toast(t("اول یک منبع تصویر انتخاب کنید.")); return; }
+  const steps = [[3840, "۴K"], [2560, "۲K"], [1920, "۱۰۸۰p"], [1280, "۷۲۰p"]];
+  let chosen = steps[steps.length - 1];
+  toast(t("تنظیم خودکار: در حال آزمایش سیستم…"));
+  for (const [w, label] of steps) {
+    cfg.preview_auto = true; cfg.preview_width = w; cfg.preview_fps = 60;
+    try { await invoke("save_config", { config: cfg }); } catch { /* keep going */ }
+    await new Promise((r) => setTimeout(r, 4500));
+    chosen = [w, label];
+    if (fpsValue >= 45) break;
+  }
+  cfg.preview_auto = true; cfg.preview_width = chosen[0]; cfg.preview_fps = 60;
+  try { await invoke("save_config", { config: cfg }); } catch { /* keep going */ }
+  toast(t("حالت خودکار: {label} / ۶۰ فریم", { label: chosen[1] }));
+  if ($("#setting-image")) { renderImage($("#setting-image")); }
+}
 function imageFilterCss() {
   const b = 100 + num(cfg.image_brightness, 0);
   const c = 100 + num(cfg.image_contrast, 0);
