@@ -34,7 +34,7 @@ impl Obs {
     /// Connect to OBS on this PC and log in (password from OBS → Tools → WebSocket Server Settings).
     pub fn connect(port: u16, password: &str) -> Result<Self> {
         let addr = format!("127.0.0.1:{port}");
-        let tcp = TcpStream::connect_timeout(&addr.parse()?, Duration::from_secs(2))
+        let tcp = TcpStream::connect_timeout(&addr.parse()?, Duration::from_millis(400))
             .with_context(|| format!("OBS isn't answering on port {port} — in OBS, turn on Tools → WebSocket Server Settings → Enable WebSocket server"))?;
         tcp.set_read_timeout(Some(Duration::from_secs(5)))?;
         let (ws, _) = tungstenite::client(format!("ws://{addr}"), MaybeTlsStream::Plain(tcp)).map_err(|e| anyhow!("OBS WebSocket handshake failed: {e}"))?;
@@ -182,7 +182,7 @@ pub fn start(name: String, port: u16, password: String, shared: Arc<Shared>) -> 
             Ok(o) => o,
             Err(e) => {
                 shared.set_status(format!("{e:#}"));
-                std::thread::sleep(Duration::from_secs(2)); // the manager retries after this
+                std::thread::sleep(Duration::from_millis(400)); // the manager retries after this
                 s2.store(true, Ordering::Relaxed); // and the preview thread ends too
                 return;
             }
@@ -205,7 +205,7 @@ pub fn start(name: String, port: u16, password: String, shared: Arc<Shared>) -> 
                 }
                 Err(e) => {
                     shared.set_status(format!("OBS source \"{name}\": {e:#}"));
-                    std::thread::sleep(Duration::from_secs(2));
+                    std::thread::sleep(Duration::from_millis(400));
                     s2.store(true, Ordering::Relaxed);
                     return;
                 }

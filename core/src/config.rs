@@ -561,6 +561,13 @@ impl Config {
     pub fn fx(&self, area: &str) -> AreaFx {
         let mut f = self.area_fx.get(area).cloned().unwrap_or_default();
         f.fade_ms = Some(f.fade_ms.or_else(|| self.fx_defaults.get(area).and_then(|d| d.fade_ms)).unwrap_or(0).min(2000));
+        // The "cover the English" switch is the one control for the black box over the game's text:
+        // with it off, no area effect may still draw one. (cover_min/cover_early were left on by
+        // older layout updates and covered the English anyway.)
+        if !self.cover_english {
+            f.cover_min = false;
+            f.cover_early = false;
+        }
         f
     }
     /// Every read area's effects as they apply now (`fx`): what the overlays and pages draw by.
@@ -1512,6 +1519,22 @@ mod profile_tests {
         assert_eq!(c.capture_fps, 8);
         // a new install already has the new defaults
         assert_eq!((Config::default().capture_fps, Config::default().defaults_version), (60, DEFAULTS_VERSION));
+    }
+
+    #[test]
+    fn the_cover_switch_turns_the_area_cover_effects_off() {
+        let mut c = Config::default();
+        c.normalize();
+        let mut f = c.fx("subtitles");
+        f.cover_min = true;
+        f.cover_early = true;
+        c.area_fx.insert("subtitles".into(), f);
+        c.cover_english = false;
+        assert!(!c.fx("subtitles").cover_min, "cover off: no box over the game's text");
+        assert!(!c.fx("subtitles").cover_early, "cover off: no early box either");
+        assert!(!c.fx_all()["subtitles"].cover_min, "the overlays get the same, gated effects");
+        c.cover_english = true;
+        assert!(c.fx("subtitles").cover_min, "cover on: the player's effects come back");
     }
 
     #[test]

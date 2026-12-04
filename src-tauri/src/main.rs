@@ -858,6 +858,32 @@ async fn install_update(app: AppHandle, webview: tauri::Webview, state: tauri::S
     app.restart()
 }
 
+/// Check GitHub for a newer release right now (the Update tab's button, rather than the hourly
+/// background check) and keep what it found.
+#[tauri::command]
+async fn check_update(state: tauri::State<'_, AppState>) -> Result<Option<updater::Update>, String> {
+    let u = tauri::async_runtime::spawn_blocking(updater::check).await.map_err(|e| e.to_string())?.map_err(|e| format!("{e:#}"))?;
+    *state.update.lock().unwrap() = u.clone();
+    Ok(u)
+}
+
+/// Go back to the newest release older than this build (its signed file), then restart into it.
+#[tauri::command]
+async fn install_previous(app: AppHandle, webview: tauri::Webview) -> Result<(), String> {
+    main_only(&webview)?;
+    let cur = env!("CARGO_PKG_VERSION").to_string();
+    let u = tauri::async_runtime::spawn_blocking(move || updater::previous(&cur))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))?;
+    if u.app_bundle {
+        return std::process::Command::new("open").arg(&u.page).spawn().map(|_| ()).map_err(|e| format!("could not open {}: {e}", u.page));
+    }
+    let u2 = u.clone();
+    tauri::async_runtime::spawn_blocking(move || updater::install(&u2)).await.map_err(|e| e.to_string())?.map_err(|e| format!("{e:#}"))?;
+    app.restart()
+}
+
 /// The home-network page: on/off, its address and a QR code of it.
 #[tauri::command]
 fn lan_info(webview: tauri::Webview, state: tauri::State<AppState>) -> Result<lan::LanInfo, String> {
@@ -930,9 +956,19 @@ fn open_camera_settings() -> Result<(), String> {
     }
 }
 
+/// Opens one of the project's own addresses (the Support tab) in the default browser.
+#[tauri::command]
+fn open_project_link(webview: tauri::Webview, url: String) -> Result<(), String> {
+    main_only(&webview)?;
+    let base = "https://github.com/ronhayes/lingoplay-ai";
+    if url != base && !url.starts_with(&format!("{base}/")) {
+        return Err("not one of the project's addresses".into());
+    }
+    open_url(&url)
+}
+
 /// Opens an address in the default browser.
-pub fn open_url(url: &str) -> Result<(), String> {
-    // Windows: the shell's own "open" (the default browser), as Explorer does for a link
+pub fn open_url(url: &str) -> Result<(), String> {    // Windows: the shell's own "open" (the default browser), as Explorer does for a link
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::UI::Shell::ShellExecuteW;
@@ -2509,7 +2545,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(hotkey::plugin())
         .manage(AppState { cfg: cfg.clone(), shared: shared.clone(), saver: saver.clone(), memory: memory.clone(), update: update.clone() })
-        .invoke_handler(tauri::generate_handler![app_version, game_assets, save_game_cover, pack_catalog, download_game_pack, remove_game_pack, load_game_packs, dev_build, dev_report, has_offline, test_translate, ai_build_profile, memory_line, memory_probe, get_phone, update_status, install_update, lan_info, open_lan_page, open_camera_settings, find_tvs, connect_tv, list_tvs, remove_tv, list_langs, list_sources, window_still, find_picture, vcam_status, sound_inputs, sound_status, set_snap_hotkey, back_to_game, get_config, save_config, page_options, list_windows, list_screens, list_fonts, get_screen, frame_saver_status, open_frames_folder, save_preview, open_previews_folder, take_snapshot, save_snapshot_render, open_snapshots_folder, perf_status, memory_status, memory_clear, open_xbox, ps5_status, ps5_sign_in, ps5_browser_sign_in, ps5_login_url, ps5_sign_in_address, ps5_set_account, ps5_wake, ps5_set_sound, ps5_set_resolution, ps5_sign_out, ps5_find, ps5_link, ps5_forget, ps5_login_pin])
+        .invoke_handler(tauri::generate_handler![app_version, game_assets, save_game_cover, pack_catalog, download_game_pack, remove_game_pack, load_game_packs, dev_build, dev_report, has_offline, test_translate, ai_build_profile, memory_line, memory_probe, get_phone, update_status, install_update, check_update, install_previous, open_project_link, lan_info, open_lan_page, open_camera_settings, find_tvs, connect_tv, list_tvs, remove_tv, list_langs, list_sources, window_still, find_picture, vcam_status, sound_inputs, sound_status, set_snap_hotkey, back_to_game, get_config, save_config, page_options, list_windows, list_screens, list_fonts, get_screen, frame_saver_status, open_frames_folder, save_preview, open_previews_folder, take_snapshot, save_snapshot_render, open_snapshots_folder, perf_status, memory_status, memory_clear, open_xbox, ps5_status, ps5_sign_in, ps5_browser_sign_in, ps5_login_url, ps5_sign_in_address, ps5_set_account, ps5_wake, ps5_set_sound, ps5_set_resolution, ps5_sign_out, ps5_find, ps5_link, ps5_forget, ps5_login_pin])
         .setup(move |app| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_title(&format!("LingoPlay AI {}", env!("CARGO_PKG_VERSION")));

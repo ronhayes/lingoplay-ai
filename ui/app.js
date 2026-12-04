@@ -228,6 +228,8 @@ function icon(n) {
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',
     maximize: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.7-4.4M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.4M20 19v-4h-4"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8v.5"/><circle cx="12" cy="17" r="1"/>',
+    github: '<path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.3 9.3 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .3.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/>',
     download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
     check: '<path d="m5 12 4 4L19 6"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'
   };
@@ -429,7 +431,6 @@ function renderCards() {
         <div class="cardactions">
           <button class="cardplay" type="button">${icon("play")} ${t("بازی")}</button>
         </div>
-        ${packHtml}
       </div>
     </article>`;
   }).join("");
@@ -471,6 +472,7 @@ const SETTING_TABS = [
   ["subtitle", "subtitles", "زیرنویس", "ترجمه"],
   ["show", "layers", "نمایش و شبکه", "ترجمه"],
   ["snapshot", "camera", "اسنپشات", "ترجمه"],
+  ["support", "help", "پشتیبانی", "نصب"],
   ["update", "refresh", "بروزرسانی", "نصب"]
 ];
 const TAB_TARGETS = { ai: "translator", subtitles: "subtitle", source: "source" };
@@ -507,7 +509,7 @@ function renderSettingBody(id) {
   ({
     source: renderSource, image: renderImage, timing: renderTiming, obs: renderObs,
     translator: renderTranslator, subtitle: renderSubtitle, show: renderShow,
-    snapshot: renderSnapshot,
+    snapshot: renderSnapshot, support: renderSupport,
     update: renderUpdate
   })[id]?.(root);
 }
@@ -523,25 +525,29 @@ async function loadWindows() {
     const r = await invoke("list_sources");
     const r2 = r || {};
     sel.innerHTML = "";
-    const group = (label, arr, valueKey) => {
-      if (!arr?.length) return;
+    // The backend takes a prefixed id for everything that isn't a window title: "device:<name>",
+    // "obs:<source>", "screen:<id>". Without it a capture card was looked up as a window title and
+    // never opened (the picture stayed empty).
+    const addGroup = (label, items) => {
+      if (!items?.length) return;
       const g = document.createElement("optgroup");
       g.label = label;
-      for (const item of arr) {
-        const v = typeof item === "string" ? item : (item[valueKey] ?? item.title ?? item.name ?? "");
-        const labelText = typeof item === "string" ? item : (item.title ?? item.name ?? String(v));
-        if (!v) continue;
+      for (const it of items) {
+        if (!it || !it.value) continue;
         const o = document.createElement("option");
-        o.value = v; o.textContent = labelText; o.dir = "ltr"; g.appendChild(o);
+        o.value = it.value; o.textContent = it.label; o.dir = "ltr"; g.appendChild(o);
       }
-      sel.appendChild(g);
+      if (g.children.length) sel.appendChild(g);
     };
-    group("پنجرهها", r2.windows, "title");
-    group("دستگاهها", r2.devices, "name");
-    group("OBS", r2.obs, "name");
-    group("صفحهها", r2.screens, "name");
-    if (r2.ps5) group("پلیاستیشن ۵", [r2.ps5], "name");
-    if (r2.xbox) group("اکس باکس", [r2.xbox], "name");
+    addGroup("پنجره‌های باز", (r2.windows || []).map((w) => ({ value: w.title, label: w.title })));
+    addGroup("کارت کپچر / وب‌کم", (r2.devices || []).map((n) => ({ value: `device:${n}`, label: n })));
+    addGroup("منابع OBS", (r2.obs?.sources || []).map((s) => ({ value: `obs:${s.name}`, label: s.name })));
+    addGroup("صفحه‌نمایش", (r2.screens || []).map((s) => ({
+      value: `screen:${s.id}`,
+      label: `${s.name ? `${s.name} · ` : ""}#${toFaDigits(s.number || 0)} · ${toFaDigits(s.w || 0)}×${toFaDigits(s.h || 0)}`,
+    })));
+    if (r2.ps5) addGroup("پلی‌استیشن ۵", [{ value: r2.ps5, label: "PS5 Remote Play (در برنامه)" }]);
+    if (r2.xbox) addGroup("اکس‌باکس", [{ value: r2.xbox, label: "Xbox (در برنامه)" }]);
     if (old && ![...sel.options].some((o) => o.value === old)) sel.add(new Option(old, old));
     sel.value = cfg.window_title || old || "";
     const status = $("#source-status");
@@ -553,16 +559,34 @@ async function loadWindows() {
   }
 }
 
+async function loadSoundInputs() {
+  const sel = $("#card_sound_input");
+  if (!sel) return;
+  try {
+    const r = await invoke("sound_inputs");
+    const inputs = r?.inputs || [];
+    sel.innerHTML = `<option value="">پیش‌فرض سیستم</option>` + inputs.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+    sel.value = cfg.card_sound_input || "";
+  } catch { /* the list is only for choosing an output */ }
+}
+
 function renderSource(root) {
   root.innerHTML = `
     <h3>${t("منبع تصویر")}</h3>
-    <p class="muted">${t("پنجرهٔ بازی را روی این رایانه انتخاب کنید. کارت کپچر و OBS فقط در تب پیشرفتهٔ اتصال OBS تنظیم میشوند.")}</p>
+    <p class="muted">${t("پنجره، کارت کپچر، صفحه‌نمایش یا Xbox/PS5 را انتخاب کنید.")}</p>
     <div class="row"><select id="window_title" class="grow"></select><button id="refresh-windows" class="btn icon" data-icon="refresh" title="${t("بازخوانی فهرست")}"></button></div>
     <div id="source-part" class="part-row ${cfg.source_crop ? "" : "hidden"}"><div class="grow"><b>${t("بخشی از پنجره")}</b><span id="source-part-state" class="muted small"> ${cfg.source_crop ? t("انتخاب شده") : t("همهٔ پنجره")}</span></div><button id="source-part-choose" class="btn">${t("انتخاب ناحیه")}</button><button id="source-part-clear" class="link">${t("همهٔ پنجره")}</button></div>
     <div id="source-status" class="callout"></div>
     <h3>${t("آزمایش منبع زنده")}</h3>
     <p class="muted small">${t("با این جعبه مطمئن شوید منبع انتخابشده تصویر میفرستد.")}</p>
-    <div class="source-test-box"><img id="source-test-frame" alt=""><div id="source-test-empty" class="muted small">${t("هنوز تصویری دریافت نشده است.")}</div></div>`;
+    <div class="source-test-box"><img id="source-test-frame" alt=""><div id="source-test-empty" class="muted small">${t("هنوز تصویری دریافت نشده است.")}</div></div>
+    <h3>${t("صدای کارت کپچر")}</h3>
+    <div class="form">
+      ${switchRow("card_sound", "پخش صدای کپچر روی اسپیکر", cfg.card_sound)}
+      ${field("خروجی صدا", `<select id="card_sound_input"><option value="">پیش‌فرض سیستم</option></select>`, "کارت کپچر یا میکروفونی که صدای بازی از آن می‌آید.")}
+      ${range("card_sound_volume", num(cfg.card_sound_volume, 100), 0, 100, 5, "صدای کپچر")}
+    </div>
+    `;
   hydrate(root);
   loadWindows();
   bindOnce($("#window_title"), "change", (e) => { cfg.window_title = e.target.value; save(false); });
@@ -580,6 +604,11 @@ function renderSource(root) {
   bindOnce($("#source-part-clear"), "click", () => {
     cfg.source_crop = null; $("#source-part").classList.add("hidden"); save(false);
   });
+  bindOnce($("#card_sound"), "change", (e) => { cfg.card_sound = e.target.checked; save(false); });
+  const soundSel = $("#card_sound_input");
+  if (soundSel) soundSel.addEventListener("change", (e) => { cfg.card_sound_input = e.target.value; save(false); });
+  bindOnce($("#card_sound_volume"), "input", (e) => { cfg.card_sound_volume = Number(e.target.value); $("#card_sound_volume-val").textContent = e.target.value; save(false); });
+  loadSoundInputs();
 }
 
 // ---------------------------------------------------------------- image tab ----------------------------------------------------------------
@@ -1249,65 +1278,93 @@ async function loadGamePacksFor(id) {
 
 // ---------------------------------------------------------------- update tab ----------------------------------------------------------------
 
+// ---------------------------------------------------------------- support tab ----------------------------------------------------------------
+
+function renderSupport(root) {
+  const base = "https://github.com/ronhayes/lingoplay-ai";
+  root.innerHTML = `
+    <h3>${t("پشتیبانی و گزارش باگ")}</h3>
+    <p class="muted">${t("اگر به مشکلی برخوردید یا پیشنهادی دارید، از این بخش به ما اطلاع دهید.")}</p>
+    <div class="form">
+      <div class="field"><label>${t("مخزن رسمی")}</label><div class="row"><span class="en muted small" style="flex:1;overflow:hidden;text-overflow:ellipsis">${base}</span><button class="btn" id="sup-repo">${t("باز کردن")}</button></div></div>
+      <div class="field"><label>${t("گزارش باگ")}</label><div class="row"><button class="btn" id="sup-bug">${t("ثبت باگ در GitHub")}</button><button class="btn" id="sup-issues">${t("مشکلات باز")}</button></div></div>
+      <div class="field"><label>${t("نسخه‌ها")}</label><div class="row"><button class="btn" id="sup-releases">${t("صفحهٔ انتشارها")}</button></div></div>
+      <div class="field"><label>${t("نسخهٔ برنامه")}</label><span id="sup-version" class="muted small">…</span></div>
+      <div class="row"><button class="btn" id="sup-copy">${t("کپی اطلاعات برای گزارش")}</button></div>
+      <div id="sup-info" class="callout hidden small"></div>
+    </div>`;
+  const link = (id, url) => $("#" + id)?.addEventListener("click", () => invoke("open_project_link", { url }).catch((e) => toast(String(e))));
+  link("sup-repo", base);
+  link("sup-bug", base + "/issues/new?labels=bug");
+  link("sup-issues", base + "/issues");
+  link("sup-releases", base + "/releases");
+  invoke("app_version").then((v) => { const el = $("#sup-version"); if (el) el.textContent = v; }).catch(() => {});
+  $("#sup-copy")?.addEventListener("click", async () => {
+    const v = await invoke("app_version").catch(() => "?");
+    const text = `LingoPlay AI ${v}\nEngine: ${cfg?.engine || "?"}\nSource: ${cfg?.window_title || "?"}\n${navigator.userAgent}`;
+    try { await navigator.clipboard.writeText(text); toast(t("اطلاعات برای گزارش کپی شد.")); }
+    catch { const el = $("#sup-info"); if (el) { el.classList.remove("hidden"); el.textContent = text; } }
+  });
+}
+
 async function renderUpdate(root) {
   root.innerHTML = `
     <h3>${t("بروزرسانی برنامه")}</h3>
-    <p class="muted">${t("نسخه‌های جدید از مخزن رسمی LingoPlay AI دریافت و نصب می‌شوند.")}</p>
+    <p class="muted">${t("نسخه‌های جدید از مخزن رسمی LingoPlay AI نصب می‌شوند. اگر نسخهٔ جدید مشکل داشت، می‌توانید به نسخهٔ قبلی برگردید.")}</p>
     <div class="form" id="update-form">
       <div class="field"><label>${t("نسخه فعلی")}</label><span id="update-current" class="muted small">—</span></div>
       <div class="field"><label>${t("نسخه در دسترس")}</label><span id="update-available" class="muted small">—</span></div>
       <div class="row"><button id="update-check" class="btn">${t("بررسی به‌روزرسانی")}</button><button id="update-install" class="btn" disabled>${t("نصب")}</button></div>
+      <div class="row"><button id="update-previous" class="btn outline">${t("بازگشت به نسخهٔ قبل")}</button></div>
       <div id="update-status" class="callout hidden small"></div>
     </div>`;
-  const cur = $("#update-current");
-  const avail = $("#update-available");
-  const st = $("#update-status");
-  const btnCheck = $("#update-check");
-  const btnInst = $("#update-install");
-  let currentVer = "";
-  try {
-    currentVer = await invoke("app_version");
-  } catch {}
-  if (cur) cur.textContent = currentVer || t(" ناشناخته");
+  const cur = $("#update-current"), avail = $("#update-available"), st = $("#update-status");
+  const btnCheck = $("#update-check"), btnInst = $("#update-install"), btnPrev = $("#update-previous");
   let updateInfo = null;
-  btnCheck?.addEventListener("click", async () => {
-    st.classList.add("hidden"); st.textContent = "";
-    btnInst.disabled = true;
+  let currentVer = "";
+  try { currentVer = await invoke("app_version"); } catch {}
+  if (cur) cur.textContent = currentVer || t("ناشناخته");
+  const say = (text, bad = false) => { st.classList.remove("hidden"); st.textContent = text; st.style.color = bad ? "#ff8a8a" : ""; };
+  const check = async () => {
+    st.classList.add("hidden"); btnInst.disabled = true; avail.textContent = "—";
+    say(t("در حال بررسی…"));
     try {
-      const u = await invoke("update_status");
+      const u = await invoke("check_update");
       updateInfo = u || null;
       if (u && u.version) {
         avail.textContent = u.version;
-        st.classList.remove("hidden");
-        st.textContent = t("نسخهٔ {version} در دسترس است.", { version: u.version });
+        say(t("نسخهٔ {version} در دسترس است.", { version: u.version }));
         btnInst.disabled = false;
       } else {
-        avail.textContent = t("هیچ نسخه جدیدی نیست");
-        st.classList.remove("hidden");
-        st.textContent = t("برنامه به‌روز است.");
+        avail.textContent = t("نسخهٔ جدیدی نیست");
+        say(t("برنامه به‌روز است."));
       }
-    } catch (e) {
-      st.classList.remove("hidden");
-      st.textContent = `${t("خطا در بررسی:")} ${e}`;
-    }
-  });
+    } catch (e) { say(`${t("خطا در بررسی:")} ${e}`, true); }
+  };
+  btnCheck?.addEventListener("click", check);
   btnInst?.addEventListener("click", async () => {
     if (!updateInfo) return;
-    st.classList.remove("hidden");
-    st.textContent = t("در حال دانلود و نصب به‌روزرسانی…");
+    say(t("در حال دانلود و نصب به‌روزرسانی…"));
     btnInst.disabled = true;
     try {
       await invoke("install_update");
-      st.textContent = t("نصب شد. برنامه دوباره راه‌اندازی می‌شود…");
+      say(t("نصب شد. برنامه دوباره راه‌اندازی می‌شود…"));
       await new Promise((r) => setTimeout(r, 1500));
       location.reload();
-    } catch (e) {
-      st.textContent = `${t("نصب ناموفق بود:")} ${e}`;
-      btnInst.disabled = false;
-    }
+    } catch (e) { say(`${t("نصب ناموفق بود:")} ${e}`, true); btnInst.disabled = false; }
   });
-  // Check once on open.
-  btnCheck?.click();
+  btnPrev?.addEventListener("click", async () => {
+    if (!confirm(t("به نسخهٔ قبلی برگردیم؟ برنامه بسته و نسخهٔ قبلی نصب می‌شود."))) return;
+    say(t("در حال دانلود نسخهٔ قبلی…"));
+    btnPrev.disabled = true;
+    try {
+      await invoke("install_previous");
+      say(t("نسخهٔ قبلی نصب شد. برنامه دوباره راه‌اندازی می‌شود…"));
+      await new Promise((r) => setTimeout(r, 1500));
+      location.reload();
+    } catch (e) { say(`${t("نصب نسخهٔ قبلی ناموفق بود:")} ${e}`, true); btnPrev.disabled = false; }
+  });
+  check();
 }
 
 function exportProfiles() {
@@ -1648,15 +1705,27 @@ async function setFullscreen(on) {
   document.documentElement.classList.toggle("fullscreen", on);
   // the bottom bar stays hidden until the mouse reaches the bottom edge (see the mousemove below)
   document.querySelector(".screencontrols")?.classList.remove("show");
+  if (on) fsWakeCursor();
+  else { clearTimeout(fsCursorTimer); document.documentElement.classList.remove("cursor-idle"); }
   $("#full")?.setAttribute("title", on ? t("خروج از تمامصفحه") : t("تمامصفحه"));
   try { await window.__TAURI__.window.getCurrentWindow().setFullscreen(on); }
   catch (e) { log({ error: String(e) }); }
   requestAnimationFrame(fitFrame);
 }
 // In fullscreen: show the control bar only while the mouse is at the bottom edge, so a click there
-// always lands on a button (and the rest of the picture stays clean).
+// always lands on a button (and the rest of the picture stays clean). The pointer itself hides after
+// a couple of idle seconds and comes back on any movement.
+let fsCursorTimer = 0;
+function fsWakeCursor() {
+  document.documentElement.classList.remove("cursor-idle");
+  clearTimeout(fsCursorTimer);
+  fsCursorTimer = setTimeout(() => {
+    if (document.documentElement.classList.contains("fullscreen")) document.documentElement.classList.add("cursor-idle");
+  }, 2500);
+}
 document.addEventListener("mousemove", (e) => {
   if (!document.documentElement.classList.contains("fullscreen")) return;
+  fsWakeCursor();
   const bar = document.querySelector(".screencontrols");
   if (!bar) return;
   bar.classList.toggle("show", e.clientY >= innerHeight - 110);
@@ -1774,6 +1843,11 @@ function setupEvents() {
   $("#hideBtn")?.addEventListener("click", () => { cfg.cover_english = !cfg.cover_english; syncToggleButtons(); save(false); });
   $("#fpsBtn")?.addEventListener("click", () => { cfg.fps_badge = !cfg.fps_badge; syncToggleButtons(); save(false); });
   $("#snap")?.addEventListener("click", takeSnapshot);
+  $("#imgSettings")?.addEventListener("click", async () => {
+    if (isFullscreen()) await setFullscreen(false);
+    setView("settings");
+    openSettingTab("image");
+  });
   $("#full")?.addEventListener("click", () => setFullscreen(!isFullscreen()));
   $("#copyLog")?.addEventListener("click", copyLog);
   $("#clear")?.addEventListener("click", () => { $("#log").innerHTML = `<div class="logempty"><div><span data-icon="subtitles"></span>${t("ترجمههای بازی اینجا نمایش داده میشوند.")}</div></div>`; hydrate($("#log")); });

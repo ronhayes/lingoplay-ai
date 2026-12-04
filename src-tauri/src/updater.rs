@@ -105,6 +105,45 @@ pub fn check() -> Result<Option<Update>> {
 
 /// The releases page, for a release without its own page.
 const RELEASES_PAGE: &str = "https://github.com/ronhayes/lingoplay-ai/releases/latest";
+/// Every published release (newest first), for going back to an earlier one.
+const ALL_RELEASES: &str = "https://api.github.com/repos/ronhayes/lingoplay-ai/releases?per_page=30";
+
+/// The newest release older than `current` that has a file (and signature) for this platform: the
+/// "go back to the previous version" choice.
+pub fn previous(current: &str) -> Result<Update> {
+    let r = http().get(ALL_RELEASES).header("Accept", "application/vnd.github+json").timeout(Duration::from_secs(20)).send()?;
+    let list: Vec<serde_json::Value> = r.error_for_status()?.json()?;
+    let cur = parse_version(current).ok_or_else(|| anyhow::anyhow!("bad current version {current}"))?;
+    let name = asset_name();
+    let mut best: Option<((u64, u64, u64), Update)> = None;
+    for rel in list {
+        if rel["draft"].as_bool() == Some(true) || rel["prerelease"].as_bool() == Some(true) {
+            continue;
+        }
+        let Some(tag) = rel["tag_name"].as_str() else { continue };
+        let Some(v) = parse_version(tag) else { continue };
+        if v >= cur {
+            continue;
+        }
+        let Some(assets) = rel["assets"].as_array() else { continue };
+        let url_of = |n: &str| {
+            assets.iter().find(|a| a["name"].as_str() == Some(n)).and_then(|a| a["browser_download_url"].as_str()).map(String::from)
+        };
+        let (Some(url), Some(sig_url)) = (url_of(&name), url_of(&format!("{name}.sig"))) else { continue };
+        let u = Update {
+            version: tag.trim_start_matches('v').to_string(),
+            notes: rel["body"].as_str().unwrap_or("").chars().take(2000).collect(),
+            page: rel["html_url"].as_str().unwrap_or(RELEASES_PAGE).to_string(),
+            app_bundle: in_app_bundle(),
+            url,
+            sig_url,
+        };
+        if best.as_ref().is_none_or(|(bv, _)| v > *bv) {
+            best = Some((v, u));
+        }
+    }
+    best.map(|(_, u)| u).ok_or_else(|| anyhow::anyhow!("no earlier release with a file for this platform"))
+}
 
 /// Running as LingoPlay AI.app (the macOS .dmg's), not as the bare program. The app's program
 /// can't be swapped for a release file: the app is signed as a whole (a new program, or the old one
@@ -125,7 +164,11 @@ pub fn install(u: &Update) -> Result<PathBuf> {
     }
     let c = http();
     let data = c.get(&u.url).send()?.error_for_status()?.bytes().context("download")?;
-    // Amozesh: bypass amza —ファイル را بدون بررسی امضا نصب می‌کند (درخواست کاربر)
+    // The release file must carry the signature this build's key expects: the same file, version and
+    // SHA-256 the release workflow signed. Anything else is refused and the app is left as it is.
+    let sig = c.get(&u.sig_url).send()?.error_for_status()?.text().context("signature")?;
+    verify(signed_text(&asset_name(), &u.version, &data).as_bytes(), &sig, PUBLIC_KEY)
+        .context("the update's signature does not match")?;
     let exe = std::env::current_exe()?;
     replace_exe(&exe, &data)?;
     Ok(exe)

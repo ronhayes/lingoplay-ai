@@ -1,0 +1,24 @@
+{
+  "fa": [
+    "انتخاب کارت کپچر در فهرست منابع درست شد (شناسهٔ دستگاه/صفحه/PS5) و نام‌های فهرست فارسی شدند.",
+    "نرخ فریم کارت کپچر به حالت ۶۰ برگشت و تصویر پیش‌نمایش واضح‌تر شد (سقف ۱۰۸۰p برای روانی).",
+    "انتخاب خروجی صدا و پخش صدای کارت کپچر به بخش منبع تصویر اضافه شد.",
+    "دکمهٔ «تنظیم تصویر» در نوار استودیو و باکس پیش‌نمایش زنده با روشنایی/کنتراست/اشباع/تیزی.",
+    "با خاموش‌بودن «پوشاندن متن انگلیسی»، دیگر باکس مشکی روی متن بازی نمی‌آید.",
+    "در تمام‌صفحه نشانگر ماوس پس از چند ثانیه بی‌حرکتی مخفی می‌شود و با حرکت برمی‌گردد.",
+    "بخش «پشتیبانی» با آدرس مخزن GitHub برای گزارش باگ اضافه شد.",
+    "بروزرسانی داخل برنامه اصلاح شد و گزینهٔ «بازگشت به نسخهٔ قبل» اضافه شد.",
+    "دکمهٔ دانلود بسته از کارت‌های کتابخانه حذف شد (ترجمه همراه برنامه است)."
+  ],
+  "en": [
+    "Capture cards are selectable in the source list again (device/screen/PS5 ids), with Persian group names.",
+    "Capture-card frame rate is back to 60 and the preview is sharper (stream capped at 1080p for smoothness).",
+    "An audio-output picker and capture-card sound playback were added to the Source tab.",
+    "A 'Picture settings' button in the studio bar, with a live preview box and brightness/contrast/saturation/sharpness.",
+    "With 'Cover English' off, no black box is drawn over the game's text any more.",
+    "In fullscreen the mouse pointer hides after a couple of idle seconds and returns on movement.",
+    "A Support section with the GitHub repository address for reporting bugs.",
+    "In-app updates were fixed and a 'Go back to the previous version' button was added.",
+    "The pack download button was removed from the library cards (the translation ships with the app)."
+  ]
+}

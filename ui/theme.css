@@ -398,6 +398,8 @@ html.fullscreen #overlayText{font-size:clamp(24px,3.4vh,58px)!important;left:8%;
 html.fullscreen .screencontrols{position:fixed;left:0;right:0;bottom:0;z-index:60;border:0!important;background:linear-gradient(transparent,#000000cc)!important;opacity:0;pointer-events:none;transition:opacity .18s ease;justify-content:center}
 html.fullscreen .screencontrols.show{opacity:1;pointer-events:auto}
 html.fullscreen .screencontrols .spacer{display:none}
+/* the mouse pointer hides on its own while playing: any movement brings it (and the bar) back */
+html.fullscreen.cursor-idle,html.fullscreen.cursor-idle *{cursor:none!important}
 
 /* ---- Responsive ---- */
 @media(min-width:1650px){

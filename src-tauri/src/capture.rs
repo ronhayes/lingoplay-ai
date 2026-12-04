@@ -546,12 +546,13 @@ pub fn run_manager(shared: Arc<Shared>, cfg: Arc<Mutex<Config>>) {
             shared.capture_ns.store(fps_to_ns(c.capture_fps.min(60)), Ordering::Relaxed);
             shared.preview_ns.store(fps_to_ns(c.preview_fps.min(60)), Ordering::Relaxed);
             // (the preview stream is at most 1080p: see set_preview_max)
-            let preview_width = preview_width_of(c.preview_width, c.picture_4k);
-            PREVIEW_MAX.store(preview_width.clamp(640, PREVIEW_W), Ordering::Relaxed);
-            // Ask the card only for the size we actually show. A 4K card output cut down to 1080p
-            // in the app wastes a 16 MB copy and a 4K→1080p filter on every frame; the card can
-            // usually send 1080p120 instead, which is both sharper (no resample) and far smoother.
-            let want_big = preview_width > PREVIEW_W;
+            let configured = preview_width_of(c.preview_width, c.picture_4k);
+            let preview_width = configured.clamp(640, PREVIEW_W);
+            PREVIEW_MAX.store(preview_width, Ordering::Relaxed);
+            // Ask the card for its biggest mode when the preview is 1080p or more: a 4K card opened
+            // in a lower mode can drop to 30 fps (and a softer picture). The preview stream itself is
+            // still shrunk to 1080p below, so the window stays smooth.
+            let want_big = configured >= PREVIEW_W;
             (c.window_title.clone(), c.obs_port, c.obs_password.clone(), c.source_crop, c.overlay_window.clone(), c.overlay_crop, want_big)
         };
         #[cfg(target_os = "macos")]
