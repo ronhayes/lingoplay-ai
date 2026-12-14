@@ -1,0 +1,11 @@
+# Rust / Tauri build output
+/lingoplay-ai-core/target/
+/lingoplay-ai-core/src-tauri/target/
+/lingoplay-ai-core/src-tauri/gen/schemas/
+
+# local data and editors
+*.jsonl
+.env
+.idea/
+.vscode/
+*.part

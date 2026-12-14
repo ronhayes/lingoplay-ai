@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LingoPlay game definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "schema_version", "game_id", "display_name", "default_profile",
+    "supported_profiles", "supported_languages", "game_definition_version",
+    "translation_pack_version"
+  ],
+  "properties": {
+    "schema": { "const": "lingoplay-game-v1" },
+    "schema_version": { "const": 1 },
+    "game_id": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" },
+    "display_name": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "localized_names": { "type": "object", "maxProperties": 64, "additionalProperties": { "type": "string", "maxLength": 512 } },
+    "description": { "type": "string", "maxLength": 512 },
+    "genre": { "type": "string", "maxLength": 512 },
+    "platforms": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 64 } },
+    "cover": { "type": ["string", "null"], "maxLength": 256 },
+    "artwork": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cover": { "type": ["string", "null"], "maxLength": 256 },
+        "banner": { "type": ["string", "null"], "maxLength": 256 },
+        "logo": { "type": ["string", "null"], "maxLength": 256 },
+        "thumbnail": { "type": ["string", "null"], "maxLength": 256 }
+      }
+    },
+    "default_profile": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" },
+    "supported_profiles": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" } },
+    "supported_languages": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,16}$" } },
+    "minimum_app_version": { "type": ["string", "null"], "maxLength": 64 },
+    "game_definition_version": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "translation_pack_version": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "package_type": { "enum": ["profile-only", "reviewed-package"] },
+    "capabilities": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 64 } },
+    "translation_support": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coverage": { "type": "array", "maxItems": 64, "items": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" } },
+        "ocr_modes": { "type": "array", "maxItems": 16, "items": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" } },
+        "data_status": { "enum": ["no-reviewed-package", "partial-reviewed", "installed-reviewed", "coverage-unknown"] }
+      }
+    },
+    "layouts": { "type": "array", "maxItems": 64, "items": { "type": "string", "maxLength": 256 } },
+    "icon_set": { "type": ["string", "null"], "maxLength": 64 },
+    "adapter": { "type": ["string", "null"], "enum": ["default", "gta6", null] },
+    "optional_script_reference": { "type": ["string", "null"], "maxLength": 256 },
+    "theme": { "type": ["string", "null"], "maxLength": 64 }
+  }
+}

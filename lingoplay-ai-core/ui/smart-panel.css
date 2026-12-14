@@ -1,0 +1,3 @@
+/* Compatibility shell: settings are governed by ui/theme.css.
+   This file remains in the load graph for existing deployments, but intentionally
+   contains no alternate palette or layout rules. */

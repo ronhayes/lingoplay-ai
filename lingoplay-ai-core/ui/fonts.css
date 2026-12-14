@@ -1,0 +1,8 @@
+/* Bundled Persian fonts (SIL Open Font License; see fonts/*-OFL.txt).
+   Only Persian faces ship with the app: Vazirmatn is the interface font, the others are
+   offered for the translated text on screen. */
+@font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Shabnam"; src: url("fonts/Shabnam.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shabnam"; src: url("fonts/Shabnam-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Markazi Text"; src: url("fonts/MarkaziText.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Gulzar"; src: url("fonts/Gulzar-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }

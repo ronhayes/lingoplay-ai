@@ -1,0 +1,537 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LingoPlay AI — SOVEREIGN</title>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="smart-panel.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="vault.css">
+  <link rel="stylesheet" href="settings.css">
+  <link rel="icon" href="logo.png">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail lp-rail" aria-label="ناوبری اصلی">
+      <div class="brand lp-brand">
+        <div class="brandmark lp-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 8v16h12M14 8h7a5 5 0 010 10h-7V8Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></path><path d="m25 22 3 3-3 3" stroke="currentColor" stroke-width="2"></path></svg></div>
+        <div>
+          <div class="brandname">LingoPlay <b>AI</b></div>
+          <div class="edition">SOVEREIGN / 04</div>
+        </div>
+      </div>
+      <div class="lp-rail-head">
+        <span><i></i> CONTROL DECK</span>
+        <button type="button" id="railHelp" aria-expanded="false" title="میان‌برها">⌘</button>
+      </div>
+      <nav class="lp-navlist" aria-label="بخش‌های برنامه">
+        <div class="lp-group"><span>فضای بازی</span><small>OPERATIONS</small></div>
+        <button type="button" class="nav lp-nav active" data-view="library" data-icon="grid" title="فرماندهی و کتابخانه">
+          <span class="lp-icon"></span><span class="lp-label"><b>فرماندهی و کتابخانه</b><small>COMMAND CENTER</small></span><span class="lp-index">01</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-view="play" data-icon="play" title="استودیوی ترجمهٔ زنده">
+          <span class="lp-icon"></span><span class="lp-label"><b>استودیوی ترجمهٔ زنده</b><small>LIVE STUDIO</small></span><span class="lp-index">02</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-view="translation-hub" data-icon="download" title="مرکز بسته‌های ترجمه">
+          <span class="lp-icon"></span><span class="lp-label"><b>مرکز بسته‌های ترجمه</b><small>TRANSLATION PACKS</small></span><span class="lp-index">03</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-lp-action="roadmap" data-icon="clock" title="نقشهٔ راه ترجمه">
+          <span class="lp-icon"></span><span class="lp-label"><b>نقشهٔ راه ترجمه</b><small>COMING SOON</small></span><span class="lp-index">04</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-lp-action="favorites" data-icon="heart" title="علاقه‌مندی‌ها">
+          <span class="lp-icon"></span><span class="lp-label"><b>علاقه‌مندی‌ها</b><small>FAVORITES</small></span><span class="lp-index">05</span>
+        </button>
+        <div class="lp-group"><span>ابزارهای ترجمه</span><small>TOOLKIT</small></div>
+        <button type="button" class="nav lp-nav" data-setting="source" data-icon="monitor" title="منبع تصویر و کپچر">
+          <span class="lp-icon"></span><span class="lp-label"><b>منبع تصویر و کپچر</b><small>CAPTURE LINK</small></span><span class="lp-index">06</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-setting="translator" data-icon="sparkles" title="موتور ترجمه و هوش مصنوعی">
+          <span class="lp-icon"></span><span class="lp-label"><b>موتور ترجمه و هوش مصنوعی</b><small>AI ENGINE</small></span><span class="lp-index">07</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-setting="subtitle" data-icon="subtitles" title="زیرنویس و اورلی">
+          <span class="lp-icon"></span><span class="lp-label"><b>زیرنویس و اورلی</b><small>SUBTITLE HUD</small></span><span class="lp-index">08</span>
+        </button>
+        <div class="lp-group"><span>مدیریت سیستم</span><small>SYSTEM</small></div>
+        <button type="button" class="nav lp-nav" data-view="settings" data-icon="sliders" title="تنظیمات برنامه">
+          <span class="lp-icon"></span><span class="lp-label"><b>تنظیمات برنامه</b><small>SYSTEM CONFIG</small></span><span class="lp-index">09</span>
+        </button>
+        <button type="button" class="nav lp-nav" data-view="diagnostics" data-icon="activity" title="سلامت سیستم و عیب‌یابی">
+          <span class="lp-icon"></span><span class="lp-label"><b>سلامت سیستم و عیب‌یابی</b><small>DIAGNOSTICS</small></span><span class="lp-index">10</span>
+        </button>
+      </nav>
+      <div class="railbottom lp-bottom">
+        <div class="lp-shortcuts" id="railShortcuts" hidden>
+          <strong>میان‌برهای صفحه‌کلید</strong>
+          <span><kbd>Ctrl K</kbd> جست‌وجوی فرمان</span>
+          <span><kbd>Alt 1–3</kbd> کتابخانه / استودیو / بسته‌ها</span>
+          <span><kbd>Alt 9</kbd> تنظیمات · <kbd>Alt 0</kbd> عیب‌یابی</span>
+        </div>
+        <button class="lp-command" id="railCommand" type="button" data-icon="search"><span>جست‌وجوی فرمان</span><kbd>Ctrl K</kbd></button>
+        <button class="lp-launch" id="railLaunch" type="button" data-icon="play"><b>اجرای ترجمه</b><span>↗</span></button>
+        <div class="enginebox lp-engine">
+          <span class="lp-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <div>
+            <div class="statusline"><i class="statusdot off" id="railStatusDot"></i><b id="railStatusText">محیط آماده</b></div>
+            <small>بک‌اند محلی · DESKTOP</small>
+          </div>
+        </div>
+        <div class="version lp-version"><span>SOVEREIGN 04</span><span>LP / OS</span></div>
+      </div>
+    </aside>
+
+    <div class="content">
+      <header class="topbar">
+        <div class="mobilebrand">LingoPlay AI</div>
+        <div class="crumb">
+          <span class="muted">فضای کار</span>
+          <span data-icon="chevron"></span>
+          <b id="crumb">کتابخانه بازی‌ها</b>
+        </div>
+        <div class="spacer"></div>
+        <button class="command" id="commandOpen" data-icon="search">جستجوی سریع <kbd>Ctrl K</kbd></button>
+        <div class="topstatus">
+          <i class="statusdot off" id="captureDot"></i>
+          <b id="captureStatus">تصویر متصل نیست</b>
+        </div>
+        <div class="status-chip" id="engineChip" title="وضعیت موتور ترجمهٔ آفلاین">
+          <i class="statusdot off" id="engineDot"></i>
+          <b id="engineStatus">موتور آفلاین</b>
+        </div>
+        <div class="status-chip" id="catalogChip" title="وضعیت بسته‌های امضاشده">
+          <i class="statusdot off" id="catalogDot"></i>
+          <b id="catalogStatus">فهرست محلی</b>
+        </div>
+        <button class="iconbtn" title="تنظیمات" data-view="settings" data-icon="sliders"></button>
+        <button class="primary" id="topLaunch" data-icon="play">اجرای ترجمه</button>
+      </header>
+
+      <main>
+        <!-- LIBRARY VIEW -->
+        <section class="view active" id="library">
+          <header class="cmd-top">
+            <div class="cmd-heading">
+              <div class="eyebrow"><span class="mono">COMMAND CENTER / 01</span></div>
+              <h1>فرماندهی بازی</h1>
+              <p>هر دنیا، هر داستان، به زبان تو.</p>
+            </div>
+            <div class="cmd-top-right">
+              <div class="cmd-session">
+                <i class="cmd-dot" id="cmdSessionDot"></i>
+                <div>
+                  <div id="cmdSessionLabel">در انتظار اتصال</div>
+                  <div class="mono" id="cmdSessionCode">SYSTEM STANDBY</div>
+                </div>
+              </div>
+              <div class="cmd-brand" title="LingoPlay AI">LP</div>
+            </div>
+          </header>
+          <section class="cmd-grid">
+            <article class="hero" id="hero">
+              <div id="heroFallback"></div>
+              <img class="photo" id="heroImage" alt="" referrerpolicy="no-referrer">
+              <div class="hero-top">
+                <span class="tag"><i class="cmd-dot"></i><span id="heroTag">بازی انتخاب‌شده</span></span>
+                <span class="mono hero-id">LP / GAME_<strong id="heroNumber">01</strong> / <span id="heroTotal">01</span></span>
+              </div>
+              <div class="hero-content">
+                <div class="game-overline mono"><span></span><b id="heroGenre">ماجراجویی اکشن</b></div>
+                <h2 class="game-title" id="heroTitle">Grand Theft Auto VI</h2>
+                <p class="game-desc" id="heroLanguages">انگلیسی → فارسی</p>
+                <div class="chips">
+                  <div class="hero-platforms platforms" id="heroPlatforms"></div>
+                  <span id="heroMethod"></span>
+                  <span class="chip" id="heroSupport">بستهٔ بررسی‌شده نصب نیست</span>
+                </div>
+              </div>
+              <div class="hero-bottom">
+                <button class="btn primary" id="heroLaunch" data-icon="play">شروع ترجمه</button>
+                <button class="btn" id="heroStudio" data-icon="sliders">استودیو</button>
+                <button class="btn square" id="uploadCover" title="انتخاب کاور از دستگاه" data-icon="camera" aria-label="انتخاب کاور"></button>
+              </div>
+            </article>
+            <aside class="connection" id="cmdConnection" data-state="offline">
+              <div class="panel-head">
+                <div>
+                  <h2>مرکز اتصال</h2>
+                  <p>وضعیت لینک تصویر و موتور ترجمه</p>
+                </div>
+                <div class="state-badge"><i></i><span id="missionStatus">در انتظار اتصال</span></div>
+              </div>
+              <div class="radar-area">
+                <span class="radar-note left mono">INPUT / 01<br>LINK MONITOR</span>
+                <span class="radar-note right mono">SIGNAL<br><span id="cmdSignal">NO LINK</span></span>
+                <div class="radar" id="cmdRadar" data-state="offline">
+                  <svg class="radar-grid" viewBox="0 0 200 200" aria-hidden="true"><g stroke="currentColor" fill="none" stroke-width=".65" opacity=".48"><path d="M100 0v200M0 100h200M29 29l142 142M171 29 29 171" stroke-dasharray="2 5"></path><circle cx="100" cy="100" r="94" stroke-dasharray="1 8"></circle><circle cx="100" cy="100" r="70"></circle><path d="M100 2v10M100 188v10M2 100h10M188 100h10" stroke-width="2"></path></g></svg>
+                  <div class="sweep"></div>
+                  <div class="sweep-line"></div>
+                  <i class="signal a"></i><i class="signal b"></i><i class="signal c"></i>
+                  <div class="core"><span data-icon="gamepad"></span></div>
+                </div>
+                <span class="radar-label mono" id="cmdRadarLabel">STANDBY MODE</span>
+              </div>
+              <div class="cmd-stats">
+                <div class="cmd-stat"><b id="cmdFps" class="mono">--</b><small>فریم</small></div>
+                <div class="cmd-stat"><b id="cmdLatency" class="mono">--</b><small>تأخیر</small></div>
+                <div class="cmd-stat"><b id="cmdRes" class="mono">--</b><small>وضوح</small></div>
+              </div>
+              <div class="mission-line"><span>موتور ترجمه</span><b id="missionEngine">DeepL</b></div>
+              <div class="mission-line"><span>زبان مقصد</span><b id="missionLang">فارسی</b></div>
+              <button class="btn connect-btn" data-setting="source" data-icon="plug">پیکربندی اتصال</button>
+            </aside>
+          </section>
+          <section class="cmd-telemetry" aria-label="وضعیت جاری">
+            <article class="module">
+              <div class="module-icon" data-icon="monitor"></div>
+              <div class="module-info"><small>منبع تصویر</small><b id="sourceLabel">PS5 / کپچر</b></div>
+            </article>
+            <article class="module">
+              <div class="module-icon" data-icon="sparkles"></div>
+              <div class="module-info"><small>موتور ترجمه</small><b id="engineLabel">DeepL</b></div>
+            </article>
+            <article class="module">
+              <div class="module-icon" data-icon="globe"></div>
+              <div class="module-info"><small>زبان مقصد</small><b id="langLabel">فارسی</b></div>
+            </article>
+            <article class="module">
+              <div class="module-icon" data-icon="captions"></div>
+              <div class="module-info"><small>نرخ هدف تصویر</small><b id="fpsLabel" dir="ltr">12 FPS</b></div>
+            </article>
+          </section>
+          <div class="sectionhead">
+             <h2>کتابخانه شخصی <span class="en" id="count">01</span></h2>
+             <div class="library-tools">
+              <select id="sortGames" aria-label="ترتیب بازی‌ها">
+                <option value="default">ترتیب پیش‌فرض</option>
+                <option value="name">نام بازی</option>
+                <option value="fav">علاقه‌مندی اول</option>
+              </select>
+              <button id="favFilter" class="filter-btn" aria-pressed="false">♡ علاقه‌مندی‌ها</button>
+              <button id="layoutToggle" class="iconbtn" title="تغییر چیدمان" data-icon="grid"></button>
+              <div class="search"><span data-icon="search"></span><input id="search" placeholder="جستجوی بازی..." aria-label="جستجوی بازی"></div>
+            </div>
+          </div>
+          <div id="cards" class="cards"></div>
+          <section id="releaseRadar" aria-labelledby="releaseTitle">
+            <div>
+              <span class="release-tag"><i class="pulse"></i>در انتظار انتشار</span>
+              <h2 id="releaseTitle">ماجراجویی بعدی، <span>به زبان تو.</span></h2>
+              <p>عناوین آینده را دنبال کن و بازی‌های مورد علاقه‌ات را به فهرست پیگیری اضافه کن. زمان انتشار بسته‌ها هنوز اعلام نشده است.</p>
+              <div class="release-stats">
+                <span><b id="releaseTotal">—</b>عنوان در نقشهٔ راه</span>
+                <span><b id="releaseTracked">—</b>در فهرست پیگیری</span>
+                <span><b id="releaseReady">—</b>بستهٔ آماده در این فهرست</span>
+              </div>
+            </div>
+            <div class="release-visual" aria-hidden="true" dir="ltr">
+              <small>RELEASE / RADAR</small>
+              <svg viewBox="0 0 200 200" fill="none" stroke="currentColor">
+                <g opacity=".28"><circle cx="100" cy="100" r="84"/><circle cx="100" cy="100" r="63"/><path d="M100 0v200M0 100h200"/></g>
+                <path d="M100 100V16A84 84 0 0 0 16 100Z" fill="currentColor" opacity=".09" stroke="none"/>
+                <rect x="59" y="59" width="82" height="82" rx="18" transform="rotate(45 100 100)" fill="#11161e" stroke-opacity=".4"/>
+                <g stroke-width="2"><circle cx="100" cy="88" r="12"/><ellipse cx="100" cy="88" rx="5" ry="12"/><path d="M88 88h24"/></g>
+                <g fill="currentColor" stroke="none"><circle cx="83" cy="51" r="3"/><circle cx="154" cy="147" r="3"/><circle cx="97" cy="162" r="3"/><text x="100" y="122" text-anchor="middle" font-size="9">UPCOMING</text></g>
+              </svg>
+              <small id="releaseStandby"></small>
+            </div>
+          </section>
+          <div class="sectionhead roadmap-head">
+            <div>
+              <h2>ترجمه‌های پیش رو <span class="en" id="roadmapCount">00</span></h2>
+            </div>
+            <div class="library-tools">
+              <div class="search"><span data-icon="search"></span><input id="roadmapSearch" type="search" placeholder="جستجو در نقشهٔ راه..." aria-label="جستجو در نقشهٔ راه"></div>
+              <select id="roadmapPlatform" aria-label="فیلتر پلتفرم نقشهٔ راه">
+                <option value="all">همهٔ پلتفرم‌ها</option>
+                <option value="playstation">پلی‌استیشن</option>
+                <option value="xbox">ایکس‌باکس</option>
+                <option value="ps4">پلی‌استیشن ۴</option>
+                <option value="ps5">پلی‌استیشن ۵</option>
+                <option value="xbox-one">ایکس‌باکس وان</option>
+                <option value="xbox-series">ایکس‌باکس سری X|S</option>
+              </select>
+              <button type="button" id="roadmapTracked" data-icon="heart" aria-pressed="false">پیگیری‌ها</button>
+              <button type="button" data-layout="grid" data-icon="grid" aria-label="نمای شبکه‌ای" aria-pressed="true"></button>
+              <button type="button" data-layout="list" aria-label="نمای فهرست" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg></button>
+            </div>
+          </div>
+          <div id="roadmap" class="roadmap-grid" aria-live="polite"></div>
+        </section>
+
+        <!-- TRANSLATION HUB -->
+        <section class="view" id="translation-hub">
+          <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+            <symbol id="vault-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+            <symbol id="vault-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v8l9 5 9-5V8M12 13v8M7.5 5.5l9 5"/></symbol>
+            <symbol id="vault-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></symbol>
+            <symbol id="vault-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7a9 9 0 1 0 1 9M20 3v5h-5"/></symbol>
+            <symbol id="vault-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 13h18m-5 2h2"/></symbol>
+            <symbol id="vault-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+            <symbol id="vault-game" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h10c3 0 5 4 5 9s-3 5-6 1H8c-3 4-6 4-6-1s2-9 5-9ZM7 9v5m-2.5-2.5h5m7-2h.1m3 3h.1"/></symbol>
+            <symbol id="vault-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+            <symbol id="vault-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></symbol>
+            <symbol id="vault-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+            <symbol id="vault-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4Zm0 6v5m0 3h.01"/></symbol>
+            <symbol id="vault-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/></symbol>
+            <symbol id="vault-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+            <symbol id="vault-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></symbol></svg>
+          <header class="pv-hero">
+            <div>
+              <div class="pv-eyebrow">PACKAGE OPERATIONS / 03</div>
+              <h1>مرکز بسته‌های ترجمه</h1>
+              <p>کتابخانهٔ بسته‌های فارسی، مدیریت نسخه‌ها و پیگیری انتشار بازی‌ها.</p>
+            </div>
+            <div class="pv-heroactions">
+              <button class="pv-btn pv-gold" id="hubRefresh"><svg class="pv-ico" aria-hidden="true"><use href="#vault-refresh"/></svg>به‌روزرسانی فهرست</button>
+            </div>
+          </header>
+          <section class="pv-stats" id="hubOverview" aria-label="آمار بسته‌ها"></section>
+          <div class="pv-sectiontitle">
+            <div>
+              <h2>آرشیو بسته‌های بازی <span class="pv-count" id="hubCount" aria-live="polite">—</span></h2>
+              <p>بسته‌های موجود و بازی‌های نقشهٔ راه را اینجا دنبال کنید.</p>
+            </div>
+            <button class="pv-btn" id="hubCovers"><svg class="pv-ico" aria-hidden="true"><use href="#vault-grid"/></svg>بازخوانی کاورها</button>
+          </div>
+          <div class="pv-toolbar">
+            <div class="pv-tabs" role="group" aria-label="فیلتر بسته‌ها">
+              <button class="pv-tab pv-active" data-hub-filter="all" aria-pressed="true">همه بازی‌ها</button>
+              <button class="pv-tab" data-hub-filter="installed" aria-pressed="false">نصب‌شده</button>
+              <button class="pv-tab" data-hub-filter="preview" aria-pressed="false">به‌زودی</button>
+              <button class="pv-tab" data-hub-filter="watch" aria-pressed="false">پیگیری‌شده‌ها</button>
+              <button class="pv-tab" data-hub-filter="updates" aria-pressed="false">به‌روزرسانی‌ها</button>
+            </div>
+            <label class="pv-search"><svg class="pv-ico" aria-hidden="true"><use href="#vault-search"/></svg><input id="hubSearch" type="search" placeholder="جست‌وجوی بازی یا زبان…" aria-label="جست‌وجوی بازی یا زبان"></label>
+          </div>
+          <div id="hubRows" class="pv-grid"></div>
+          <div class="pv-note"><svg class="pv-ico" aria-hidden="true"><use href="#vault-shield"/></svg>بازی‌های «به‌زودی» هنوز بستهٔ قابل دانلود ندارند.</div>
+          <dialog id="hubDialog" aria-labelledby="hubName">
+            <div class="pv-modalhead"><b id="hubHeading"></b><button id="hubClose" aria-label="بستن" autofocus><svg class="pv-ico" aria-hidden="true"><use href="#vault-x"/></svg></button></div>
+            <h2 id="hubName" dir="ltr"></h2>
+            <div id="hubInfo"></div>
+          </dialog>
+        </section>
+
+        <!-- PLAY VIEW -->
+        <section class="view" id="play">
+
+            <div class="v2-head"><div><div class="v2-kicker"><span class="v2-mark">02</span> LIVE STUDIO <i></i> LINGOPLAY / SOVEREIGN</div><h1>استودیوی ترجمه<span>.</span></h1><p>بازی کن. داستان را به زبان خودت تجربه کن.</p></div><div class="v2-actions">
+                <button type="button" id="studioLaunch" class="v2btn v2-primary" ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg><span>اجرای نمونه</span></button>
+                <button type="button" id="v2ChangeGame" class="v2btn " data-view="library"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>تغییر بازی</span></button></div></div>
+<div class="workspace studio-workbench v2-workbench">
+<div class="panel preview-pane v2-main">
+
+            <div class="v2-panelhead"><div class="v2-gameicon"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12c2 0 3 3 4 7 1 4-2 5-4 3l-3-3H9l-3 3c-2 2-5 1-4-3 1-4 2-7 4-7Z M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/></svg></div><div class="v2-gamename"><small>ACTIVE GAME / 01</small><b class="en" id="playingName">Grand Theft Auto VI</b></div><div class="v2-grow"></div><span class="v2-standby" id="v2Signal"><i></i><span>بدون سیگنال</span></span></div>
+<div class="viewport v2-viewport" id="viewport"><svg class="v2-scene" viewBox="0 0 1200 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="v2sky" x2="0" y2="1"><stop stop-color="#101c2a"/><stop offset=".54" stop-color="#394452"/><stop offset=".79" stop-color="#a56c42"/><stop offset="1" stop-color="#1a2529"/></linearGradient><radialGradient id="v2sun"><stop stop-color="#ffdc9b" stop-opacity=".8"/><stop offset="1" stop-color="#e7a25b" stop-opacity="0"/></radialGradient><linearGradient id="v2ground" x2="0" y2="1"><stop stop-color="#293637"/><stop offset="1" stop-color="#070c11"/></linearGradient><pattern id="v2grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#a8d7e5" stroke-opacity=".07"/></pattern></defs><rect width="1200" height="650" fill="url(#v2sky)"/><circle cx="865" cy="335" r="220" fill="url(#v2sun)"/><circle cx="865" cy="335" r="49" fill="#ffd09a" opacity=".55"/><path d="M0 400L95 338 163 360 270 285 337 319 414 247 515 349 614 305 741 392 823 363 932 390 1060 309 1200 365V650H0Z" fill="#26333d"/><path d="M0 437 140 393 235 420 340 350 448 409 575 365 720 445 850 400 990 433 1110 389 1200 417V650H0Z" fill="#19282e"/><path d="M0 475 210 449 380 465 560 432 740 478 960 452 1200 474V650H0Z" fill="url(#v2ground)"/><g fill="#101a20"><path d="M0 420h55v100H0zM64 383h45v137H64zM74 370h25v13H74zM118 438h63v88h-63zM190 410h31v112h-31zM229 451h70v70h-70zM1020 448h68v77h-68zM1095 398h36v130h-36zM1140 427h60v110h-60z"/><path d="M83 338h3v35h-3zM1110 350h3v48h-3z"/></g><g stroke="#e9b46b" opacity=".5" stroke-width="3"><path d="M78 405h8m10 0h5m-23 13h8m10 0h5m-23 13h8M1104 420h6m8 0h6m-20 13h6m8 0h6"/></g><path d="M530 465H670L1015 650H185Z" fill="#172126"/><path d="M590 465h20l45 185h-110z" fill="#c9a271" opacity=".12"/><g stroke="#e6b16b" stroke-width="2" opacity=".6"><path d="M600 475v12m0 12v15m0 16v20m0 21v30m0 26v23"/></g><rect width="1200" height="650" fill="url(#v2grid)"/></svg><div class="v2-vignette"></div><div class="corners"></div>
+            <div class="v2-frame"><i></i><i></i><i></i><i></i></div>
+            <div class="v2-viewtop"><span> <b>●</b> INPUT 01</span><span>16:9 / CAPTURE</span></div>
+            <div class="empty v2-empty" id="empty"><div class="v2-target"><div class="v2-orbit"></div><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12c2 0 3 3 4 7 1 4-2 5-4 3l-3-3H9l-3 3c-2 2-5 1-4-3 1-4 2-7 4-7Z M7 10v5m-2.5-2.5h5m7-1h.01m3 2h.01"/></svg></div><h3>آمادهٔ ورود به بازی؟</h3><p>کارت کپچر یا صفحه‌نمایش را متصل کن.</p></div><video id="video" autoplay playsinline muted></video>
+            <div id="overlayText" style="display:none"></div>
+            <div class="fps-badge" id="fpsBadge" lang="en" dir="ltr" data-corner="top-right" hidden></div><div class="live-badge" id="studioLiveBadge"><span class="statusdot off"></span><span>در انتظار ترجمه</span></div>
+            <div class="v2-viewbottom">LINGOPLAY <b>//</b> SIGNAL DECK</div></div>
+<div class="screencontrols v2-dock">
+                <button type="button" id="v2Source" class="v2btn v2-source" data-setting="source"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v6m8-6v6M6 9h12v3a6 6 0 0 1-12 0zm6 9v3"/></svg><span>اتصال تصویر</span></button>
+                <button type="button" id="previewBtn" class="v2btn toggle on" ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3z M8 21h8m-4-4v4"/></svg><span>تصویر</span></button>
+                <button type="button" id="overlayBtn" class="v2btn toggle on" ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8z M2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>زیرنویس</span></button>
+                <button type="button" id="hideBtn" class="v2btn toggle" ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg><span>پوشاندن متن</span></button>
+                <button type="button" id="fpsBtn" class="v2btn toggle" ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg><span>FPS</span></button>
+                <button type="button" id="snap" class="v2btn " ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h5l2-3h4l2 3h5v14H3z M12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/></svg><span>ثبت تصویر</span></button>
+                <button type="button" id="focusMode" class="v2btn " ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13 0h5v-5 M12 8v8m-4-4h8"/></svg><span>تمرکز</span></button>
+                <button type="button" id="full" class="v2btn " ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13 0h5v-5"/></svg><span>تمام‌صفحه</span></button>
+                <button type="button" id="imgSettings" aria-haspopup="dialog" aria-controls="studioQuick" class="v2btn " ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16 M9 3v6m6 0v6m-7 0v6"/></svg><span>تنظیمات</span></button></div>
+<div class="studio-status v2-metrics" id="studioStatus"><span><small>وضوح تصویر</small><b id="studioResolution">—</b></span><span><small>نرخ فریم</small><b id="studioFps">—</b></span><span><small>OCR</small><b id="studioOcr">—</b></span><span><small>صف پردازش</small><b id="studioQueue">—</b></span><span><small>تأخیر ترجمه</small><b id="studioAvg">—</b></span></div>
+</div>
+<aside class="panel feed-pane v2-feed">
+            <div class="v2-panelhead"><div class="v2-feedicon"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M6 12h5m3 0h4M6 16h3m3 0h6"/></svg></div><div><small>TRANSLATION FEED</small><h3>ترجمه‌های زنده</h3></div><div class="v2-grow"></div><div class="v2-feed-actions">
+                <button type="button" id="copyLog" class="v2btn " title="کپی ترجمه‌ها"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h13v13H8z M16 8V3H3v13h5"/></svg><span>کپی</span></button>
+                <button type="button" id="clear" class="v2btn " title="پاک کردن ترجمه‌ها"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span>پاک کردن</span></button></div></div>
+            <div class="v2-language"><span>EN <small>انگلیسی</small></span><div class="v2-arrow">⟶</div><span>FA <small>فارسی</small></span></div><div class="log" id="log"><div class="logempty"><div><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M6 12h5m3 0h4M6 16h3m3 0h6"/></svg><b>هنوز دیالوگی ثبت نشده</b><p>ترجمه‌های بازی به‌صورت زنده در اینجا ظاهر می‌شوند.</p></div></div></div><div class="feed-stats v2-feedstats" id="studioStats"><span>ترجمه‌شده <b id="studioTranslated">—</b></span><span>بررسی‌شده <b id="studioReviewed">—</b></span><span>p95 <b id="studioP95">—</b></span><span>کش <b id="studioCache">—</b></span></div>
+            <div class="v2-feedfoot">
+                <button type="button" id="demo" class="v2btn " ><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><span>دیالوگ نمونهٔ بعدی</span></button></div></aside>
+<div class="v2-pipeline">
+            <div class="v2-pipetitle"><i></i><b>مسیر پردازش</b><small>TRANSLATION PIPELINE</small></div>
+            <div class="v2-step"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v13H3z M8 21h8m-4-4v4"/></svg><div><b>دریافت تصویر</b><small>01 / CAPTURE</small></div></div><span class="v2-connector"></span>
+            <div class="v2-step"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg><div><b>تشخیص متن</b><small>02 / OCR</small></div></div><span class="v2-connector"></span>
+            <div class="v2-step"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg><div><b>موتور ترجمه</b><small>03 / AI ENGINE</small></div></div><span class="v2-connector"></span>
+            <div class="v2-step"><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z M6 12h5m3 0h4M6 16h3m3 0h6"/></svg><div><b>نمایش زیرنویس</b><small>04 / HUD</small></div></div></div>
+<dialog class="panel studio-tools studio-quick v2-drawer" id="studioQuick" aria-label="تنظیمات استودیو">
+            <div class="v2-panelhead"><div><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16 M9 3v6m6 0v6m-7 0v6"/></svg></div><div><small>STUDIO CONFIG</small><h3>تنظیمات استودیو</h3></div><div class="v2-grow"></div><button type="button" id="quickCollapse" class="v2btn " autofocus><svg class="v2ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>بستن</span></button></div><span class="v2-config-note" id="quickEngineNote"></span><div class="quickgrid" id="quickGrid">
+                <section class="tool-section" id="packRegions" hidden>
+                  <h4 id="roiTitle">ناحیه‌های ترجمه</h4>
+                  <div class="tool-body">
+                    <select id="roiScene" aria-labelledby="roiTitle"></select>
+                    <div id="roiOptions" hidden>
+                      <div id="roiMap" dir="ltr" aria-hidden="true"></div>
+                      <div class="roi-actions"><span id="roiCount" role="status"></span>
+                        <button type="button" id="roiAll"></button><button type="button" id="roiNone"></button>
+                      </div>
+                      <div id="roiList"></div>
+                    </div>
+                  </div>
+                </section>
+                <section class="tool-section">
+                  <h4>موتور و زبان</h4>
+                  <div class="tool-body">
+                    <label class="quickfield"><span>سرویس ترجمه</span>
+                      <select id="quickEngine"></select>
+                    </label>
+                    <div class="quickfield"><span>زبان مقصد</span><b class="tool-value">فارسی</b></div>
+                  </div>
+                </section>
+                <section class="tool-section">
+                  <h4>ظاهر زیرنویس</h4>
+                  <div class="tool-body">
+                    <label class="quickfield"><span>فونت فارسی</span>
+                      <select id="quickFont"></select>
+                    </label>
+                    <label class="quickfield"><span>اندازهٔ متن <b id="quickSizeVal"></b></span>
+                      <input type="range" id="quickSize" min="10" max="96" step="1">
+                    </label>
+                    <label class="quickfield"><span>شفافیت جعبه <b id="quickOpacityVal"></b></span>
+                      <input type="range" id="quickOpacity" min="0" max="100" step="5">
+                    </label>
+                    <label class="quickfield"><span>رنگ متن</span>
+                      <input type="color" id="quickTextColor">
+                    </label>
+                    <label class="quickfield"><span>پس‌زمینهٔ زیرنویس</span>
+                      <input type="color" id="quickBgColor">
+                    </label>
+                    <label class="quickfield"><span>جای عمودی زیرنویس <b id="quickPosVal"></b></span>
+                      <input type="range" id="quickPos" min="0" max="100" step="1">
+                    </label>
+                  </div>
+                </section>
+                <section class="tool-section">
+                  <h4>تصویر و کپچر</h4>
+                  <div class="tool-body">
+                    <label class="quickfield"><span>روشنایی تصویر <b id="quickBrightnessVal"></b></span>
+                      <input type="range" id="quickBrightness" min="-100" max="100" step="1">
+                    </label>
+                    <label class="quickfield"><span>کنتراست <b id="quickContrastVal"></b></span>
+                      <input type="range" id="quickContrast" min="-100" max="100" step="1">
+                    </label>
+                    <label class="quickfield"><span>اشباع رنگ <b id="quickSaturationVal"></b></span>
+                      <input type="range" id="quickSaturation" min="0" max="200" step="1">
+                    </label>
+                    <label class="quickfield"><span>وضوح تصویر <b id="quickSharpnessVal"></b></span>
+                      <input type="range" id="quickSharpness" min="0" max="100" step="1">
+                    </label>
+                    <label class="quickfield"><span>نرخ کپچر (FPS) <b id="quickCaptureVal"></b></span>
+                      <input type="range" id="quickCaptureFps" min="5" max="60" step="1">
+                    </label>
+                    <label class="quickfield"><span>عرض پیش‌نمایش</span>
+                      <select id="quickPreviewWidth"></select>
+                    </label>
+                    <label class="quickfield"><span>پروفایل OCR</span>
+                      <select id="quickProfile"></select>
+                    </label>
+                  </div>
+                </section>
+                <section class="tool-section">
+                  <h4>کلیدهای سریع</h4>
+                  <div class="tool-body">
+                    <div class="quicktoggles">
+                      <button type="button" id="quickOverlay" class="toggle" data-icon="layers">اورلی</button>
+                      <button type="button" id="quickLive" class="toggle" data-icon="subtitles">ترجمهٔ زنده</button>
+                      <button type="button" id="quickImage" data-setting="image" data-icon="sliders">تنظیمات تصویر</button>
+                      <button type="button" id="quickSettings" class="outline" data-setting="ai" data-icon="sliders">تنظیمات ترجمه</button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </dialog>
+          </div>
+            <div class="v2-footer"><span><i></i> محیط استودیو</span><span>LINGOPLAY AI / LIVE STUDIO <b>V.02</b></span></div></section>
+
+        <!-- SETTINGS VIEW -->
+        <section class="view" id="settings">
+          <header class="head">
+            <div>
+              <div class="eyebrow">09 <span>//</span> SYSTEM CONFIG</div>
+              <h1>تنظیمات<b>.</b></h1>
+              <p>کنترل تصویر، ترجمه و زیرنویس بازی</p>
+            </div>
+            <div class="save"><span id="savedState" role="status">ذخیرهٔ خودکار محلی</span></div>
+          </header>
+          <div class="deck">
+            <nav class="settingsnav" id="settingsnav" aria-label="دسته‌های تنظیمات"></nav>
+            <article class="settingsbody" id="settingsbody"></article>
+          </div>
+        </section>
+
+        <section class="view" id="diagnostics">
+          <div class="pagehead">
+            <div>
+              <div class="micro" style="text-align:right">تشخیص حرفه‌ای</div>
+              <h1>مرکز Diagnostics</h1>
+              <p>فقط اندازه‌گیری‌های محلی و واقعی برنامه؛ داده‌ای ارسال نمی‌شود.</p>
+            </div>
+            <span class="diag-live" id="diagLive"><i></i><span id="diagnosticsUpdated">به‌روزرسانی متوقف است</span></span>
+          </div>
+          <div class="diag-kpis">
+            <article class="kpi"><div class="k">OCR خوانده‌شده</div><div class="v" id="kpiOcr">—</div><div class="trend" id="kpiOcrSub">این جلسه</div></article>
+            <article class="kpi"><div class="k">رد شده / تکراری</div><div class="v" id="kpiDedup">—</div><div class="trend" id="kpiDedupSub">—</div></article>
+            <article class="kpi"><div class="k">میانگین ترجمه</div><div class="v" id="kpiAvg">—</div><div class="trend" id="kpiP95">—</div></article>
+            <article class="kpi"><div class="k">تخفیف حافظه</div><div class="v" id="kpiCache">—</div><div class="trend" id="kpiCacheSub">—</div></article>
+            <article class="kpi"><div class="k">حافظهٔ رابط</div><div class="v" id="kpiRam">—</div><div class="trend" id="kpiRamSub">JS heap</div></article>
+          </div>
+          <div class="diag-cols">
+            <article class="panel diag-panel">
+              <div class="diag-panel-head">خط لولهٔ ترجمه — نمونه‌های اخیر <span id="diagChartNote">هر ستون یک نمونهٔ محلی</span></div>
+              <div class="chart-wrap">
+                <div class="chart-legend"><span><i class="b1"></i>ترجمه‌شده</span><span><i class="b2"></i>از حافظه</span><span><i class="b3"></i>ردشده</span></div>
+                <div class="chart-bars" id="diagChart"></div>
+              </div>
+            </article>
+            <article class="panel diag-panel">
+              <div class="diag-panel-head">سلامت زیرسیستم‌ها <span>همه‌چیز محلی — هیچ داده‌ای بیرون نمی‌رود</span></div>
+              <div class="diag-health" id="diagHealth"></div>
+            </article>
+          </div>
+          <article class="panel diag-areas-panel">
+            <div class="diag-panel-head">سه ناحیهٔ پروژه — آزمون واقعی فایل‌های همین نسخه <span id="diagAreasNote">در حال خواندن…</span></div>
+            <div class="diag-areas" id="diagAreas"></div>
+          </article>
+          <div class="diag-grid hidden">
+            <article class="panel diag-card"><h2>نمای کلی سیستم</h2><div id="diagSystem" class="diag-values"></div></article>
+            <article class="panel diag-card"><h2>خط لولهٔ بلادرنگ</h2><div id="diagPipeline" class="diag-values"></div></article>
+            <article class="panel diag-card"><h2>موتور ترجمه</h2><div id="diagTranslation" class="diag-values"></div></article>
+            <article class="panel diag-card"><h2>سلامت بسته‌ها</h2><div id="diagPackages" class="diag-values"></div></article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- DIALOGS -->
+  <dialog id="packRemoval" aria-labelledby="packRemovalTitle" aria-describedby="packRemovalNote">
+    <form method="dialog">
+      <h2 id="packRemovalTitle">حذف بستهٔ ترجمه؟</h2>
+      <b id="packRemovalGame" dir="ltr"></b>
+      <p id="packRemovalNote"></p>
+      <div class="pv-actions">
+        <button class="pv-btn" value="cancel" autofocus>انصراف</button>
+        <button class="pv-btn pv-remove" value="remove">حذف از سیستم</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="commandDialog">
+    <div class="command-head"><h2>دسترسی سریع</h2><button id="closeCommand" type="button">ESC</button></div>
+    <input id="commandSearch" placeholder="نام بازی یا فرمان..." autocomplete="off">
+    <div id="commandResults"></div>
+  </dialog>
+
+  <input id="activeCoverFile" type="file" accept="image/png,image/jpeg,image/webp" hidden="">
+  <div class="toast" id="toast" role="status"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="lpSharpen"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 5 -1 0 -1 0"/></filter></defs></svg>
+<script src="i18n.js"></script>
+  <script src="i18n/fa.js"></script>
+  <script src="common.js"></script>
+  <script src="error-handler.js"></script>
+  <script src="secret-intent.js"></script>
+  <script src="snapshot.js"></script>
+  <script src="settings-art.js"></script>
+  <script src="app.js"></script>
+
+
+</body></html>

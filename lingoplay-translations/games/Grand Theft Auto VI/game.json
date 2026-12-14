@@ -1,0 +1,28 @@
+{
+  "schema": "lingoplay-game-v1",
+  "schema_version": 1,
+  "game_id": "gta6",
+  "display_name": "Grand Theft Auto VI",
+  "description": "ترجمهٔ بررسی‌شدهٔ دیالوگ‌های بازی، آماده برای ترجمهٔ زیرنویس به فارسی.",
+  "genre": "ماجراجویی اکشن",
+  "platforms": ["ps5", "xbox-series"],
+  "cover": "cover.png",
+  "artwork": {
+    "cover": "cover.png"
+  },
+  "default_profile": "gta6",
+  "supported_profiles": ["gta6"],
+  "supported_languages": ["fa"],
+  "game_definition_version": "1.0.0",
+  "translation_pack_version": "2.1.0",
+  "package_type": "reviewed-package",
+  "capabilities": ["subtitles", "menus", "phone", "chat", "icons", "pagescript"],
+  "translation_support": {
+    "coverage": ["subtitles", "menus", "phone", "chat"],
+    "ocr_modes": ["subtitle-only", "multi-region", "full-screen", "custom"],
+    "data_status": "coverage-unknown"
+  },
+  "layouts": ["builtin:gta6"],
+  "icon_set": "builtin:gta6",
+  "adapter": "gta6"
+}
