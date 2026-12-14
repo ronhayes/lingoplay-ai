@@ -9,7 +9,7 @@ on:
       version:
         description: "Version to stamp into the app (e.g. 2.0.2)"
         required: true
-        default: "2.1.1"
+        default: "2.1.2"
       publish:
         description: "Create a GitHub Release with the artifacts"
         type: boolean
@@ -31,69 +31,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows, runner: windows-latest, target: x86_64-pc-windows-msvc, arch: x64 }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    env:
-      VERSION: ${{ inputs.version || github.ref_name }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          submodules: recursive
-
-      - name: Rust
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          rustup target add ${{ matrix.target }}
-
-      - name: Stamp the version
-        run: |
-          V="${VERSION#v}"
-          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::bad version $VERSION"; exit 1; }
-          export V
-          perl -0pi -e 's/^version = "[^"]*"/version = "$ENV{V}"/m' lingoplay-ai-core/Cargo.toml
-          perl -0pi -e 's/"version": "[^"]*"/"version": "$ENV{V}"/' lingoplay-ai-core/src-tauri/tauri.conf.json
-          grep -m1 '^version' lingoplay-ai-core/Cargo.toml
-
-      - name: Tests
-        working-directory: lingoplay-ai-core
-        run: |
-          node -e 'for(const kind of ["CATALOG","PACK"]){const k=process.env[`LINGOPLAY_RELEASE_${kind}_PUBLIC_KEY`];if(!k||Buffer.from(k,"base64").length!==32)throw Error(`Missing or invalid ${kind} public key`)}'
-          cargo test --workspace --locked --target ${{ matrix.target }}
-
-      - name: Bundle
-        working-directory: lingoplay-ai-core/src-tauri
-        run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }}
-
-      - name: Collect
-        run: |
-          mkdir -p out
-          if [ "${{ matrix.os }}" = windows ]; then
-            cp "lingoplay-ai-core/target/${{ matrix.target }}/release/lingoplay-ai.exe" "out/lingoplay-ai-windows-${{ matrix.arch }}.exe"
-            cp lingoplay-ai-core/target/${{ matrix.target }}/release/bundle/nsis/*.exe "out/lingoplay-ai-windows-${{ matrix.arch }}-setup.exe"
-          else
-            cp "lingoplay-ai-core/target/${{ matrix.target }}/release/lingoplay-ai" "out/lingoplay-ai-macos-${{ matrix.arch }}"
-            cp lingoplay-ai-core/target/${{ matrix.target }}/release/bundle/dmg/*.dmg "out/lingoplay-ai-macos-${{ matrix.arch }}.dmg"
-          fi
-          ls -lh out
-
-      - uses: actions/upload-artifact@v5
-        with:
-          name: lingoplay-${{ matrix.os }}-${{ matrix.arch }}
-          path: out/*
-          if-no-files-found: error
-
   universal-mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 90
     defaults:
       run:
@@ -125,10 +64,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, universal-mac]
+    needs: universal-mac
     if: success() && github.repository == 'ronhayes/lingoplay-ai' && github.ref == 'refs/heads/release-2.1.2' && inputs.version == '2.1.2' && inputs.publish && !inputs.replace_assets
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     defaults:
       run:
@@ -146,6 +86,13 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Fetch Windows build from the matching source revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/ronhayes/lingoplay-ai/actions/runs/49381938087 --jq .head_sha)" = "61045d4d72f9fcbdcf17f647aabb67807345da90"
+          test "$(gh api repos/ronhayes/lingoplay-ai/actions/jobs/151982663662 --jq .conclusion)" = success
+          gh run download 49381938087 -R ronhayes/lingoplay-ai -n lingoplay-windows-x64 -D out
       - name: Check the build artifacts
         run: |
           shopt -s nullglob
