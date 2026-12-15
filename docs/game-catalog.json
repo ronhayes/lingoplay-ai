@@ -1,0 +1,29 @@
+[
+  {
+    "game_id": "gta6",
+    "display_name": "Grand Theft Auto VI",
+    "platforms": [
+      "ps5",
+      "xbox-series"
+    ],
+    "genre": "ماجراجویی اکشن",
+    "description": "ترجمهٔ بررسی‌شدهٔ دیالوگ‌های بازی، آماده برای ترجمهٔ زیرنویس به فارسی.",
+    "languages": [
+      "fa"
+    ],
+    "capabilities": [
+      "subtitles",
+      "menus",
+      "phone",
+      "chat",
+      "icons",
+      "pagescript"
+    ],
+    "lines": 473688,
+    "data_status": "published",
+    "versions": {
+      "fa": "2.1.1"
+    },
+    "art": "cover.png"
+  }
+]

@@ -1,0 +1,27 @@
+name: Release (Windows + macOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to stamp into the app (e.g. 2.0.2)"
+        required: true
+        default: "2.1.3"
+      publish:
+        description: "Create a GitHub Release with the artifacts"
+        type: boolean
+        default: false
+      replace_assets:
+        description: "Overwrite same-named assets if the tag already exists"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+jobs:
+  select-release-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '::error::Select the matching release-X.Y.Z branch when dispatching this workflow. The website branch has no desktop source.'
+          exit 1

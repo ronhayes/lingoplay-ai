@@ -1,0 +1,73 @@
+name: Publish existing build
+
+# Publish an already-built Windows installer and macOS universal .dmg when a runner
+# (usually macOS) was unavailable. Assets are signed here, so the in-app updater
+# accepts them exactly like a release built by release.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      windows_run:
+        description: "Actions run id that has the lingoplay-windows-x64 artifact"
+        required: true
+      macos_run:
+        description: "Actions run id that has the lingoplay-macos-universal artifact"
+        required: true
+      version:
+        description: "Version to publish (e.g. 2.1.1)"
+        required: true
+        default: "2.1.1"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the existing artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out/win out/mac assets
+          gh run download "${{ inputs.windows_run }}" -R "$GITHUB_REPOSITORY" -n lingoplay-windows-x64 -D out/win
+          gh run download "${{ inputs.macos_run }}" -R "$GITHUB_REPOSITORY" -n lingoplay-macos-universal -D out/mac
+          find out -type f -maxdepth 3 -print
+      - name: Sign and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          shopt -s nullglob
+          for f in out/win/*.exe out/mac/*.dmg; do
+            base="$(basename "$f")"
+            case "$base" in *universal*) base="lingoplay-ai-macos-universal.dmg";; esac
+            cp "$f" "assets/$base"
+          done
+          set -- assets/*
+          if [ "$#" -eq 0 ]; then
+            echo "::error::No assets found"
+            exit 1
+          fi
+          ls -lh assets
+          V="${{ inputs.version }}"
+          key="$(mktemp)"
+          message="$(mktemp)"
+          trap 'rm -f "$key" "$message"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          chmod 600 "$key"
+          for f in assets/*; do
+            asset="$(basename "$f")"
+            sha="$(sha256sum "$f" | cut -d' ' -f1)"
+            printf 'vi-translator-update-v1\n%s\n%s\n%s\n' "$asset" "$V" "$sha" > "$message"
+            openssl pkeyutl -sign -rawin -inkey "$key" -in "$message" | base64 -w0 > "$f.sig"
+          done
+          notes="ui/releases/$V.json"
+          jq -r '"## تازه‌های این نسخه", (.fa[] | "- " + .), "", "## What’s new", (.en[] | "- " + .)' "$notes" > notes.md
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "v$V" assets/* -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "v$V" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+          else
+            gh release create "v$V" assets/* -R "$GITHUB_REPOSITORY" --title "LingoPlay AI $V" --notes-file notes.md
+          fi
