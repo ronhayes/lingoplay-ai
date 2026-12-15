@@ -844,6 +844,8 @@
         text-wrap: balance;
         max-width: 95%;
         text-shadow: 0 3px 20px #000;
+        position: relative;
+        z-index: 1;
       }
       .cover small {
         position: absolute;
@@ -854,6 +856,22 @@
           9px Consolas,
           monospace;
         letter-spacing: 1px;
+        z-index: 1;
+        text-shadow: 0 1px 6px #000;
+      }
+      .coverimg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+      }
+      .cover:has(.coverimg)::after {
+        content: '';
+        inset: 0;
+        z-index: 0;
+        background: linear-gradient(180deg, transparent 45%, #000000b3 100%);
       }
       .gamebody {
         padding: 13px;
@@ -1635,6 +1653,75 @@
       }
       .pack-info .actions {
         margin-top: 20px;
+      }
+      .translated-games {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .tgame {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--panel);
+        min-width: 0;
+        transition:
+          transform 0.2s,
+          border-color 0.2s;
+      }
+      .tgame:hover {
+        transform: translateY(-4px);
+        border-color: #b9905a;
+      }
+      .tcover img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: -1;
+      }
+      .tcover small {
+        text-shadow: 0 1px 6px #000;
+        z-index: 1;
+      }
+      .tbadge {
+        position: absolute;
+        left: 10px;
+        bottom: 10px;
+        z-index: 1;
+        font:
+          9px Consolas,
+          monospace;
+        letter-spacing: 1px;
+        color: #16110a;
+        background: var(--gold);
+        border-radius: 999px;
+        padding: 4px 9px;
+      }
+      .tgame .gamebody .tdesc {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 7px 0;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .tgame .pack-tags {
+        margin-top: 10px;
+      }
+      .tgame .pack-stats {
+        margin: 12px 0;
+      }
+      .tgame .pack-stats div {
+        padding: 9px 8px;
+        text-align: center;
+      }
+      .tgame .pack-stats b {
+        font-size: 17px;
+      }
+      .tgame .pack-stats small {
+        font-size: 9px;
       }
       .games {
         grid-template-columns: repeat(4, 1fr);
@@ -2513,58 +2600,55 @@
             ></a>
             <a
               class="btn ghost"
-              href="https://github.com/renhayes/lingoplay-ai-core"
+              href="https://github.com/ronhayes/lingoplay-ai-core"
               target="_blank"
               rel="noopener noreferrer"
               data-repo-core
               >منبع برنامه <svg class="ico"><use href="#i-link" /></svg
             ></a>
           </div>
-          <article class="pack-hero">
-            <div class="pack-art">
-              <img
-                src="cover.png"
-                alt="Grand Theft Auto VI"
-              />
-            </div>
-            <div class="pack-info">
-              <div class="pack-label">
-                <i class="dot"></i> قابل دریافت در برنامه
+                    <div class="games translated-games" id="translatedGames">
+            <article class="tgame">
+              <div class="cover tcover">
+                <small>LP / TRANSLATED</small>
+                <img src="cover.png" alt="Grand Theft Auto VI" />
+                <span class="tbadge">ترجمه‌شده</span>
               </div>
-              <h3 dir="ltr">Grand Theft Auto VI</h3>
-              <p>
-                ترجمهٔ بررسی‌شدهٔ دیالوگ‌های بازی، آماده برای ترجمهٔ زیرنویس به
-                فارسی.
-              </p>
-              <div class="pack-tags">
-                <span dir="ltr">PS5</span><span dir="ltr">Xbox Series X|S</span
-                ><span>فارسی</span><span dir="ltr">v1.0.0</span>
+              <div class="gamebody">
+                <h3 dir="ltr">Grand Theft Auto VI</h3>
+                <p class="tdesc">
+                  ترجمهٔ بررسی‌شدهٔ دیالوگ‌های بازی، آماده برای ترجمهٔ زیرنویس به
+                  فارسی.
+                </p>
+                <div class="pack-tags">
+                  <span dir="ltr">PS5</span><span dir="ltr">Xbox Series X|S</span
+                  ><span>فارسی</span><span dir="ltr">v1.0.0</span>
+                </div>
+                <div class="pack-stats tstats">
+                  <div><b>۴۷۳٬۶۸۸</b><small>ردیف ترجمهٔ بازبینی‌شده</small></div>
+                  <div><b>۶</b><small>قابلیت پشتیبانی‌شده</small></div>
+                  <div><b>FA</b><small>زبان بسته</small></div>
+                </div>
+                <div class="pack-tags muted-tags">
+                  <span>زیرنویس</span><span>منو</span><span>تلفن</span
+                  ><span>چت</span><span>آیکون</span><span>متن صفحات</span>
+                </div>
+                <div class="row">
+                  <a class="btn primary" href="#download"
+                    ><svg class="ico"><use href="#i-down" /></svg> دریافت
+                    برنامه</a
+                  ><a
+                    class="btn ghost"
+                    href="https://github.com/ronhayes/lingoplay-ai-core"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-repo-core
+                    >منبع برنامه <svg class="ico"><use href="#i-link" /></svg
+                  ></a>
+                </div>
               </div>
-              <div class="pack-stats">
-                <div><b>۴۷۳٬۶۸۸</b><small>ردیف ترجمهٔ بازبینی‌شده</small></div>
-                <div><b>۶</b><small>قابلیت پشتیبانی‌شده</small></div>
-                <div><b>FA</b><small>زبان بسته</small></div>
-              </div>
-              <div class="pack-tags muted-tags">
-                <span>زیرنویس</span><span>منو</span><span>تلفن</span
-                ><span>چت</span><span>آیکون</span><span>متن صفحات</span>
-              </div>
-              <div class="actions">
-                <a class="btn primary" href="#download"
-                  ><svg class="ico"><use href="#i-down" /></svg> دریافت برنامه
-                  برای مدیریت بسته</a
-                ><a class="btn ghost" href="#studio">تجربهٔ پیش‌نمایش</a>
-                ><a
-                  class="btn ghost"
-                  href="https://github.com/renhayes/lingoplay-ai-core"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-repo-core
-                  >منبع برنامه <svg class="ico"><use href="#i-link" /></svg
-                ></a>
-              </div>
-            </div>
-          </article>
+            </article>
+          </div>
           <p class="notice">
             برای دریافت ترجمه، بخش بسته‌ها را در برنامه باز کن. برنامه پیش از
             نصب، امضای بسته را بررسی می‌کند.
@@ -3092,6 +3176,7 @@
           'Check the language, version and supported features before installing a pack.',
         'انتشارهای پروژه': 'Releases',
         'قابل دریافت در برنامه': 'Available in the app',
+        'ترجمه‌شده': 'Translated',
         'ترجمهٔ بررسی‌شدهٔ دیالوگ‌های بازی، آماده برای ترجمهٔ زیرنویس به فارسی.':
           'Reviewed dialogue translation, ready for Persian subtitling.',
         'منبع برنامه': 'Program source',
@@ -3442,6 +3527,7 @@
               platforms,
               genre[lang],
               sources[0],
+              'art/roadmap/' + id + '.jpg',
             ];
           },
         );
@@ -3489,8 +3575,8 @@
         $('#games').innerHTML = found.length
           ? found
               .map(
-                ([id, name, code, tone, platforms, genre]) =>
-                  `<article class="game"><div class="cover" data-code="${code}" style="--tone:${tone}"><small>LP / ROADMAP</small><strong>${escapeHTML(name)}</strong></div><div class="gamebody"><h3>${escapeHTML(name)}</h3><div class="gamemeta"><span>${escapeHTML(genre)}</span><span class="en">${platforms.map((p) => ({ ps4: 'PS4', ps5: 'PS5', 'xbox-series': 'XSX|S' })[p]).join(' · ')}</span></div><div class="row"><button class="btn" data-detail="${id}">${tr('جزئیات')}</button><button class="btn heart ${watch.has(id) ? 'saved' : ''}" data-watch="${id}" aria-label="${watch.has(id) ? tr('حذف از پیگیری') : tr('افزودن به پیگیری')}" aria-pressed="${watch.has(id)}">${ico('heart')}</button></div></div></article>`,
+                ([id, name, code, tone, platforms, genre, , artUrl]) =>
+                  `<article class="game"><div class="cover" data-code="${code}" style="--tone:${tone}"><img class="coverimg" src="${artUrl}" alt="" loading="lazy" onerror="this.remove()" /><small>LP / ROADMAP</small><strong>${escapeHTML(name)}</strong></div><div class="gamebody"><h3>${escapeHTML(name)}</h3><div class="gamemeta"><span>${escapeHTML(genre)}</span><span class="en">${platforms.map((p) => ({ ps4: 'PS4', ps5: 'PS5', 'xbox-series': 'XSX|S' })[p]).join(' · ')}</span></div><div class="row"><button class="btn" data-detail="${id}">${tr('جزئیات')}</button><button class="btn heart ${watch.has(id) ? 'saved' : ''}" data-watch="${id}" aria-label="${watch.has(id) ? tr('حذف از پیگیری') : tr('افزودن به پیگیری')}" aria-pressed="${watch.has(id)}">${ico('heart')}</button></div></div></article>`,
               )
               .join('')
           : `<div class="empty">${tr('عنوانی با این فیلتر پیدا نشد.')}</div>`;
@@ -3850,63 +3936,57 @@
         pagescript: tr('متن صفحات'),
       };
       function renderPack(rows) {
-        const pack = rows.find(
-          (p) => p.game_id === 'gta6' && p.data_status === 'published',
+        const packs = (Array.isArray(rows) ? rows : []).filter(
+          (p) => p && p.data_status === 'published',
         );
-        if (!pack) return;
-        const img = $('.pack-art img');
-        if (img) {
-          img.setAttribute('src', pack.art || 'cover.png');
-          img.setAttribute('alt', pack.display_name);
-        }
-        const name = $('.pack-info h3');
-        if (name) name.textContent = tr(pack.display_name);
-        const desc = $('.pack-info > p');
-        if (desc) desc.textContent = tr(pack.description);
-        // tag chips: platforms, language, version
-        const tagBox = $('.pack-info .pack-tags');
-        const tagSpans = tagBox
-          ? [...tagBox.querySelectorAll('span')]
-          : [];
-        const platforms = Array.isArray(pack.platforms)
-          ? pack.platforms
-          : [];
-        const languages = Array.isArray(pack.languages)
-          ? pack.languages
-          : [];
-        const versions = pack.versions || {};
-        let i = 0;
-        for (const p of platforms) {
-          if (i < tagSpans.length)
-            tagSpans[i++].textContent = PACK_PLATFORM_LABELS[p] || p;
-        }
-        for (const l of languages) {
-          if (i < tagSpans.length)
-            tagSpans[i++].textContent = PACK_LANGUAGE_LABELS[l] || l;
-        }
-        if (i < tagSpans.length) {
-          tagSpans[i].textContent =
-            'v' + (versions.fa || versions[languages[0]] || '');
-        }
-        // stat values: lines, capability count, language code
-        const stats = $$('.pack-info .pack-stats b');
-        const caps = Array.isArray(pack.capabilities)
-          ? pack.capabilities
-          : [];
-        const statValues = [
-          fa(pack.lines),
-          String(caps.length),
-          ...languages.map((l) => l.toUpperCase()),
-        ];
-        for (let k = 0; k < stats.length && k < statValues.length; k++)
-          stats[k].textContent = statValues[k];
-        // capability chips
-        const capBox = $('.pack-info .muted-tags');
-        const capSpans = capBox
-          ? [...capBox.querySelectorAll('span')]
-          : [];
-        for (let k = 0; k < caps.length && k < capSpans.length; k++)
-          capSpans[k].textContent = PACK_CAPABILITY_LABELS[caps[k]] || caps[k];
+        const box = $('#translatedGames');
+        if (!box || !packs.length) return;
+        box.innerHTML = packs
+          .map((pack) => {
+            const platforms = Array.isArray(pack.platforms)
+              ? pack.platforms
+              : [];
+            const languages = Array.isArray(pack.languages)
+              ? pack.languages
+              : [];
+            const caps = Array.isArray(pack.capabilities)
+              ? pack.capabilities
+              : [];
+            const versions = pack.versions || {};
+            const lang0 = languages[0] || 'fa';
+            const tags = [
+              ...platforms.map(
+                (p) =>
+                  `<span dir="ltr">${escapeHTML(PACK_PLATFORM_LABELS[p] || p)}</span>`,
+              ),
+              ...languages.map(
+                (l) => `<span>${escapeHTML(PACK_LANGUAGE_LABELS[l] || l)}</span>`,
+              ),
+              `<span dir="ltr">v${escapeHTML(String(versions[lang0] || versions.fa || ''))}</span>`,
+            ].join('');
+            const statValues = [
+              fa(pack.lines || 0),
+              String(caps.length),
+              languages.map((l) => l.toUpperCase()).join(' ') || 'FA',
+            ];
+            const statLabels = [
+              tr('ردیف ترجمهٔ بازبینی‌شده'),
+              tr('قابلیت پشتیبانی‌شده'),
+              tr('زبان بسته'),
+            ];
+            return `<article class="tgame"><div class="cover tcover"><small>LP / TRANSLATED</small><img src="${escapeHTML(pack.art || 'cover.png')}" alt="${escapeHTML(pack.display_name)}" /><span class="tbadge">${tr('ترجمه‌شده')}</span></div><div class="gamebody"><h3 dir="ltr">${escapeHTML(pack.display_name)}</h3><p class="tdesc">${escapeHTML(tr(pack.description || ''))}</p><div class="pack-tags">${tags}</div><div class="pack-stats">${statValues
+              .map(
+                (v, k) =>
+                  `<div><b>${escapeHTML(v)}</b><small>${escapeHTML(statLabels[k])}</small></div>`,
+              )
+              .join('')}</div><div class="pack-tags muted-tags">${caps
+              .map(
+                (c) =>
+                  `<span>${escapeHTML(PACK_CAPABILITY_LABELS[c] || c)}</span>`,
+              )
+              .join('')}</div><div class="row"><a class="btn primary" href="#download"><svg class="ico"><use href="#i-down" /></svg> ${tr('دریافت برنامه')}</a><a class="btn ghost" href="https://github.com/ronhayes/lingoplay-ai-core" target="_blank" rel="noopener noreferrer" data-repo-core>${tr('منبع برنامه')} <svg class="ico"><use href="#i-link" /></svg></a></div></div></article>`;
+          })
+          .join('');
       }
       renderPack(embeddedCatalog);
       if (location.protocol !== 'file:') {
