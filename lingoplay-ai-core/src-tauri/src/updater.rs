@@ -95,12 +95,51 @@ fn http() -> reqwest::blocking::Client {
 
 /// The latest release, if newer than this build.
 pub fn check() -> Result<Option<Update>> {
-    let r = http().get(RELEASES).header("Accept", "application/vnd.github+json").timeout(Duration::from_secs(20)).send()?;
+    let client = http();
+    let r = match client.get(RELEASES).header("Accept", "application/vnd.github+json").timeout(Duration::from_secs(20)).send() {
+        Ok(response) => response,
+        Err(api_error) if api_error.is_connect() || api_error.is_timeout() => {
+            // Some networks cannot resolve api.github.com but allow github.com.
+            // Resolve the release tag only; installation still requires Ed25519.
+            let page = client.head(RELEASES_PAGE).timeout(Duration::from_secs(12)).send()
+                .and_then(|r| r.error_for_status()).map_err(|_| api_error)?;
+            return release_from_redirect(page.url().as_str(), env!("CARGO_PKG_VERSION"));
+        }
+        Err(e) => return Err(e.into()),
+    };
     if r.status().as_u16() == 404 {
         return Ok(None); // nothing released yet
     }
     let json: serde_json::Value = r.error_for_status()?.json()?;
     Ok(newer_release(&json, env!("CARGO_PKG_VERSION")))
+}
+
+fn release_from_redirect(url: &str, current: &str) -> Result<Option<Update>> {
+    let Some(tag) = url.strip_prefix("https://github.com/ronhayes/lingoplay-ai/releases/tag/v") else {
+        bail!("Unexpected GitHub release address");
+    };
+    if !tag.bytes().all(|b| b.is_ascii_digit() || b == b'.') || parse_version(tag).is_none() {
+        bail!("Unexpected GitHub release version");
+    }
+    if parse_version(tag) <= parse_version(current) {
+        return Ok(None);
+    }
+    let file = if in_app_bundle() { "lingoplay-ai-macos-universal.dmg".to_owned() } else { asset_name() };
+    let download = format!("https://github.com/ronhayes/lingoplay-ai/releases/download/v{tag}/{file}");
+    Ok(Some(Update {
+        version: tag.into(), notes: String::new(), page: url.into(), app_bundle: in_app_bundle(),
+        sig_url: format!("{download}.sig"), url: download,
+    }))
+}
+
+#[test]
+fn fallback_requires_an_official_newer_release() {
+    let url = "https://github.com/ronhayes/lingoplay-ai/releases/tag/v2.1.2";
+    assert!(release_from_redirect(url, "2.1.2").unwrap().is_none());
+    let update = release_from_redirect(url, "2.1.1").unwrap().unwrap();
+    assert_eq!(update.sig_url, format!("{}.sig", update.url));
+    assert!(release_from_redirect(&format!("{url}/other"), "2.1.1").is_err());
+    assert!(release_from_redirect("https://example.org/releases/tag/v3.0.0", "2.1.1").is_err());
 }
 
 /// The releases page, for a release without its own page.

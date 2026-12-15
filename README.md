@@ -1,4 +1,4 @@
-# LingoPlay AI 2.1.2
+# LingoPlay AI 2.1.3
 
 Corresponding desktop source under AGPL-3.0. See LICENSE and NOTICE.md.
 Clone this branch or tag with --recurse-submodules. Install Rust stable, Node.js and the Tauri 2 prerequisites for your platform. Set these public build environment variables:

@@ -85,7 +85,7 @@ const CONFIG_DEFAULT = {
   preview_fps: 60, preview_width: 0, image_brightness: 0, image_contrast: 0, image_saturation: 100,
   image_sharpness: 0, image_matrix: "auto", image_range: "auto", obs_port: 4455, obs_password: "",
   obs_page_port: 8790, snap_service: "", snap_style: "blur", snap_save: true, snap_lan: true,
-  lan_control: false, profile: "gta6_farsisaz", profiles: [], builtins: [], areas: [],
+  lan_control: false, profile: "gta6", profiles: [], builtins: [], areas: [],
   style: {}, profile_opts: {}, fx_view: {}, active_ai_context: "", active_glossary: []
 };
 
@@ -177,37 +177,7 @@ const PLACEHOLDER_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 // The same empty card without its caption: on the hero the caption would float next to the title.
 const PLACEHOLDER_PLAIN = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='225' viewBox='0 0 400 225'%3E%3Crect fill='%2314161d' width='400' height='225'/%3E%3C/svg%3E";
 
-// Phase 19 — TEMPORARY: ten sample cards so the library grid can be reviewed with a full set of
-// covers and titles. They carry no package, are never written to storage, are excluded from every
-// counter and disappear with this block. Set DEMO_GAMES to false (or delete the block) before shipping.
-const DEMO_GAMES = true;
-const DEMO_COVER = (n, a, b) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750" viewBox="0 0 600 750">` +
-  `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>` +
-  `<rect width="600" height="750" fill="url(#g)"/>` +
-  `<circle cx="470" cy="150" r="190" fill="#ffffff08"/>` +
-  `<rect y="560" width="600" height="190" fill="#070A10" opacity=".45"/>` +
-  `<text x="34" y="700" font-family="Segoe UI,Arial" font-size="150" font-weight="800" fill="#ffffff26">${String(n).padStart(2, "0")}</text>` +
-  `</svg>`);
-const DEMO_SAMPLES = [
-  { name: "Sample Saga", platforms: ["ps5", "xbox-series"], c: ["#3F5370", "#141A24"] },
-  { name: "Neon Drift", platforms: ["ps5"], c: ["#5A3E77", "#121722"] },
-  { name: "The Last Signal", platforms: ["xbox-series"], c: ["#2D5A55", "#101820"] },
-  { name: "Project Nightfall", platforms: ["ps5", "xbox-series"], c: ["#4A3A2C", "#141312"] },
-  { name: "Skyline Racer 2026", platforms: [], c: ["#6A3D3A", "#1A1214"] },
-  { name: "Iron Valley", platforms: ["xbox-series"], c: ["#3A4A3C", "#111713"] },
-  { name: "Echoes of Europa", platforms: ["ps5", "xbox-series"], c: ["#2F4A6B", "#0F141C"] },
-  { name: "Wild Frontier", platforms: ["ps5"], c: ["#5C4A28", "#171209"] },
-  { name: "Tiny Kingdoms", platforms: ["xbox-series"], c: ["#40527A", "#121624"] },
-  { name: "A Very Long Sample Game Title for Layout", platforms: ["ps5", "xbox-series"], c: ["#4E4A66", "#131320"] }
-].map((s, i) => ({
-  id: `demo-${i + 1}`, name: s.name, genre: "کارت نمونه", platforms: s.platforms,
-  steam: 0, translated: false, demo: true, cover: DEMO_COVER(i + 1, s.c[0], s.c[1])
-}));
-const demoSamples = () => (DEMO_GAMES ? clone(DEMO_SAMPLES) : []);
 const realGames = () => games.filter((g) => !g.demo);
-// Real games always come first; the sample cards sit at the end of the grid.
-const orderGames = () => { games = games.filter((g) => !g.demo).concat(games.filter((g) => g.demo)); };
 
 let games = [];
 let selectedGameId = null;
@@ -279,7 +249,7 @@ const isBuiltin = (p) => (cfg?.builtins || []).some((b) => b.id === p?.id);
 function syncProfile() {
   if (!cfg) return;
   const p = activeProfile();
-  if (!p) return;
+  if (!p || p.id !== cfg.profile) return;
   p.areas = clone(cfg.areas);
   p.style = clone(cfg.style);
   p.pages = clone(cfg.profile_opts);
@@ -293,6 +263,9 @@ function useProfile(id) {
   if (!p) return;
   cfg.profile = p.id;
   cfg.areas = clone(p.areas?.length ? p.areas : [{ ...AREA_DEFAULT }]);
+  for (const area of cfg.areas) {
+    area.enabled = cfg.shown?.[p.id]?.areas?.[area.id] ?? area.enabled;
+  }
   cfg.style = { ...STYLE_DEFAULT, ...(p.style || {}) };
   cfg.profile_opts = { ...PROFILE_OPTS_DEFAULT, ...(p.pages || {}) };
   if (p.timing) {
@@ -665,7 +638,7 @@ function renderLibrary() {
   try {
     stored = JSON.parse(localStorage.getItem("lingo.games") || "[]");
   } catch { stored = []; }
-  stored = stored.map((g) => ({ translated: false, ...g }));
+  stored = Array.isArray(stored) ? stored.filter(g => g && !g.demo).map(g => ({ translated: false, ...g })) : [];
   // Older builds shipped six games. This build has Grand Theft Auto VI only: replace that saved list once, and
   // keep any list the player builds from here on (new games arrive in later updates).
   const stale = !stored.length || !stored.some((g) => g.id === "gta6") || localStorage.getItem("lingo.libraryVersion") !== LIBRARY_VERSION;
@@ -686,7 +659,6 @@ function renderLibrary() {
   // The rail shortcuts are gone; a remembered "installed"/"coming-soon" mode from an older build
   // must not leave the grid filtered with no visible way back.
   libraryMode = "games";
-  if (DEMO_GAMES) games = games.filter((g) => !g.demo).concat(demoSamples());
   // A remembered selection may point at a sample card from the style review; the hero always
   // opens on a real game.
   if (!games.some((g) => g.id === selectedGameId && !g.demo)) selectedGameId = games.find((g) => !g.demo)?.id || games[0].id;
@@ -777,7 +749,7 @@ async function loadGameAssets() {
     // asset list is the authoritative set of installed games.
     const installed = new Set(assets.filter((a) => a && a.id).map((a) => a.id));
     for (const g of games) if (g.catalogOnly) installed.add(g.id);
-    const kept = games.filter((g) => g.demo || installed.has(g.id));
+    const kept = games.filter((g) => installed.has(g.id));
     if (kept.length !== games.length) {
       games = kept;
       if (!games.some((g) => g.id === selectedGameId)) {
@@ -789,7 +761,6 @@ async function loadGameAssets() {
       added = true;
     }
     if (added) updateCounts();
-    orderGames();
     reconcileCatalog();
   } finally {
     // The library is now reconciled with the backend (owner cover, console platforms, no phantom
@@ -1014,12 +985,11 @@ function launchSelectedGame() {
   const installed = packRows.find(p => p.game === game && p.installed && p.lang === cfg.target_lang)
     || packRows.find(p => p.game === game && p.installed);
   if (installed) {
-    const profiles = allProfiles().filter(p => p.game === game);
+    const profiles = gameProfiles(game);
     const preferred = profiles.find(p => p.id === cfg.profile)
       || profiles.find(p => p.id === cfg.game_profiles?.[game]);
-    const profile = preferred && preferred.id !== game ? preferred
-      : profiles.find(p => p.id.startsWith(`data:${game}:`)) || preferred || profiles[0];
-    if (profile && profile.id !== cfg.profile) useProfile(profile.id);
+    const profile = preferred || profiles.find(p => p.id.startsWith(`data:${game}:`)) || profiles[0];
+    if (profile && profile.id !== cfg.profile) chooseProfile(profile.id);
     if (!profile) loadGamePacksFor(game);
   }
   setView("play");
@@ -1741,7 +1711,25 @@ const PROFILE_PRESETS = {
 };
 
 function gameProfiles(gameId) {
+  if (gameId === "gta6") {
+    // Keep old copies in storage, but never offer them as official game modes.
+    return ["gta6", "data:gta6:gta6"].map(id => cfg.builtins.find(p => p.id === id)).filter(Boolean);
+  }
   return allProfiles().filter((profile) => (profile.game || (gameId === "gta6" ? "gta6" : "")) === gameId);
+}
+
+function profileLabel(p) {
+  const en = cfg.ui_lang === "en";
+  if (p.id === "gta6") return en ? "Default" : "پیش‌فرض";
+  if (p.id === "data:gta6:gta6") return en ? "Grand Theft Auto VI — Select regions" : "Grand Theft Auto VI — انتخاب ناحیه‌ها";
+  return p.name || p.id;
+}
+
+function chooseProfile(id) {
+  useProfile(id);
+  if (id === "data:gta6:gta6" && !roiMode() && cfg.areas.some(a=>a.id.startsWith("roi_game-"))) {
+    setRegionMode("combined");
+  }
 }
 
 function ensureGameProfile(gameId, preset = "subtitle-only") {
@@ -1768,22 +1756,22 @@ function areaTitle(a) {
 function profileEditorHtml() {
   const gameId = selectedGameId || games[0]?.id || "gta6";
   const profiles = gameProfiles(gameId);
-  const active = profiles.find((p) => p.id === cfg.profile) || profiles[0] || ensureGameProfile(gameId);
-  if (active && cfg.profile !== active.id) useProfile(active.id);
+  const active = profiles.find((p) => p.id === cfg.profile) || profiles.find(p => p.id === "data:gta6:gta6") || profiles[0] || ensureGameProfile(gameId);
+  if (active && cfg.profile !== active.id) chooseProfile(active.id);
   const gameOptions = games.map((g) => `<option value="${esc(g.id)}" ${g.id === gameId ? "selected" : ""}>${esc(g.name || g.id)}</option>`).join("");
-  const profileOptions = gameProfiles(gameId).map((p) => `<option value="${esc(p.id)}" ${p.id === cfg.profile ? "selected" : ""}>${esc(p.name || p.id)}${p.official ? " · رسمی" : ""}</option>`).join("");
+  const profileOptions = gameProfiles(gameId).map((p) => `<option value="${esc(p.id)}" ${p.id === cfg.profile ? "selected" : ""}>${esc(profileLabel(p))}</option>`).join("");
   const areas = cfg.areas || [];
   const en = cfg.ui_lang === "en";
   const atlas = areas.some(a=>a.id.startsWith("roi_"));
   const mode = roiMode();
-  const hidden = a => atlas && !(mode ? a.id.startsWith(`roi_${mode}-`) : a.id==="screen");
+  const hidden = a => atlas && !(mode ? inScene(a,mode) : a.id==="screen");
   return `
     <section class="profile-editor card ${atlas?"sub-atlas":""}" aria-labelledby="profile-editor-title">
       <div class="section-title-row"><h3 id="profile-editor-title">${en?"Translation regions":"ناحیه‌های ترجمه"}</h3>
         ${atlas ? select("sub-scene",[[ "",en?"Full screen":"کل تصویر"],...Object.entries(roiScenes)
-          .filter(([id])=>areas.some(a=>a.id.startsWith(`roi_${id}-`))).map(([id,n])=>[id,n[en?1:0]])],mode) : ""}
+          .filter(([id])=>areas.some(a=>inScene(a,id))).map(([id,n])=>[id,n[en?1:0]])],mode) : ""}
       </div>
-      <details class="sub-more"><summary>${en?"Game and profile":"بازی و پروفایل"}</summary>
+      <details class="sub-more" open><summary>${en?"Game and profile":"بازی و پروفایل"}</summary>
       <div class="row profile-toolbar profile-selectors">
         <label class="field grow"><span>بازی</span><select id="profile-game">${gameOptions}</select></label>
         <label class="field grow"><span>پروفایل</span><select id="profile-choice">${profileOptions}</select></label>
@@ -1793,10 +1781,10 @@ function profileEditorHtml() {
         <button type="button" class="btn profile-preset" data-preset="subtitle-only">${en?"Subtitles only":"فقط زیرنویس"}</button>
         <button type="button" class="btn profile-preset" data-preset="multi-region">${en?"Multiple regions":"چند ناحیه"}</button>
         <button type="button" class="btn profile-preset" data-preset="full-screen">${en?"Full screen":"کل تصویر"}</button>
-        <button type="button" class="btn" id="profile-duplicate">کپی پروفایل</button>
+        ${gameId==="gta6" ? "" : '<button type="button" class="btn" id="profile-duplicate">کپی پروفایل</button>'}
         <button type="button" class="btn" id="profile-reset">بازنشانی رسمی</button>
         <button type="button" class="btn" id="profile-export">خروجی</button>
-        <button type="button" class="btn" id="profile-import">ورودی</button>
+        ${gameId==="gta6" ? "" : '<button type="button" class="btn" id="profile-import">ورودی</button>'}
         </div>
       </div>
       </details>
@@ -1808,6 +1796,7 @@ function profileEditorHtml() {
       </details>
       <div class="profile-areas" id="profile-areas" ${atlas&&!mode?"hidden":""}>
         ${areas.map((a, i) => hidden(a) ? "" : `
+          ${mode==="combined" && sceneName(a)!==sceneName(areas[i-1]) ? `<h4 class="roi-group">${esc(sceneName(a))}</h4>` : ""}
           <div class="profile-area-row" data-area-index="${i}" data-area-id="${esc(a.id || `area-${i + 1}`)}">
             <label class="sub-toggle">
               <input class="profile-area-enabled" type="checkbox" role="switch" ${a.enabled !== false ? "checked" : ""}>
@@ -1913,10 +1902,18 @@ function bindProfileEditor(root) {
     useProfile(p.id);
     renderSubtitle(root);
   });
-  choice?.addEventListener("change", () => { useProfile(choice.value); renderSubtitle(root); });
+  choice?.addEventListener("change", () => { chooseProfile(choice.value); renderSubtitle(root); });
   $$(".profile-preset").forEach((button) => button.addEventListener("click", () => {
     const preset = button.dataset.preset;
-    if (scene) {
+    if (!scene && selectedGameId === "gta6" && gameProfiles("gta6").some(p => p.id === "data:gta6:gta6")) {
+      useProfile("data:gta6:gta6");
+    }
+    if (scene || cfg.areas.some(a=>a.id.startsWith("roi_"))) {
+      if (preset==="multi-region") {
+        setRegionMode("combined");
+        renderSubtitle(root);
+        return;
+      }
       const mode = preset==="full-screen" ? "" : "game";
       const changes = Object.fromEntries(cfg.areas.filter(a=>a.id.startsWith("roi_game-")).map(a=>[a.id,
         preset==="subtitle-only" ? a.id==="roi_game-subtitle" : !["roi_game-map_ignore","roi_game-status"].includes(a.id)]));
@@ -2088,7 +2085,7 @@ function bindProfileEditor(root) {
   $("#profile-reset")?.addEventListener("click", async () => {
     const p = activeProfile();
     if (!p || !window.confirm("پروفایل فعلی با نسخهٔ رسمی جایگزین شود؟")) return;
-    const official = gameProfiles(selectedGameId).find((candidate) => candidate.official || isBuiltin(candidate));
+    const official = isBuiltin(p) ? p : gameProfiles(selectedGameId).find((candidate) => candidate.official || isBuiltin(candidate));
     if (!official) { toast("پروفایل رسمی این بازی پیدا نشد."); return; }
     cfg.areas = clone(official.areas).map((a) => ({ ...AREA_DEFAULT, ...a }));
     cfg.style = { ...STYLE_DEFAULT, ...(official.style || {}) };
@@ -2593,7 +2590,7 @@ function vaultCard(entry, index) {
       <p class="pv-subtitle">${esc(p ? p.label || p.lang : "ترجمهٔ فارسی • نقشهٔ راه")}</p>
       <div class="pv-platforms" dir="ltr">${platformChips(platforms)}</div>
       <div class="pv-metadata">
-        <div><small>نسخه</small><b dir="ltr">${esc(p?.version || "—")}</b></div>
+        <div><small>${cfg.ui_lang==="en"?"Translation version":"نسخهٔ ترجمه"}</small><b dir="ltr">${esc(p?.version || "—")}</b></div>
         <div><small>حجم</small><b>${esc(fmtBytes(p?.size || p?.local_size))}</b></div>
         <div><small>زبان</small><b>${esc(lang === "fa" ? "فارسی" : lang)}</b></div>
       </div>
@@ -2910,7 +2907,13 @@ async function renderUpdate(root) {
         avail.textContent = t("نسخهٔ جدیدی نیست");
         say(t("برنامه به‌روز است."));
       }
-    } catch (e) { say(`${t("خطا در بررسی:")} ${e}`, true); }
+    } catch (e) {
+      const dns = /dns|11001|no such host|failed to lookup address/i.test(String(e));
+      say(dns ? (cfg.ui_lang === "en"
+        ? "Could not resolve GitHub's address. Check your connection and DNS, then try again."
+        : "نشانی گیت‌هاب پیدا نشد. اتصال اینترنت و تنظیمات DNS را بررسی کنید و دوباره تلاش کنید.")
+        : `${t("خطا در بررسی:")} ${e}`, true);
+    }
   };
   btnCheck?.addEventListener("click", check);
   btnInst?.addEventListener("click", async () => {
@@ -3459,6 +3462,7 @@ function studioEngine() {
 // same config and save path as the Settings tabs (no parallel state, no second source of truth).
 let packScan = null;
 const roiScenes = {
+  combined:["انتخاب آزاد از همهٔ بخش‌ها","Choose across sections"],
   game:["گیم‌پلی","Gameplay"], phone:["صفحهٔ اصلی موبایل","Phone"],
   contacts:["پیام‌ها و مخاطبان","Messages and contacts"], call:["تماس و پیامک","Calls and texts"],
   settings:["تنظیمات بازی","Game settings"], pause:["منوی توقف","In-game pause menu"],
@@ -3467,9 +3471,16 @@ const roiScenes = {
   live:["پخش زنده","Livestream"], profile:["شخصیت و پیشرفت","Character and progress"],
   photo:["دوربین و عکاسی","Photo studio"], other:["سایر فعالیت‌ها","Other activities"]
 };
+function inScene(area,id) {
+  return area.id.startsWith(id==="combined" ? "roi_" : `roi_${id}-`);
+}
+function sceneName(area) {
+  const id=area?.id.match(/^roi_([^-]+)-/)?.[1];
+  return roiScenes[id]?.[cfg.ui_lang==="en"?1:0] || "";
+}
 function roiMode() {
   return Object.keys(roiScenes).find(id=>cfg.shown?.[cfg.profile]?.pages?.[`roi_mode_${id}`] &&
-    cfg.areas.some(a=>a.id.startsWith(`roi_${id}-`))) || "";
+    cfg.areas.some(a=>inScene(a,id))) || "";
 }
 function setRegionMode(id,changes={}) {
   const mode=roiMode();
@@ -3480,8 +3491,19 @@ function setRegionMode(id,changes={}) {
   prefs.areas ||= {};
   for (const k of Object.keys(roiScenes)) delete prefs.pages[`roi_mode_${k}`];
   if(id) prefs.pages[`roi_mode_${id}`]=true;
-  for(const a of cfg.areas.filter(a=>a.id.startsWith(`roi_${id}-`))) {
-    const on=changes[a.id] ?? prefs.areas[a.id] ?? !["roi_game-map_ignore","roi_game-status","roi_other-full"].includes(a.id);
+  // Keep the combined selection separate from individual scene presets.
+  for(const a of cfg.areas.filter(a=>a.id.startsWith("roi_"))) {
+    const single=`single:${a.id}`, combined=`combined:${a.id}`;
+    if(mode==="combined" && id!=="combined") {
+      prefs.areas[a.id]=a.enabled=prefs.areas[single];
+    }
+    if(!inScene(a,id)) continue;
+    const initial=!["roi_game-map_ignore","roi_game-status","roi_other-full"].includes(a.id);
+    if(id==="combined" && mode!=="combined") prefs.areas[single]=prefs.areas[a.id] ?? initial;
+    const on=changes[a.id] ?? (id==="combined"
+      ? prefs.areas[combined] ?? (a.id==="roi_game-subtitle")
+      : prefs.areas[a.id] ?? initial);
+    if(id==="combined") prefs.areas[combined]=on;
     prefs.areas[a.id]=a.enabled=on;
   }
   for(const key of Object.keys(lastSegs)) if(key.startsWith("pack-")) forgetBlock(key);
@@ -3501,10 +3523,10 @@ function renderRegions() {
   $("#roiTitle").textContent=en?"Translation regions":"ناحیه‌های ترجمه";
   select.replaceChildren(new Option(en?"Full screen":"کل تصویر",""));
   for(const [id,names] of Object.entries(roiScenes)) {
-    if(areas.some(a=>a.id.startsWith(`roi_${id}-`))) select.add(new Option(names[labels],id));
+    if(areas.some(a=>inScene(a,id))) select.add(new Option(names[labels],id));
   }
   select.value=mode;
-  const rows=id=>areas.filter(a=>a.id.startsWith(`roi_${id}-`));
+  const rows=id=>areas.filter(a=>inScene(a,id));
   const update=setRegionMode;
   select.onchange=()=>update(select.value);
   $("#roiOptions").hidden=!mode;
@@ -3519,7 +3541,14 @@ function renderRegions() {
     btn.onclick=()=>update(mode,Object.fromEntries(current.map(a=>[a.id,on])));
   }
   list.replaceChildren();map.replaceChildren();
+  map.classList.toggle("combined",mode==="combined");
   for(const [i,a] of current.entries()){
+    if(mode==="combined" && sceneName(a)!==sceneName(current[i-1])) {
+      const heading=document.createElement("h4");
+      heading.className="roi-group";
+      heading.textContent=sceneName(a);
+      list.append(heading);
+    }
     const label=document.createElement("label"), box=document.createElement("input"), region=document.createElement("span");
     const number=en?String(i+1):toFaDigits(i+1);
     box.type="checkbox"; box.checked=enabled(a); box.value=a.id;
@@ -3605,9 +3634,9 @@ function renderStudioQuick() {
   }
   const profileSelect = $("#quickProfile");
   if (profileSelect) {
-    profileSelect.innerHTML = allProfiles().map((p) => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join("");
+    profileSelect.innerHTML = gameProfiles(selectedGameId || activeProfile()?.game).map((p) => `<option value="${esc(p.id)}">${esc(profileLabel(p))}</option>`).join("");
     profileSelect.value = cfg.profile || "";
-    profileSelect.onchange = () => { useProfile(profileSelect.value); renderStudioQuick(); };
+    profileSelect.onchange = () => { chooseProfile(profileSelect.value); renderStudioQuick(); };
   }
   const engineSelect = $("#quickEngine");
   if (engineSelect) {

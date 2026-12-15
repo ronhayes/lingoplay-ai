@@ -1,0 +1,16 @@
+{
+  "fa": [
+    "زیرنویس دیالوگ پس از تغییر یا ناپدید شدن متن یک ثانیه می‌ماند. اندازه و جای کادر برای متن یکسان ثابت می‌ماند.",
+    "در Grand Theft Auto VI بین پروفایل پیش‌فرض و انتخاب ناحیه‌ها جابه‌جا شوید. می‌توانید از ۱۴ بخش، چند ناحیه را هم‌زمان فعال کنید.",
+    "کارت‌های نمونه حذف شدند و پیام‌های NO VIDEO و NO SIGNAL کارت کپچر روی صفحهٔ سیاه فیلتر می‌شوند.",
+    "نسخهٔ ترجمهٔ فارسی 1.0.0 جدا از نسخهٔ برنامه نمایش داده می‌شود. نیازی به دانلود دوباره نیست.",
+    "برای بررسی به‌روزرسانی هنگام خطای اتصال به API گیت‌هاب مسیر جایگزین اضافه شد."
+  ],
+  "en": [
+    "Dialogue stays visible for one second after the source changes or disappears. The box stays steady while the text is unchanged.",
+    "Choose Default or Select regions for Grand Theft Auto VI. Combine regions from 14 sections in one selection.",
+    "Removed sample cards and filtered centered NO VIDEO and NO SIGNAL notices on black capture screens.",
+    "The Persian translation now shows its own version, 1.0.0. No new download is needed.",
+    "Added a fallback for update checks when the GitHub API cannot be reached."
+  ]
+}

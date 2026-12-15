@@ -859,6 +859,9 @@ const CATALOG_MAX_PACKS: usize = 4096;
 struct CatalogPack {
     game: String,
     lang: String,
+    /// Content version, independent of signed container and profile versions.
+    #[serde(default)]
+    translation_version: Option<String>,
     #[serde(default = "default_catalog_package_type")]
     package_type: String,
     #[serde(default)]
@@ -1190,7 +1193,8 @@ fn validate_catalog(c: &Catalog) -> Result<(), String> {
         if p.size > PACK_MAX_BYTES as u64 {
             return Err("اندازهٔ بسته در فهرست بیش از حد بزرگ است.".into());
         }
-        if p.version.is_empty() || !is_semver(&p.version) {
+        if p.version.is_empty() || !is_semver(&p.version)
+            || p.translation_version.as_deref().is_some_and(|v| !is_semver(v)) {
             return Err("نسخهٔ بسته در فهرست معتبر نیست.".into());
         }
         if let Some(version) = &p.minimum_app_version && !is_semver(version) {
@@ -2129,6 +2133,16 @@ fn local_pack_files(app: &AppHandle, game: &str, lang: &str) -> (Option<PathBuf>
     (installed, bundled)
 }
 
+// The first reviewed edition predates translation_version. Match the payload,
+// never downgrade the signed package version used by install and rollback.
+fn translation_edition(hash: &str, package_version: &str) -> String {
+    if hash.eq_ignore_ascii_case("f763b6ab9c0b5cc6b6ae05263d5da6feb293b80c31e04706db983a2fac1be651") {
+        "1.0.0".into()
+    } else {
+        package_version.to_owned()
+    }
+}
+
 fn pack_status(app: &AppHandle, pack: &CatalogPack) -> PackStatus {
     let Ok(game) = game_id(&pack.game) else {
         return PackStatus { game: pack.game.clone(), lang: pack.lang.clone(), version: pack.version.clone(), size: pack.size, sha256: pack.sha256.clone(), label: pack.label.clone(), installed: false, bundled: false, up_to_date: false, local_size: 0, signed: !pack.signature.trim().is_empty() };
@@ -2147,10 +2161,16 @@ fn pack_status(app: &AppHandle, pack: &CatalogPack) -> PackStatus {
         && local.and_then(|p| pack_ids(p).and_then(|(g, l)| cached_pack_probe(p, &g, &l).sha256))
             .is_some_and(|have| have == want);
     let offline = installed.is_some() && pack.signature.trim().is_empty();
+    let version = if let Some(path) = installed.as_ref().filter(|_| offline) {
+        let hash = cached_pack_probe(path, &game, &lang).sha256.unwrap_or_default();
+        translation_edition(&hash, &pack_version(path).unwrap_or_default())
+    } else {
+        pack.translation_version.clone().unwrap_or_else(|| translation_edition(&want, &pack.version))
+    };
     PackStatus {
         game,
         lang,
-        version: if offline { installed.as_ref().and_then(|path| pack_version(path)).unwrap_or_default() } else { pack.version.clone() },
+        version,
         size: if offline { local_size } else { pack.size },
         sha256: pack.sha256.clone(),
         label: pack.label.clone(),
@@ -2185,9 +2205,10 @@ fn catalog_statuses(app: &AppHandle, offline: bool) -> Result<Vec<PackStatus>, S
                         || out.iter().any(|p| p.game == game && p.lang == lang)
                         || !cached_pack_probe(&path, &game, &lang).valid { continue; }
                     let size = entry.metadata().map(|m| m.len()).unwrap_or_default();
+                    let hash = cached_pack_probe(&path, &game, &lang).sha256.unwrap_or_default();
                     out.push(PackStatus {
                         game: game.clone(), lang, installed: true, bundled: false, signed: false,
-                        up_to_date: false, local_size: size, size, version: pack_version(&path).unwrap_or_default(),
+                        up_to_date: false, local_size: size, size, version: translation_edition(&hash, &pack_version(&path).unwrap_or_default()),
                         sha256: String::new(), label: "بستهٔ دانلودشده".into(),
                     });
                 }

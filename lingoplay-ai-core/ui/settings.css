@@ -189,6 +189,9 @@
 #roiMap span{position:absolute;border:1px dashed #647180;font:10px/1.1 monospace;color:#adb7c5;padding-inline:2px}
 #roiMap span.on{border:1px solid #64d2c8;background:#64d2c81c;color:#b8fff9}
 #roiMap span.focus{z-index:2;background:#473314;border:1px solid #f2bb59;color:white}
+#roiMap.combined span:not(.on):not(.focus){visibility:hidden}
+.roi-group{font-size:13px;color:var(--gold);margin:16px 0 6px}
+#roiList{max-height:42vh;overflow-y:auto;overscroll-behavior:contain}
 .roi-actions,#roiList label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:420}
 .roi-actions{margin:10px 0;color:#9be0d9}
 .roi-actions span{margin-inline-end:auto}

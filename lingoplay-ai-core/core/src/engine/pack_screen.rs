@@ -33,7 +33,11 @@ fn selected_regions(cfg: &Config, ix: f64, iy: f64) -> Vec<Region> {
     else {
         return vec![];
     };
-    let prefix = format!("roi_{mode}-");
+    let prefix = if mode == "combined" {
+        "roi_".to_owned()
+    } else {
+        format!("roi_{mode}-")
+    };
     let (w, h) = (1. - 2. * ix, 1. - 2. * iy);
     cfg.areas
         .iter()
@@ -414,6 +418,39 @@ fn hide(ctx: &Context, area: &str) {
     ctx.sink.emit("translation", serde_json::json!({"area":area,"en":"","segments":[],"en_segments":[],"line_h":0,"at":0,"cached":false,"stats":""}));
 }
 
+// Capture adapters can output a real black video frame with a centered
+// status label. Different OCR passes may split the two words.
+fn capture_notice(crop: &Crop, readings: &[Vec<Word>]) -> bool {
+    let mut no = false;
+    let mut status = false;
+    for word in readings.iter().flatten() {
+        let (x, y, w, h) = word.rect;
+        let dx = (x + w / 2).abs_diff(crop.w / 2);
+        let dy = (y + h / 2).abs_diff(crop.h / 2);
+        if dx > crop.w / 7 || dy > crop.h / 12 {
+            continue;
+        }
+        match word.text.trim().to_ascii_uppercase().as_str() {
+            "NO" => no = true,
+            "VIDEO" | "SIGNAL" => status = true,
+            "NO VIDEO" | "NO SIGNAL" | "NOVIDEO" | "NOSIGNAL" => {
+                no = true;
+                status = true;
+            }
+            _ => {}
+        }
+    }
+    no && status && (1..20).all(|row| {
+        (1..32).all(|col| {
+            if (9..=11).contains(&row) && (11..=21).contains(&col) {
+                return true;
+            }
+            let (r, g, b) = crop.px(crop.w * col / 32, crop.h * row / 20);
+            r.max(g).max(b) < 36
+        })
+    })
+}
+
 impl Screen {
     pub(super) fn clear(&mut self, ctx: &Context) {
         self.last_frame = None;
@@ -536,6 +573,15 @@ impl Screen {
                 }
                 readings.insert(0, words);
             }
+        }
+        if capture_notice(&crop, &readings) {
+            self.missed.clear();
+            self.hide_remaining(ctx);
+            if self.counts != Some((0, 0)) {
+                self.counts = Some((0, 0));
+                ctx.sink.emit("pack-scan", serde_json::json!({"lines":0,"matches":0}));
+            }
+            return;
         }
         let mut detected = Vec::new();
         for words in &readings {
@@ -755,17 +801,27 @@ impl Screen {
         for block in blocks {
             let [x, y, w, h] = block.rect;
             let rect = [x / fw, y / fh, w / fw, h / fh];
+            let dialogue = dialogue_box(rect, block.line_h / fh, iy)
+                && !block.en.contains('🎮')
+                && !block.en.contains('⟦')
+                && light_panel(&crop, block.rect).is_none()
+                && (self.regions.is_empty() || self.regions.iter().any(|r| {
+                    r.enabled && matches!(r.id.as_str(), "roi_game-subtitle" | "roi_call-call_dialogue" | "roi_other-full")
+                }));
+            let prefix = if dialogue { "pack-caption-" } else { "pack-" };
             // Match by position, not reading order. A blinking HUD label
             // must not renumber or clear an unrelated subtitle.
             let area = self
                 .visible
                 .iter()
-                .filter(|(_, v)| v.text_box.is_some_and(|r| overlaps(r, rect)))
-                .max_by_key(|(_, v)| v.segments == block.segs)
+                .filter(|(key, v)| key.starts_with("pack-caption-") == dialogue
+                    && v.text_box.is_some_and(|r| overlaps(r, rect)
+                        || (dialogue && (r[1]+r[3]-rect[1]-rect[3]).abs() < 0.045)))
+                .max_by_key(|(_, v)| (v.segments == block.segs, v.text_box.is_some_and(|r| overlaps(r, rect))))
                 .map(|(key, _)| key.clone())
                 .unwrap_or_else(|| {
                     loop {
-                        let key = format!("pack-{free}");
+                        let key = format!("{prefix}{free}");
                         free += 1;
                         if !self.visible.contains_key(&key) && !next.contains_key(&key) {
                             break key;
@@ -774,12 +830,11 @@ impl Screen {
                 });
             let old = self.visible.remove(&area);
             if let Some(prev) = &old {
-                if hold_caption(prev, unix_ms(started)) && !fragment(&block.en, &prev.en) {
-                    self.missed.remove(&area);
+                if dialogue && keep_dialogue(&mut self.missed, &area, started, prev.segments == block.segs) {
                     next.insert(area, prev.clone());
                     continue;
                 }
-                if prev.segments != block.segs
+                if !dialogue && prev.segments != block.segs
                     && fragment(&prev.en, &block.en)
                     && within_grace(&mut self.missed, &area, started, grace)
                 {
@@ -843,8 +898,11 @@ impl Screen {
             });
             if !replaced
                 && next.len() < 64
-                && (hold_caption(&prev, unix_ms(started))
-                    || within_grace(&mut self.missed, &area, started, grace))
+                && if area.starts_with("pack-caption-") {
+                    keep_dialogue(&mut self.missed, &area, started, false)
+                } else {
+                    within_grace(&mut self.missed, &area, started, grace)
+                }
             {
                 next.insert(area, prev);
             } else {
@@ -856,11 +914,22 @@ impl Screen {
     }
 }
 
-fn hold_caption(prev: &TranslationEvent, now: u64) -> bool {
-    now.saturating_sub(prev.at) < 1000
-        && prev.text_box.is_some_and(|[x, y, w, _]| {
-            y >= 0.76 && (x + w / 2. - 0.5).abs() < 0.11 && prev.line_h >= 0.018
-        })
+fn dialogue_box([x, y, w, h]: [f64; 4], line: f64, inset: f64) -> bool {
+    let height = 1. - 2. * inset;
+    (0.755..0.91).contains(&((y - inset) / height))
+        && (y + h / 2. - inset) / height < 0.92
+        && (x + w / 2. - 0.5).abs() < 0.11
+        && (0.014..0.045).contains(&(line / height))
+}
+
+// Missing and replacement reads share one deadline. A confirmed line keeps
+// its original rectangle even when OCR jitters between one and two rows.
+fn keep_dialogue(missed: &mut HashMap<String, Instant>, area: &str, now: Instant, same: bool) -> bool {
+    if same {
+        missed.remove(area);
+        return true;
+    }
+    within_grace(missed, area, now, Duration::from_secs(1))
 }
 
 fn within_grace(
@@ -1684,6 +1753,32 @@ fn collect_groups(
 mod tests {
     use super::*;
     #[test]
+    fn dialogue_grace_starts_at_change_and_resets_on_recovery() {
+        let mut missed = HashMap::new();
+        let t = Instant::now();
+        let mut keep = |ms, same| keep_dialogue(&mut missed, "pack-caption-0", t + Duration::from_millis(ms), same);
+        assert!(keep(0, true));
+        assert!(keep(5000, false));
+        assert!(keep(5800, true));
+        assert!(keep(6000, false));
+        assert!(keep(6999, false));
+        assert!(!keep(7000, false));
+        assert!(dialogue_box([0.3, 0.81, 0.4, 0.05], 0.017, 0.09));
+        assert!(!dialogue_box([0.3, 0.93, 0.4, 0.025], 0.025, 0.0));
+        assert!(!dialogue_box([0.02, 0.2, 0.3, 0.04], 0.023, 0.0));
+    }
+    #[test]
+    fn no_video_on_black_is_not_a_game_menu() {
+        let mut crop = Crop { w: 640, h: 360, rgba: vec![0; 640*360*4] };
+        let word = |text: &str, x| Word { text: text.into(), rect: (x, 172, 38, 16), line: 0 };
+        let mut readings = vec![vec![word("NO", 275)]];
+        assert!(!capture_notice(&crop, &readings));
+        readings.push(vec![word("Video", 321)]);
+        assert!(capture_notice(&crop, &readings));
+        crop.rgba.fill(110);
+        assert!(!capture_notice(&crop, &readings));
+    }
+    #[test]
     fn pager_dots_stay_out_of_controller_instruction() {
         let mut m = memory::Memory::load(
             std::env::temp_dir().join(format!("lp-pager-{}", std::process::id())),
@@ -1853,6 +1948,22 @@ mod tests {
         let limited = selected_regions(&cfg, 0.09, 0.09);
         assert!(!includes(&limited, [0.11, 0.37, 0.15, 0.02]));
         assert!(!includes(&limited, [0.73, 0.65, 0.1, 0.02]));
+    }
+
+    #[test]
+    fn combined_mode_keeps_only_selected_regions_across_scenes() {
+        let mut cfg = Config::default();
+        cfg.areas = ["roi_game-subtitle", "roi_contacts-contacts_body", "roi_settings-settings_all", "screen"]
+            .into_iter().enumerate().map(|(i, id)| crate::config::Area {
+                id: id.into(), enabled: i != 2, x: i as f64 * 0.25, y: 0., w: 0.2, h: 0.5,
+                ..Default::default()
+            }).collect();
+        cfg.shown.entry(cfg.profile.clone()).or_default().pages.insert("roi_mode_combined".into(), true);
+        let regions = selected_regions(&cfg, 0., 0.);
+        assert!(includes(&regions, [0., 0., 0.1, 0.1]));
+        assert!(includes(&regions, [0.25, 0., 0.1, 0.1]));
+        assert!(!includes(&regions, [0.5, 0., 0.1, 0.1]));
+        assert!(!includes(&regions, [0.75, 0., 0.1, 0.1]));
     }
 
     #[test]
