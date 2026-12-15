@@ -19,10 +19,10 @@
       "icons",
       "pagescript"
     ],
-    "lines": 473688,
+    "lines": 515635,
     "data_status": "published",
     "versions": {
-      "fa": "1.0.0"
+      "fa": "1.0.1"
     },
     "art": "cover.png"
   }
