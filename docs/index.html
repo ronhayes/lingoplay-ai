@@ -2598,14 +2598,7 @@
               rel="noopener noreferrer"
               >انتشارهای پروژه <svg class="ico"><use href="#i-link" /></svg
             ></a>
-            <a
-              class="btn ghost"
-              href="https://github.com/ronhayes/lingoplay-ai-core"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-repo-core
-              >منبع برنامه <svg class="ico"><use href="#i-link" /></svg
-            ></a>
+            <a class="btn ghost" href="https://github.com/ronhayes/lingoplay-ai/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases <svg class="ico"><use href="#i-link" /></svg></a>
           </div>
                     <div class="games translated-games" id="translatedGames">
             <article class="tgame">
@@ -2637,14 +2630,7 @@
                   <a class="btn primary" href="#download"
                     ><svg class="ico"><use href="#i-down" /></svg> دریافت
                     برنامه</a
-                  ><a
-                    class="btn ghost"
-                    href="https://github.com/ronhayes/lingoplay-ai-core"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-repo-core
-                    >منبع برنامه <svg class="ico"><use href="#i-link" /></svg
-                  ></a>
+                  ><a class="btn ghost" href="https://github.com/ronhayes/lingoplay-ai/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases <svg class="ico"><use href="#i-link" /></svg></a>
                 </div>
               </div>
             </article>
@@ -2874,15 +2860,15 @@
                 ></a>
               </article>
               <article>
-                <span class="mono">OPEN SOURCE</span>
-                <h3>سورس پروژه</h3>
-                <p>کد منبع و مستندات</p>
+                <span class="mono">RELEASES</span>
+                <h3>نسخه‌های رسمی</h3>
+                <p>دانلود برنامه و یادداشت‌های انتشار</p>
                 <a
                   class="btn"
                   href="https://github.com/ronhayes/lingoplay-ai/releases/latest"
                   target="_blank"
                   rel="noopener noreferrer"
-                  >مشاهدهٔ GitHub <svg class="ico"><use href="#i-code" /></svg
+                  >مشاهدهٔ انتشارها <svg class="ico"><use href="#i-link" /></svg
                 ></a>
               </article>
             </div>
@@ -3179,7 +3165,7 @@
         'ترجمه‌شده': 'Translated',
         'ترجمهٔ بررسی‌شدهٔ دیالوگ‌های بازی، آماده برای ترجمهٔ زیرنویس به فارسی.':
           'Reviewed dialogue translation, ready for Persian subtitling.',
-        'منبع برنامه': 'Program source',
+        'نسخه‌های رسمی': 'Official releases',
         '۵۱۵٬۶۳۵': '515,635',
         'ردیف ترجمهٔ بازبینی‌شده': 'Reviewed lines',
         'قابلیت پشتیبانی‌شده': 'Supported features',
@@ -3252,9 +3238,9 @@
         مک: 'Mac',
         'Apple Silicon و Intel · DMG': 'Apple silicon and Intel · DMG',
         'دریافت DMG': 'Download DMG',
-        'سورس پروژه': 'Source code',
-        'کد منبع و مستندات': 'Source and build instructions',
-        'مشاهدهٔ GitHub': 'View on GitHub',
+        'نسخه‌های رسمی': 'Official releases',
+        'دانلود برنامه و یادداشت‌های انتشار': 'App downloads and release notes',
+        'مشاهدهٔ انتشارها': 'View releases',
         'فایل‌های دانلود مستقیماً از بخش انتشارهای GitHub دریافت می‌شوند.':
           'Downloads come directly from GitHub Releases.',
         'پشتیبانی، راهنما و گزارش باگ': 'Support and troubleshooting',
@@ -3984,7 +3970,7 @@
                 (c) =>
                   `<span>${escapeHTML(PACK_CAPABILITY_LABELS[c] || c)}</span>`,
               )
-              .join('')}</div><div class="row"><a class="btn primary" href="#download"><svg class="ico"><use href="#i-down" /></svg> ${tr('دریافت برنامه')}</a><a class="btn ghost" href="https://github.com/ronhayes/lingoplay-ai-core" target="_blank" rel="noopener noreferrer" data-repo-core>${tr('منبع برنامه')} <svg class="ico"><use href="#i-link" /></svg></a></div></div></article>`;
+              .join('')}</div><div class="row"><a class="btn primary" href="#download"><svg class="ico"><use href="#i-down" /></svg> ${tr('دریافت برنامه')}</a><a class="btn ghost" href="https://github.com/ronhayes/lingoplay-ai/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases <svg class="ico"><use href="#i-link" /></svg></a></div></div></article>`;
           })
           .join('');
       }
@@ -4010,17 +3996,7 @@
               $('.download-intro .mono').textContent += ' · ' + tag_name;
           })
           .catch(() => {});
-        fetch(
-          'https://api.github.com/repos/ronhayes/lingoplay-ai-core',
-        )
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d) => {
-            if (d && d.html_url) {
-              for (const a of document.querySelectorAll('[data-repo-core]'))
-                a.href = d.html_url;
-            }
-          })
-          .catch(() => {});
+        
       }
     </script>
   </body>
