@@ -17,11 +17,11 @@
 
 ۱. برنامه را اجرا کنید و تصویر کنسول را به‌عنوان منبع انتخاب کنید.
 
-۲. در مرکز بسته‌ها، بستهٔ فارسی بازی را دانلود کنید. پروفایل تشخیص متن همراه آن نصب می‌شود.
+۲. اگر بستهٔ فارسی را قبلاً نصب کرده‌اید، آن را در مرکز بسته‌ها انتخاب کنید. دانلود جدید موقتاً متوقف است.
 
 ۳. خواندن تمام صفحه یا ناحیه‌های دلخواه مثل زیرنویس، گوشی و راهنما را انتخاب کنید.
 
-**نسخهٔ برنامه ۲.۱.۴ است.** [ترجمهٔ فارسی ۱.۰.۰](https://github.com/ronhayes/lingoplay-ai/releases/tag/pack-gta6-fa-2.1.1) جداگانه منتشر شده و ۴۷۳٬۶۸۸ ردیف ترجمه و پروفایل OCR نسخهٔ ۱.۱.۱ دارد. برای این بازی فقط از ترجمه‌های داخل بسته استفاده می‌شود.
+برای این بازی فقط از ترجمه‌های داخل بسته استفاده می‌شود. نصب برنامه شامل بستهٔ ترجمه نیست.
 
 ### تغییرات ۲.۱.۴
 
@@ -33,9 +33,9 @@
 
 ## English
 
-LingoPlay AI reads English text from PlayStation 5 and Xbox Series X|S gameplay and overlays Persian translations on Windows or macOS. Select the console video source, download the game pack in the app, then choose full-screen recognition or specific regions.
+LingoPlay AI reads English text from PlayStation 5 and Xbox Series X|S gameplay and overlays Persian translations on Windows or macOS. Select the console video source, choose an installed game pack, then choose full-screen recognition or specific regions.
 
-**Grand Theft Auto VI** uses only the reviewed Persian translation. Translation 1.0.0 is a separate download with 473,688 translation rows and OCR profile 1.1.1. App 2.1.4 fixes washed-out capture preview levels, speeds up preview delivery, uses multi-connection pack downloads, shows a post-update changes bar and a game-build compatibility warning, and adds 8K/240 fps options with a steady subtitle box.
+**Grand Theft Auto VI** requires the separate Persian translation pack. New pack downloads are temporarily paused. App 2.1.4 improves capture preview levels and delivery, supports multi-connection pack downloads, shows update notes and game compatibility warnings, and adds 8K/240 fps options.
 
 On macOS, grant Screen Recording permission if you use screen capture.
 

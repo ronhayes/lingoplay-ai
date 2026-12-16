@@ -1,0 +1,39 @@
+name: Sign verified 2.1.4 downloads
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sign:
+    if: github.repository == 'ronhayes/lingoplay-ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check draft and pinned SHA-256 digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > expected <<'EOF'
+          461d6aef424e17d57aa79be53e993d5a74c45e9383bb78f67ec6a5462467dedf lingoplay-ai-macos-universal.dmg
+          e56b1f6e9849d30d86bada1be55b8bc2eea3bcf711348b327ca99e3ee55edb52 lingoplay-ai-windows-x64-setup.exe
+          a52ed6f6605c620648623217b96cb0f388787422fd2aa1d3652d78ccfcb7fe81 lingoplay-ai-windows-x64.exe
+          EOF
+          gh api "repos/$GITHUB_REPOSITORY/releases/485253639" |
+            jq -er 'select(.draft and .tag_name=="v2.1.4" and .target_commitish=="bb7f059cd35692e7fe8c112348d1a6a611062362") | .assets | sort_by(.name)[] | [(.digest | sub("^sha256:";"")), .name] | join(" ")' > actual
+          diff expected actual
+      - name: Sign updater messages
+        env:
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          while read -r sha name; do
+            printf 'vi-translator-update-v1\n%s\n2.1.4\n%s\n' "$name" "$sha" > message
+            openssl pkeyutl -sign -rawin -inkey "$key" -in message | base64 -w0 > "$name.sig"
+          done < expected
+      - name: Attach signatures to draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v2.1.4 ./*.sig -R "$GITHUB_REPOSITORY"
